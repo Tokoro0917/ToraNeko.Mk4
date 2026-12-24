@@ -11,7 +11,7 @@
 - 何をやりたいか・何を決めたか：[docs/next-machine.md](docs/next-machine.md)（いちばん大きな設計メモ）
 - 回路のまとめ・ピンの割り当て：[docs/mk4-circuit.md](docs/mk4-circuit.md)
   - マイコンは **STM32H562RGV6**（2026-12-23 に決めた）。モーターの電流は INA241A3 で測る
-- 壁センサの試し基板 V1：[docs/mk4-test-board-v1.md](docs/mk4-test-board-v1.md)（基板のスケッチは [hardware/mk4/board_sketch/](hardware/mk4/board_sketch/)）
+- 壁センサの試し基板 V1（作らないことにした。2026-12-24。回路の説明として残す）：[docs/mk4-test-board-v1.md](docs/mk4-test-board-v1.md)（基板のスケッチは [hardware/mk4/board_sketch/](hardware/mk4/board_sketch/)）
 - 機体の形（3D）：[docs/mk4/mk4_concept.html](docs/mk4/mk4_concept.html)、CAD のスクリプトは `mechanical/mk4_*`
 
 ## ディレクトリ
