@@ -57,13 +57,14 @@ ASSIGN = [
     ("PB5", "GPIO_Output", "FAN_EN", "MP8859 の EN（High でファンが動く）"),
     # 操作と表示
     ("PA1", "GPIO_Input", "SW", "スイッチ SW1"),
-    ("PA2", "GPIO_Output", "LED1", "表示 LED 1"),
-    ("PA3", "GPIO_Output", "LED2", "表示 LED 2"),
-    ("PA4", "GPIO_Output", "LED3", "表示 LED 3"),
-    ("PC2", "GPIO_Output", "LED4", "表示 LED 4"),
-    ("PC10", "GPIO_Output", "LED5", "表示 LED 5"),
+    ("PB10", "GPIO_Output", "LED1", "表示 LED 1"),
+    ("PB11", "GPIO_Output", "LED2", "表示 LED 2"),
+    ("PA3", "GPIO_Output", "LED3", "表示 LED 3"),
+    ("PA2", "GPIO_Output", "LED4", "表示 LED 4"),
+    ("PC2", "GPIO_Output", "LED5", "表示 LED 5"),
     ("PC11", "GPIO_Output", "LED6", "表示 LED 6"),
     ("PC12", "GPIO_Output", "LED7", "表示 LED 7"),
+    ("PB12", "GPIO_Output", "LED_BLE", "BLE の状態の LED（KOGUMA Mk4 の状態の LED 0 と同じピン）"),
 ]
 
 

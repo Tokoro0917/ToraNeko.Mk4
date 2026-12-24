@@ -107,6 +107,13 @@ def local_rect(part, center_x, center_y, width, height):
 def pad_shape(part, pad):
     """パッド 1 つの形。"""
     name, x, y, width, height, kind = pad
+    if kind == "tht" and height > width:
+        # 縦長のパッド（電池のコネクタ）。1 番は四角、ほかは角を丸くした形
+        if name == "1":
+            return local_rect(part, x, y, width, height)
+        half = (height - width) / 2
+        line = LineString([place_point(part, x, y - half), place_point(part, x, y + half)])
+        return line.buffer(width / 2)
     if kind == "tht":
         center_x, center_y = place_point(part, x, y)
         if name == "1":
