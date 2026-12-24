@@ -13,6 +13,7 @@
   "panels"：図に描く層。[(層, 見出し), ...]。書かなければ表と裏
   "view"：図に描く範囲（左, 上, 右, 下）。書かなければ基板全体
   "figsize"：図の大きさ（横, 縦）
+  "clearance"・"zone_clearance"：すき間を、下の決まりの値から変えるとき
   "check_bodies"：True なら、部品の本体どうしの重なりも見る
 
 図の裏の面は、表から透かして見た向き（左右を返さない）で描く。表の図と位置をくらべやすくするため。
@@ -184,7 +185,7 @@ def build_zone(board, items, layer, net):
     holes = hole_shapes(board)
     for item in items:
         if layer in item["layers"] and item["net"] != net:
-            holes.append(item["shape"].buffer(ZONE_CLEARANCE_MM))
+            holes.append(item["shape"].buffer(board.get("zone_clearance", ZONE_CLEARANCE_MM)))
     for keepout in board.get("zone_keepouts", []):
         holes.append(Polygon(keepout))
     zone = outline.difference(unary_union(holes))
@@ -204,7 +205,7 @@ def build_zone(board, items, layer, net):
 
 # ---------------------------------------------------------------- 確かめ
 
-def check_clearance(items):
+def check_clearance(items, clearance):
     """ちがうネットの銅が近すぎる所を探す。"""
     problems = []
     for i in range(len(items)):
@@ -222,8 +223,8 @@ def check_clearance(items):
             if not same_layer:
                 continue
             gap = a["shape"].distance(b["shape"])
-            if gap < CLEARANCE_MM - 0.001:
-                where = a["shape"].intersection(b["shape"].buffer(CLEARANCE_MM)).centroid
+            if gap < clearance - 0.001:
+                where = a["shape"].intersection(b["shape"].buffer(clearance)).centroid
                 problems.append((gap, a["label"], b["label"], where.x, where.y))
     return problems
 
@@ -411,8 +412,9 @@ def check_and_draw(board, png_path):
         layer, net = zone
         items = items + build_zone(board, items, layer, net)
 
-    print("すき間の確かめ（ちがうネットの銅が {:.2f}mm より近い所）".format(CLEARANCE_MM))
-    gaps = check_clearance(items)
+    clearance = board.get("clearance", CLEARANCE_MM)
+    print("すき間の確かめ（ちがうネットの銅が {:.2f}mm より近い所）".format(clearance))
+    gaps = check_clearance(items, clearance)
     for gap, label_a, label_b, x, y in gaps:
         print(f"  近すぎる：{label_a} と {label_b}（すき間 {gap:.2f}mm、x {x:.1f} y {y:.1f} のあたり）")
     if len(gaps) == 0:
