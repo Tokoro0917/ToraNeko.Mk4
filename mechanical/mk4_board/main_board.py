@@ -113,23 +113,22 @@ SIDE_SENSOR_COUNT = 2      # WALL_SENSORS の最後の 2 つ（横の壁を見�
 
 # 横の壁を見る 2 つの発光：OPV322（レンズ付きのレーザー。2026-12-23 に作者が決めた：「OPV322を使おう」）
 #   壁切れをくっきり見るため（docs/next-machine.md の「壁切れがくっきり見えない」）。前の 2 つは SFH 4045N のまま
-#   ピル形（円柱）で、光は円柱の軸の向きに出る。OPV322 だけを載せた小さな基板（OPV 基板）の穴に差し、
-#   つばを OPV 基板の前の面（壁の側）に当てて、はんだ付けする。OPV 基板は、メイン基板の上の面に直角に立てて、
-#   エンコーダの基板と同じく、下の縁をはんだ付けする（2026-12-23 に作者が決めた：「最低限のOPV用の基板を作ってそれをエンコーダのように立てる」）。
-#   光の向き（前へ 24.3°）は、OPV 基板の向きで決まる
+#   ピル形（円柱）で、光は円柱の軸の向きに出る。左右に小さな耳が 2 つ出ている（アノード）。耳よりうしろの筒はカソード
+#   メイン基板の上の面に、直に寝かせてはんだ付けする（2026-12-24 に作者が決めた：「なるべく低くしたほうがいいのでは？」→「寝かせる案で進める」）。
+#   小さな基板（OPV 基板）を立てるのはやめた。出っぱりが低いので、ぶつけても倒れにくい
+#   筒が平らな基板に乗るので、上下の向きは基板で決まる。上から見た向き（前へ 24.3°）は、はんだ付けの治具
+#   （../jigs/opv_solder_jig/）で決める
 OPV_HALF_ANGLE_DEG = 3.0   # OPV322 の光の広がり 6° の半分
 OPV_BODY_D = 1.57          # 本体の直径（データシートの大きいほう）
-OPV_BODY_L = 2.26          # うしろの端から、つばのうしろの面まで（データシートの大きいほう）
-OPV_FLANGE_D = 2.34        # つば（耳を入れた幅）
-OPV_FLANGE_T = 0.25        # つばの厚さ
-OPV_LENS_D = 1.4           # レンズ（ドーム）の直径（図から読んだ、だいたいの値）
-OPV_LENS_L = 0.94          # つばの前の面から、レンズの先まで（全体の長さ 3.45 − 2.26 − 0.25）
-OPV_BOARD = (3.6, 3.6, 1.6)   # OPV 基板の幅（光軸に直角・横）・高さ・厚さ。
-                              # 厚さ 1.6mm は、本体のうしろの端（カソード）が、OPV 基板のうしろの面から 0.66mm だけ出るようにするため
-                              # （そこに、うしろの面のパッドから、はんだを盛ってつなぐ）
-                              # 4 層基板にする（2026-12-23 に作者が決めた：「基板は４層基板を使うことにする」）。JLCPCB の 4 層は 1.6mm も作れる。
-                              # メイン基板と同じ注文（0.8mm）にまとめると、うしろの端が約 1.5mm 出て、カソードのつなぎ方を考え直すことになる
-OPV_AXIS_ABOVE = 1.8       # 光軸の高さ：メイン基板の上の面から（OPV 基板の穴の中心。つばの半分 1.17mm ＋ 0.63mm）
+OPV_BODY_D_MIN = 1.47      # 本体の直径（データシートの小さいほう。治具で使う）
+OPV_BODY_L = 2.26          # うしろの端から、耳のうしろの面まで（データシートの大きいほう）
+OPV_EAR_SPAN = 2.34        # 左右の耳の、端から端まで
+OPV_EAR_W = 0.61           # 耳の幅（寝かせると、上下の幅になる）
+OPV_EAR_T = 0.25           # 耳の厚さ（光軸の向き）
+OPV_LENS_L = 0.94          # 耳の前の面から、レンズの先まで（全体の長さ 3.45 − 2.26 − 0.25）
+OPV_DOME_L = 0.34          # そのうち、レンズの丸い所の長さ（図から読んだ、だいたいの値）
+OPV_DOME_D = 1.14          # 光の出る窓の直径（データシートの大きいほう）
+OPV_AXIS_ABOVE = OPV_BODY_D / 2   # 光軸の高さ：メイン基板の上の面から（寝かせるので、本体の半分）
 
 # 壁センサの受光（HST9-B400。横向き）の、レンズの先の点と向き。LED と同じ向きに向ける（2026-12-11 に置いた）
 #   基板の上の面に付ける部品なので、レンズの前に基板があると、光（見る範囲）の下半分が基板に当たる。
@@ -384,28 +383,34 @@ def opv_axis_z():
 
 
 def opv_shape(tip_x, tip_y, angle_deg):
-    """OPV322 と OPV 基板の形。(tip_x, tip_y) はレンズの先の点。
+    """メイン基板の上に寝かせた OPV322 の形。(tip_x, tip_y) はレンズの先の点。
     side_looker() と同じく、前（-y）を向いた形を原点に作り、向きの角度だけ回して、レンズの先へ動かす。
-    前から順に：レンズ（y 0〜0.94）→ つば → OPV 基板（厚さ 1.6）→ うしろへ出る本体の端"""
-    board_w, board_h, board_t = OPV_BOARD
+    前から順に：レンズの丸い所 → 前の筒 → 左右の耳 → うしろの筒"""
     axis_z = OPV_AXIS_ABOVE
-    flange_y = OPV_LENS_L                       # つばの前の面
-    board_front_y = OPV_LENS_L + OPV_FLANGE_T    # OPV 基板の前の面（つばのうしろの面）
+    ear_front_y = OPV_LENS_L               # 耳の前の面
+    rear_y = opv_rear_y()                  # うしろの端
     # 円柱は、XZ 面に円を描いて +y の向きにのばす（cadquery の XZ 面は、のばす向きが -y なので、長さにマイナスを付ける）
-    lens = cq.Workplane("XZ", origin=(0, 0, axis_z)).circle(OPV_LENS_D / 2).extrude(-OPV_LENS_L - 0.01)
-    flange = cq.Workplane("XZ", origin=(0, flange_y, axis_z)).circle(OPV_FLANGE_D / 2).extrude(-OPV_FLANGE_T)
-    body = cq.Workplane("XZ", origin=(0, board_front_y, axis_z)).circle(OPV_BODY_D / 2).extrude(-OPV_BODY_L)
-    small_board = cq.Workplane("XY").box(board_w, board_t, board_h, centered=(True, False, False)).translate((0, board_front_y, 0))
-    part = lens.union(flange).union(body).union(small_board)
+    dome = cq.Workplane("XZ", origin=(0, 0, axis_z)).circle(OPV_DOME_D / 2).extrude(-OPV_DOME_L - 0.01)
+    body = cq.Workplane("XZ", origin=(0, OPV_DOME_L, axis_z)).circle(OPV_BODY_D / 2).extrude(-(rear_y - OPV_DOME_L))
+    ears = cq.Workplane("XY").box(OPV_EAR_SPAN, OPV_EAR_T, OPV_EAR_W, centered=(True, False, True))
+    ears = ears.translate((0, ear_front_y, axis_z))
+    part = dome.union(body).union(ears)
     part = part.rotate((0, 0, 0), (0, 0, 1), angle_deg)
     return part.translate((tip_x, tip_y, BOARD_BOTTOM_Z + BOARD_T))
 
 
+def opv_rear_y():
+    """OPV322 の、レンズの先からうしろの端までの長さ。"""
+    return OPV_LENS_L + OPV_EAR_T + OPV_BODY_L
+
+
 def opv_footprint(tip_x, tip_y, angle_deg):
-    """OPV 基板がメイン基板に乗る所（上から見た長方形）を、shapely の形にする（メイン基板からはみ出さないかを見る）。"""
-    board_w, _board_h, board_t = OPV_BOARD
-    front_y = OPV_LENS_L + OPV_FLANGE_T
-    corners = [(-board_w / 2, front_y), (board_w / 2, front_y), (board_w / 2, front_y + board_t), (-board_w / 2, front_y + board_t)]
+    """OPV322 の筒がメイン基板に乗る所（上から見た長方形。レンズの丸い所は除く）を、shapely の形にする
+    （メイン基板からはみ出さないかを見る）。"""
+    front_y = OPV_DOME_L
+    rear_y = opv_rear_y()
+    half_w = OPV_BODY_D / 2
+    corners = [(-half_w, front_y), (half_w, front_y), (half_w, rear_y), (-half_w, rear_y)]
     angle_rad = math.radians(angle_deg)
     points = []
     for x, y in corners:
@@ -442,9 +447,9 @@ def emitter_half_angle(index):
     return LED_HALF_ANGLE_DEG
 
 
-def check_opv_boards(shape):
-    """OPV 基板が、メイン基板の上からはみ出さないかを出す。"""
-    print("OPV 基板（OPV322 を立てる小さな基板）がメイン基板に乗る所")
+def check_opv_seats(shape):
+    """寝かせた OPV322 の筒が、メイン基板の上からはみ出さないかを出す。"""
+    print("寝かせた OPV322 の筒がメイン基板に乗る所")
     for index in range(len(WALL_SENSORS)):
         if not is_side_sensor(index):
             continue
@@ -548,7 +553,7 @@ def fan_wires():
 
 
 def sensor_parts():
-    """壁センサ（発光 4・受光 4）と ToF の、名前・形・光の円すいの一覧。発光は、前の 2 つが SFH 4045N、横の 2 つが OPV322（OPV 基板ごと）。
+    """壁センサ（発光 4・受光 4）と ToF の、名前・形・光の円すいの一覧。発光は、前の 2 つが SFH 4045N、横の 2 つが OPV322（寝かせて付ける）。
     受光の円すいは ±20° ではなく LED と同じ ±9° にする（受光が見たいのは、壁の上の LED の光が当たる所なので）"""
     parts = []
     for index in range(len(WALL_SENSORS)):
@@ -694,7 +699,7 @@ def draw_preview(shape):
         # 基板の裏に付ける部品（受光・ToF）は、白っぽく塗って点線で囲む
         ax.add_patch(Polygon(outline, closed=True, facecolor="#f5f5ff", edgecolor="#3c78d8", linewidth=0.7, linestyle=":"))
     for outline in top_outlines:
-        # 基板の上の部品（LED・OPV 基板）は桃色。OPV 基板は、下の面（メイン基板に乗る所）の長方形で描く
+        # 基板の上の部品（LED・OPV322）は桃色
         ax.add_patch(Polygon(outline, closed=True, facecolor="#ffd6e7", edgecolor="#b0306a", linewidth=0.5))
     ax.add_patch(Circle((FAN_X, FAN_Y), FAN_MOTOR_D / 2, facecolor="#555555", edgecolor="black", linewidth=0.6))
     ax.add_patch(Circle((FAN_X, FAN_Y), lower_frame.FAN_RING_R, fill=False, edgecolor="#f0a202", linewidth=1.0))
@@ -710,7 +715,7 @@ def draw_preview(shape):
             "黄の破線：電池（基板の上）　桃：エンコーダの基板（裏に立てる）　灰の丸：ファンのモーター　橙：ファンの台の輪\n"
             "×と線：壁センサの発光と光（実線が光軸、点線が明るさ半分の広がり。40mm 先まで）\n"
             "　前の 2 つは LED（±9°）、横の 2 つは OPV322（±3°）　青の点と破線：受光（基板の裏。前の 2 つは HST9-B400、横の 2 つは VEMD2023SLX01）と、その向き\n"
-            "桃の形：LED・OPV 基板（基板の上）　白い点線の形：受光・ToF（基板の裏）")
+            "桃の形：LED・OPV322（基板の上）　白い点線の形：受光・ToF（基板の裏）")
     fig.text(0.5, 0.01, note, ha="center", fontsize=7)
     fig.tight_layout(rect=(0, 0.09, 1, 1))
     fig.savefig(OUT / "preview.png")
@@ -727,7 +732,7 @@ if __name__ == "__main__":
     check_hole_edges(shape)
     check_clearance(shape)
     check_light_and_fan()
-    check_opv_boards(shape)
+    check_opv_seats(shape)
     print_cross_point()
     check_overlaps(board)
     print_weight(board, shape)

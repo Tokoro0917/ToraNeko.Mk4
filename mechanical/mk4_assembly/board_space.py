@@ -33,7 +33,7 @@ DRAW_HEIGHTS_MM = [1.0, 2.0]    # 裏の図を描く高さ
 HEIGHT_GAP_MM = 0.3             # 部品の先と、下にある物とのすき間
 SIDE_GAP_MM = 0.3               # 横のすき間（部品と、じゃまな物のあいだ）
 EDGE_GAP_MM = 0.5               # 基板の縁と、部品のあいだ
-OPV_JIG_GAP_MM = 0.8            # OPV 基板のまわり（はんだ付けの治具が来る。../mk4_board/README.md）
+OPV_JIG_GAP_MM = 0.8            # レーザー（OPV322）のまわり（はんだ付けの治具が来る。../mk4_board/README.md）
 SCREW_HEAD_D_MM = 2.8           # M1.4 のねじの頭の直径（仮）
 MIN_WIDTH_MM = 1.6              # これより細い所は、部品が入らないので数えない
 

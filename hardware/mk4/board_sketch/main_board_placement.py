@@ -30,8 +30,8 @@ EDGE_GAP_MM = 0.5            # 基板の縁から部品まで
 BATTERY_CAP_EDGE_GAP_MM = 0.1    # 電池のコンデンサは、LED から離すため少し前に置いた（銅は縁から 0.48mm）
 LED_EDGE_GAP_MM = 0.18       # 表示 LED だけは、縁に沿わせるので近くてよい（部品のまわりのすき間を入れた大きさで）
 SCREW_KEEP_R_MM = 1.6        # ねじの穴の中心から、部品を置かない半径（頭の半分 1.4 ＋ 0.2）
-FAN_KEEP_R_MM = 4.5          # ファンの穴の中心から（OPV 基板のはんだ付けの治具が来る）
-OPV_JIG_GAP_MM = 0.8         # OPV 基板のまわり（同じ治具）
+FAN_KEEP_R_MM = 4.5          # ファンの穴の中心から（レーザーのはんだ付けの治具が来る）
+OPV_JIG_GAP_MM = 0.8         # レーザー（OPV322）のまわり（同じ治具とこてが来る）
 
 # 部品の大きさ：(幅, 奥行き, 高さ)。幅と奥行きは、足とまわりのすき間を入れた大きさ
 SIZE_0402 = (1.9, 1.0, 0.55)     # 抵抗・小さいコンデンサ（Mk3 と同じ）
@@ -210,7 +210,7 @@ put("ToF", (7.2, 1.8, 5.0), 13.4, -15.6, 0, "B", "センサ")
 
 # 位置が決まっている部品（発光・受光）：(大きさ, レンズの先から四角の真ん中までの距離, 面)
 SIZE_FRONT_LED = (3.6, 1.6, 1.2)
-SIZE_OPV = (3.6, 2.6, 3.6)        # OPV 基板と、そのうしろのパッド
+SIZE_OPV = (3.6, 3.5, 1.6)        # 寝かせた OPV322 と、左右のパッド
 SIZE_FRONT_RX = (3.8, 1.8, 1.6)
 SIZE_SIDE_RX = (4.4, 1.8, 2.3)
 
@@ -225,7 +225,7 @@ def put_sensor(name, size, distance, position, side):
 SIDES = ["前左", "前右", "横（右向き）", "横（左向き）"]
 for index in range(4):
     if main_board.is_side_sensor(index):
-        put_sensor("OPV " + SIDES[index], SIZE_OPV, 2.5, main_board.WALL_SENSORS[index], "F")
+        put_sensor("OPV " + SIDES[index], SIZE_OPV, 1.75, main_board.WALL_SENSORS[index], "F")
         put_sensor("受光 " + SIDES[index], SIZE_SIDE_RX, 1.7, main_board.WALL_RECEIVERS[index], "B")
     else:
         put_sensor("発光 " + SIDES[index], SIZE_FRONT_LED, 2.1, main_board.WALL_SENSORS[index], "F")
@@ -317,7 +317,7 @@ def mcu_pin_position(pin, rot):
 
 
 def check_overlap():
-    """同じ面の部品どうしの重なり。OPV 基板のまわりは、治具のぶんのすき間も見る。"""
+    """同じ面の部品どうしの重なり。レーザーのまわりは、治具のぶんのすき間も見る。"""
     problems = []
     names = list(PARTS)
     for i in range(len(names)):

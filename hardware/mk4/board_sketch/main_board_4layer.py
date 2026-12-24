@@ -220,8 +220,8 @@ def put_sensor(name, footprint, distance, position, side):
 
 put_sensor("D前左", fp.SFH4045N, 2.25, main_board.WALL_SENSORS[0], "F")
 put_sensor("D前右", fp.SFH4045N, 2.25, main_board.WALL_SENSORS[1], "F")
-put_sensor("D横左", fp.OPV_STAND, 1.99, main_board.WALL_SENSORS[2], "F")   # 左の角。右の壁を見る
-put_sensor("D横右", fp.OPV_STAND, 1.99, main_board.WALL_SENSORS[3], "F")   # 右の角。左の壁を見る
+put_sensor("D横左", fp.OPV322, 1.99, main_board.WALL_SENSORS[2], "F")   # 左の角。右の壁を見る
+put_sensor("D横右", fp.OPV322, 1.99, main_board.WALL_SENSORS[3], "F")   # 右の角。左の壁を見る
 put_sensor("P前左", fp.HST9_B400, 2.35, main_board.WALL_RECEIVERS[0], "B")
 put_sensor("P前右", fp.HST9_B400, 2.35, main_board.WALL_RECEIVERS[1], "B")
 put_sensor("P横左", fp.VEMD2023SLX01, 1.7, main_board.WALL_RECEIVERS[2], "B")
