@@ -12,7 +12,7 @@
 |---|---|---|
 | **3.3V の電源** LXDC55FAAA-203 | **生産終了**。[Octopart](https://octopart.com/part/murata/LXDC55FAAA-203) では最後の注文が 2019-03-31。[Digi-Key](https://www.digikey.com/en/products/detail/murata-electronics-north-america/LXDC55FAAA-203/490-7313-1-ND/4240112) も obsolete。JLCPCB にもない | **TPS82130 に替える**（2026-12-24 に作者が決めた：「それで」）。下の 2 |
 | **マイコン** STM32H562RGV6 | JLCPCB に **7 個**（9.71 ドル）。Digi-Key は 0 個。KOGUMA Mk4 も同じものを使う | **すぐ JLCPCB で事前購入**（2〜3 個） |
-| **スライドスイッチ** SSSS811101（`C109335`） | JLCPCB に 31,157 個（0.15 ドル。2026-12-24） | 先に買わなくてよい。Mk3 の SSSS810701（残り 14 個）と同じ大きさで、枠の足が付いた品 |
+| **スライドスイッチ** SSSS810701（`C97433`） | JLCPCB に 14 個（0.33 ドル） | Mk3 と同じ品のまま（2026-12-24 に作者が決めた）。裏の部品は自分ではんだ付けするので、手元になければマイコンと一緒に買う。なくなったら、同じ大きさの SSSS811101（`C109335`、約 3 万個）も付く |
 | **IMU** LSM6DSRXTR | JLCPCB に 17 個（7.68 ドル） | **LSM6DSRTR に替える**（2026-12-24 に作者が決めた：「両方それにする」）。3,479 個、3.08 ドル。下の 2 |
 | **レーザー** OPV322 | JLCPCB にない。Digi-Key に 119 個（2026-12-23） | Digi-Key で 6〜8 個 |
 

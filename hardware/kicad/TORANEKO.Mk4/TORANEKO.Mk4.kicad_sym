@@ -1065,7 +1065,7 @@
 			)
 		)
 	)
-(symbol "SSSS811101"
+(symbol "SLIDE_SW_SSSS8"
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -1078,7 +1078,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "SSSS811101"
+		(property "Value" "SLIDE_SW_SSSS8"
 			(at -7.62 -8.89 0)
 			(effects
 				(font
@@ -1105,7 +1105,7 @@
 				(hide yes)
 			)
 		)
-		(property "Description" "スライドスイッチ。4 は金属の枠の足"
+		(property "Description" "スライドスイッチ。4 は金属の枠の足（SSSS810701 にはない）"
 			(at 0 0 0)
 			(effects
 				(font
@@ -1114,7 +1114,7 @@
 				(hide yes)
 			)
 		)
-		(symbol "SSSS811101_0_1"
+		(symbol "SLIDE_SW_SSSS8_0_1"
 			(rectangle
 				(start -7.62 7.62)
 				(end 7.62 -7.62)
@@ -1127,7 +1127,7 @@
 				)
 			)
 		)
-		(symbol "SSSS811101_1_1"
+		(symbol "SLIDE_SW_SSSS8_1_1"
 			(pin passive line
 				(at -10.16 2.54 0)
 				(length 2.54)

@@ -954,7 +954,7 @@
 			)
 			(embedded_fonts no)
 		)
-(symbol "TORANEKO.Mk4:SSSS811101"
+(symbol "TORANEKO.Mk4:SLIDE_SW_SSSS8"
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
@@ -967,7 +967,7 @@
 					(justify left)
 				)
 			)
-			(property "Value" "SSSS811101"
+			(property "Value" "SLIDE_SW_SSSS8"
 				(at -7.62 -8.89 0)
 				(effects
 					(font
@@ -994,7 +994,7 @@
 					(hide yes)
 				)
 			)
-			(property "Description" "スライドスイッチ。4 は金属の枠の足"
+			(property "Description" "スライドスイッチ。4 は金属の枠の足（SSSS810701 にはない）"
 				(at 0 0 0)
 				(effects
 					(font
@@ -1003,7 +1003,7 @@
 					(hide yes)
 				)
 			)
-			(symbol "SSSS811101_0_1"
+			(symbol "SLIDE_SW_SSSS8_0_1"
 				(rectangle
 					(start -7.62 7.62)
 					(end 7.62 -7.62)
@@ -1016,7 +1016,7 @@
 					)
 				)
 			)
-			(symbol "SSSS811101_1_1"
+			(symbol "SLIDE_SW_SSSS8_1_1"
 				(pin passive line
 					(at -10.16 2.54 0)
 					(length 2.54)
@@ -1925,7 +1925,7 @@
 	(label "GATE" (at 93.98 58.42 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "f08c750d-5f56-5aa1-9fa7-681840c75ac0"))
 	(symbol (lib_id "Device:R") (at 106.68 64.77 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "192771eb-c758-52c2-9879-c39feb629a29") (property "Reference" "R2" (at 109.22 63.5 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "1k" (at 109.22 66.04 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "Resistor_SMD:R_0402_1005Metric" (at 106.68 64.77 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 106.68 64.77 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "Rg2" (at 106.68 64.77 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C11702" (at 106.68 64.77 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "3b135b74-d2e6-5d44-b9f2-898f4107dbbc")) (pin "2" (uuid "2fdf9d23-b73d-5311-9c64-46be64694de7")) (instances (project "TORANEKO.Mk4" (path "/cb75bc7e-cb0c-5b55-8067-11d5276421d3/f3cbea60-929a-5508-9a66-db03c6c6e4d6" (reference "R2") (unit 1)))))
 	(wire (pts (xy 106.68 58.42) (xy 106.68 60.96)) (stroke (width 0) (type default)) (uuid "3131a1a4-2a4e-5d93-8ead-4a8327b97485"))
-	(symbol (lib_id "TORANEKO.Mk4:SSSS811101") (at 121.92 73.66 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "ce61228c-b190-53e8-b9e8-b86325610fd2") (property "Reference" "SW2" (at 116.84 64.76 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "SSSS811101" (at 116.84 82.56 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4:SSSS811101" (at 121.92 73.66 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 121.92 73.66 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "S1" (at 121.92 73.66 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C109335" (at 121.92 73.66 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "SSSS811101" (at 121.92 73.66 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "91bc0b5a-d9ce-573a-8485-35f5e3903eea")) (pin "2" (uuid "f653218d-b1b5-5ef6-bb67-6e5b26d32ed3")) (pin "3" (uuid "bd8ad847-b0e8-5f52-854f-cf378ef90a4b")) (pin "4" (uuid "fad673b5-1909-5baa-b3e6-e9c13a43f163")) (instances (project "TORANEKO.Mk4" (path "/cb75bc7e-cb0c-5b55-8067-11d5276421d3/f3cbea60-929a-5508-9a66-db03c6c6e4d6" (reference "SW2") (unit 1)))))
+	(symbol (lib_id "TORANEKO.Mk4:SLIDE_SW_SSSS8") (at 121.92 73.66 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "ce61228c-b190-53e8-b9e8-b86325610fd2") (property "Reference" "SW2" (at 116.84 64.76 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "SSSS810701" (at 116.84 82.56 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4:SLIDE_SW_SSSS8" (at 121.92 73.66 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 121.92 73.66 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "S1" (at 121.92 73.66 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C97433" (at 121.92 73.66 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "SSSS810701" (at 121.92 73.66 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "91bc0b5a-d9ce-573a-8485-35f5e3903eea")) (pin "2" (uuid "f653218d-b1b5-5ef6-bb67-6e5b26d32ed3")) (pin "3" (uuid "bd8ad847-b0e8-5f52-854f-cf378ef90a4b")) (pin "4" (uuid "fad673b5-1909-5baa-b3e6-e9c13a43f163")) (instances (project "TORANEKO.Mk4" (path "/cb75bc7e-cb0c-5b55-8067-11d5276421d3/f3cbea60-929a-5508-9a66-db03c6c6e4d6" (reference "SW2") (unit 1)))))
 	(wire (pts (xy 106.68 68.58) (xy 106.68 71.12)) (stroke (width 0) (type default)) (uuid "c5f325b1-f18f-5c25-9641-e4359107664a"))
 	(wire (pts (xy 106.68 71.12) (xy 111.76 71.12)) (stroke (width 0) (type default)) (uuid "fe638ac4-4427-5c09-a866-985e9223ca6b"))
 	(label "SW_G" (at 106.68 71.12 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "10afbbf2-1546-5526-b0a2-87a59f3f4218"))
