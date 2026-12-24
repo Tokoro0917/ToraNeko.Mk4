@@ -6,8 +6,10 @@
          ターミナルには、置ける広さ [mm²] の表を出す
 
 【考え方】
-  表：電池 2 本が基板に直に乗っているので、電池の下には部品を置けない。
-      電池・壁センサ・ファンのモーターの穴・ねじの頭を除いた残りが、置ける所になる。
+  表：壁センサ・ファンのモーターの穴・ねじの頭を除いた残りが、置ける所になる。
+      電池の下にも置く（2026-12-24 に作者が決めた：「バッテリーの下においていいよ」）。
+      そのぶん電池を持ち上げるので、電池の下には背の低い部品だけを置く。
+      そこで「電池の下」と「電池の外」に分けて広さを出す。
   裏：モーター・モーターマウント・ファンの台などが、すぐ下にある。
       基板の下の面から「部品の高さ ＋ すき間」のあいだに何かある所を除いた残りが、置ける所になる。
       背の高い部品ほど、置ける所がせまくなる。
@@ -65,11 +67,17 @@ def usable_board(outline):
     return area
 
 
-def top_space(outline):
-    """表で、部品を置ける所。"""
-    area = usable_board(outline)
+def battery_area():
+    """上から見て、電池 2 本がある所（あいだの細いすき間もうめる）。"""
+    areas = []
     for x0, x1, y0, y1 in main_board.BATTERIES:
-        area = area.difference(box(x0, y0, x1, y1).buffer(SIDE_GAP_MM))
+        areas.append(box(x0, y0, x1, y1).buffer(SIDE_GAP_MM, join_style=2))
+    return unary_union(areas)
+
+
+def top_space(outline):
+    """表で、部品を置ける所（電池の下も入れる）。"""
+    area = usable_board(outline)
     for name, shape, beam in main_board.sensor_parts():
         if name.startswith("LED"):
             area = area.difference(shadow(shape.val()).buffer(SIDE_GAP_MM))
@@ -151,7 +159,10 @@ def main():
     print("部品を置ける広さ [mm²]")
     print("面・部品の高さ     全部     前   真ん中   後ろ")
     top = top_space(outline)
-    print(f"表（電池の外）   {region_text(top)}")
+    top_outside = remove_thin_places(top.difference(battery_area()))
+    top_under = remove_thin_places(top.intersection(battery_area()))
+    print(f"表 電池の外      {region_text(top_outside)}")
+    print(f"表 電池の下      {region_text(top_under)}   （背の低い部品だけ）")
     figure, axes = plt.subplots(1, 1 + len(DRAW_HEIGHTS_MM), figsize=(13, 7))
     draw(axes[0], outline, top, f"Top: {top.area:.0f} mm2")
     draw_index = 1
