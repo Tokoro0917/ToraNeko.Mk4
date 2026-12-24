@@ -23,7 +23,7 @@ KiCad のファイルを直接作るより、
 | `fan_power_board.png` | 上を実行してできた図 |
 | `fan_power_layout.py` | 立てる基板に、本物の足の形で線を引いたもの（2 段階目。4 層。つながり・すき間・縁・部品の重なりを確かめる） |
 | `fan_power_layout.png` | 上を実行してできた図 |
-| `tof_board.py` | ToF センサ（VL53L4CD）の小さな基板。5.4 × 3.0mm・2 層。線まで引いた |
+| `tof_board.py` | ToF センサ（VL53L4CD）の小さな基板。6.2 × 3.0mm・2 層。線まで引いた |
 | `tof_board.png` | 上を実行してできた図 |
 | `test_board_v1.png` | `test_board_v1.py` を実行してできた図 |
 

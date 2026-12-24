@@ -36,6 +36,7 @@ BOARD = {
     "clearance": 0.13,        # マイコンのまわりが混むので、すき間を 0.2 → 0.13mm にする（JLCPCB の 4 層は 0.09mm まで）
     "zone_clearance": 0.2,
     "inner_layers": ["In1", "In2"],
+    "edge_pads": ["ToF.5", "ToF.6"],   # 縁から 0.2mm（JLCPCB の決まりちょうど）まで出す
     "panels": [("F", "表"), ("In1", "2 層目（GND）"), ("In2", "3 層目（電源）"), ("B", "裏（透かした向き）")],
     "figsize": (36, 14),
 }

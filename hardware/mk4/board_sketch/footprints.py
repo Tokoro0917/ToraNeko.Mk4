@@ -301,9 +301,12 @@ for _i in range(6):
     ENCODER_PADS["pads"].append((str(_i + 1), 0.0, -2.5 + _i, 1.0, 0.6, "smd"))
 
 # ToF の基板を直角にはんだ付けするパッド 4 個（1.25mm ごと。1 が 3.3V、2 が SCL、3 が SDA、4 が GND）
-TOF_PADS = {"pads": [], "body": (5.4, 1.8)}
+TOF_PADS = {"pads": [], "body": (6.2, 1.8)}
 for _i in range(4):
     TOF_PADS["pads"].append((str(_i + 1), -1.875 + 1.25 * _i, 0.0, 0.9, 1.4, "smd"))
+# 5 と 6 は、ToF の基板の表の NC パッドの相手（留めるためだけ。どこにもつながない）
+TOF_PADS["pads"].append(("5", -2.625, -1.165, 0.6, 0.63, "smd"))
+TOF_PADS["pads"].append(("6", 2.625, -1.165, 0.6, 0.63, "smd"))
 
 # ---- ToF の基板（tof_board.py）で使う形
 # 距離センサ VL53L4CD（データシートの Figure 17 の PWB SOLDER PATTERN。0.5mm 角のパッドが 0.8mm ごとに 12 個）
