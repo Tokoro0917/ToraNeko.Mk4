@@ -42,8 +42,7 @@ SIZE_XTAL = (3.7, 2.4, 1.0)      # 発振子 CSTNE10M0G52（Mk3 と同じ。高�
 SIZE_MP6551 = (3.1, 3.6, 1.0)    # モータードライバ
 SIZE_SOT23_8 = (4.0, 3.4, 1.1)   # INA241A3・TLV9062
 SIZE_NCR321 = (2.6, 2.8, 0.65)   # LED の定電流
-SIZE_MP8859 = (3.6, 3.6, 1.0)    # ファンの電源
-SIZE_COIL = (5.8, 5.6, 3.0)      # コイル MWSA0503S（案。S7 のあとで決める）
+SIZE_FAN_BOARD = (21.0, 5.25, 8.5)  # ファンの電源の立てる基板（コンデンサとコイルの出っぱりを入れて）
 SIZE_TPS82130 = (3.6, 3.4, 1.5)  # 3.3V の電源 TPS82130（コイル入り）
 SIZE_MOSFET = (3.8, 3.8, 1.0)    # 電源スイッチの MOSFET AONR21357
 SIZE_SLIDE_SW = (6.9, 3.9, 1.9)  # スライドスイッチ SSSS810701（Mk3 と同じ）。つまみは、さらに 1.5mm 横へ出る
@@ -112,31 +111,15 @@ put("RC右1", SIZE_0402, 17.7, 18.5, 0, "F", "モーター")
 put("RC右2", SIZE_0402, 20.8, 19.6, 0, "F", "モーター")
 put("モーター線右", SIZE_WIRE2, 26.6, 15.0, 90, "F", "モーター")
 
-# ---- ファンの電源（左後ろ）
-put("MP8859", SIZE_MP8859, 5.3, 24.6, 0, "F", "ファンの電源")
-put("コイル", SIZE_COIL, 0.55, 25.05, 0, "F", "ファンの電源")
-put("Cf入1", SIZE_0805, 8.2, 24.3, 90, "F", "ファンの電源")
-put("Cf出5", SIZE_0805, 10.3, 24.3, 90, "F", "ファンの電源")
-put("Cf出1", SIZE_0805, 0.4, 29.65, 90, "F", "ファンの電源")
-put("Cf出2", SIZE_0805, 2.5, 29.65, 90, "F", "ファンの電源")
-put("Cf出3", SIZE_0805, 4.6, 29.65, 90, "F", "ファンの電源")
-put("Cf出4", SIZE_0805, -2.0, 20.55, 90, "F", "ファンの電源")
+# ---- ファンの電源は、別の基板にして裏に立てる（中の並びは fan_power_board.py）。ここでは、裏で使う広さだけを置く
+put("立てる基板", SIZE_FAN_BOARD, 13.4, 23.17, 0, "B", "ファンの電源")
 
-# MP8859 のまわりの小さい部品（電池の下の後ろの端）
-put("Cb1", SIZE_0402, 4.45, 22.2, 0, "F", "ファンの電源")
-put("Cb2", SIZE_0402, 6.45, 22.2, 0, "F", "ファンの電源")
-put("Cvcc", SIZE_0402, 8.45, 22.0, 0, "F", "ファンの電源")
-put("Roc", SIZE_0402, 7.8, 20.9, 0, "F", "ファンの電源")
-put("Coc", SIZE_0402, 7.8, 19.8, 0, "F", "ファンの電源")
-put("Cf0.1", SIZE_0402, 5.8, 21.1, 0, "F", "ファンの電源")
-put("Cf0.1出", SIZE_0402, 3.8, 21.1, 0, "F", "ファンの電源")
-
-# ---- 電源（右後ろ）
+# ---- 電源（後ろ）。電池コネクタ → MOSFET → 立てる基板・モーター・3.3V の順に、左から右へ流す
 put("3.3V 電源", SIZE_TPS82130, 23.6, 28.3, 0, "F", "電源")
-put("電源 MOSFET", SIZE_MOSFET, 13.4, 17.6, 0, "F", "電源")
+put("電源 MOSFET", SIZE_MOSFET, 6.4, 24.6, 0, "F", "電源")
 put("電源スイッチ", SIZE_SLIDE_SW, 28.45, 23.27, 90, "F", "電源")
-put("電池コネクタ1", SIZE_JST, 13.8, 24.45, 0, "F", "電源")
-put("電池コネクタ2", SIZE_JST, 18.75, 24.45, 0, "F", "電源")
+put("電池コネクタ1", SIZE_JST, -0.5, 24.3, 0, "F", "電源")
+put("電池コネクタ2", SIZE_JST, 2.2, 29.2, 0, "F", "電源")
 put("C3V 入", SIZE_0805, 23.6, 24.85, 90, "F", "電源")
 put("C3V 出", SIZE_0603, 24.0, 30.75, 0, "F", "電源")
 put("C3V 出2", SIZE_0603, 26.4, 28.4, 90, "F", "電源")
@@ -144,8 +127,8 @@ put("C3V 出2", SIZE_0603, 26.4, 28.4, 90, "F", "電源")
 put("R3V 上", SIZE_0402, 21.6, 30.9, 0, "F", "電源")
 put("R3V 下", SIZE_0402, 21.3, 29.0, 90, "F", "電源")
 put("Css", SIZE_0402, 24.2, 22.5, 0, "F", "電源")
-put("Rg1", SIZE_0402, 17.0, 20.2, 0, "F", "電源")
-put("Rg2", SIZE_0402, 17.0, 21.4, 0, "F", "電源")
+put("Rg1", SIZE_0402, 9.6, 24.0, 0, "F", "電源")
+put("Rg2", SIZE_0402, 9.6, 25.2, 0, "F", "電源")
 put("電池の C 左", SIZE_1206, -1.95, 16.6, 90, "F", "電源")
 put("電池の C 右", SIZE_1206, 28.75, 16.8, 90, "F", "電源")
 
@@ -173,10 +156,9 @@ put("FB LED", SIZE_0402, 26.7, -11.6, 0, "F", "壁センサ")
 put("R受光左", SIZE_0402, 5.2, -9.0, 90, "F", "壁センサ")
 put("R受光右", SIZE_0402, 21.6, -9.0, 90, "F", "壁センサ")
 
-# ---- 操作と表示・ファンの線（前）
+# ---- 操作と表示（前）
 put("押しボタン", SIZE_BUTTON, 3.0, -5.2, 0, "F", "操作と表示")
 put("書き込み", SIZE_SWD, 21.6, -5.0, 0, "F", "操作と表示")
-put("ファンの線", SIZE_WIRE2, 7.7, -5.0, 90, "F", "ファンの電源")
 put("L1", SIZE_LED, 0.1, -11.6, 0, "F", "操作と表示")
 put("L2", SIZE_LED, -3.0, -11.6, 0, "F", "操作と表示")
 put("L3", SIZE_LED, -1.2, -16.4, 0, "F", "操作と表示")
@@ -234,13 +216,16 @@ MCU_LINES = [
     (14, "定電流 前左", "LED_A"), (14, "定電流 横左", "LED_A"),
     (15, "定電流 前右", "LED_B"), (15, "定電流 横右", "LED_B"),
     (8, "分圧1", "BATT"),
-    (63, "ToF", "I2C"), (64, "ToF", "I2C"), (63, "MP8859", "I2C"), (64, "MP8859", "I2C"),
-    (59, "MP8859", "FAN_EN"), (3, "押しボタン", "SW"),
+    (63, "ToF", "I2C"), (64, "ToF", "I2C"), (63, "立てる基板", "I2C"), (64, "立てる基板", "I2C"),
+    (59, "立てる基板", "FAN_EN"), (3, "押しボタン", "SW"),
     (49, "書き込み", "SWD"), (52, "書き込み", "SWD"), (60, "書き込み", "UART"),
     (16, "RL1", "LED"), (17, "RL2", "LED"), (20, "RL3", "LED"), (29, "RL4", "LED"),
     (30, "RL5", "LED"), (34, "RL6", "LED"), (41, "RL7", "LED"),
 ]
 MCU_PINS_PER_SIDE = 17
+
+# 足が基板の裏へ出る部品。裏の部品（立てる基板など）と重ならないように置く
+THROUGH_HOLE_PARTS = ["電池コネクタ1", "電池コネクタ2", "書き込み"]
 MCU_PITCH_MM = 0.4
 MCU_PAD_FROM_CENTER_MM = 3.9
 
@@ -313,6 +298,19 @@ def check_overlap():
                 problems.append(f"重なり：{names[i]} と {names[j]}（{overlap:.1f}mm²）")
             elif gap_needed > 0 and shape_a.distance(shape_b) < gap_needed - 0.01:
                 problems.append(f"治具に近い：{names[i]} と {names[j]}（{shape_a.distance(shape_b):.2f}mm）")
+    return problems
+
+
+def check_through_hole():
+    """裏へ出る足と、裏の部品の重なり。"""
+    problems = []
+    for hole_part in THROUGH_HOLE_PARTS:
+        for name, part in PARTS.items():
+            if part["side"] != "B":
+                continue
+            overlap = part_shape(PARTS[hole_part]).intersection(part_shape(part)).area
+            if overlap > 0.02:
+                problems.append(f"裏へ出る足に当たる：{hole_part} と {name}")
     return problems
 
 
@@ -418,7 +416,7 @@ def draw_side(axis, outline, side, rot, title):
 
 def main():
     outline = main_board.board_shape(main_board.board_solid())
-    problems = check_overlap() + check_board(outline)
+    problems = check_overlap() + check_through_hole() + check_board(outline)
     print(f"部品 {len(PARTS)} 個。置き方のまちがい {len(problems)} 個")
     for problem in problems:
         print("  " + problem)
