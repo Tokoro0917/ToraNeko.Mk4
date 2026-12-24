@@ -14,6 +14,8 @@ KiCad のファイルを直接作るより、
 | `footprints.py` | 部品の足（パッド）の形。データシートの推奨パッドと KiCad の標準ライブラリから |
 | `sketch.py` | 確かめる・図を描くところ（ふつうは触らない） |
 | `test_board_v1.py` | 試し基板 V1 の部品・つながり・線・ビア |
+| `main_board_placement.py` | メイン基板の部品の置き方（1 段階目。四角で並べて、重なり・縁・電池の下の高さ・マイコンの向きを確かめる。線はまだ）。cadquery も要る |
+| `main_board_placement.png` | 上を実行してできた図 |
 | `test_board_v1.png` | 上を実行してできた図 |
 
 ## 使い方
