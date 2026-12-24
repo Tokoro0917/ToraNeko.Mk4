@@ -27,6 +27,7 @@ plt.rcParams["font.family"] = "IPAGothic"
 BATTERY_LIFT_MM = 1.5        # 電池を基板から持ち上げる高さ（2026-12-24 に作者が決めた）
 UNDER_BATTERY_MAX_MM = 1.1   # 電池の下に置ける部品の高さ（残りの 0.4mm は、すき間と絶縁のシート）
 EDGE_GAP_MM = 0.5            # 基板の縁から部品まで
+LED_EDGE_GAP_MM = 0.28       # 表示 LED だけは、縁に沿わせるので近くてよい（部品のまわりのすき間を入れた大きさで）
 SCREW_KEEP_R_MM = 1.6        # ねじの穴の中心から、部品を置かない半径（頭の半分 1.4 ＋ 0.2）
 FAN_KEEP_R_MM = 4.5          # ファンの穴の中心から（OPV 基板のはんだ付けの治具が来る）
 OPV_JIG_GAP_MM = 0.8         # OPV 基板のまわり（同じ治具）
@@ -42,6 +43,7 @@ SIZE_IMU = (3.5, 4.0, 0.9)       # LSM6DSR
 SIZE_XTAL = (3.7, 2.4, 1.0)      # 発振子 CSTNE10M0G52（Mk3 と同じ。高さは仮）
 SIZE_MP6551 = (3.1, 3.6, 1.0)    # モータードライバ
 SIZE_SOT23_8 = (4.0, 3.4, 1.1)   # INA241A3・TLV9062
+SIZE_OPAMP = (4.0, 3.0, 1.1)      # TLV9062。前の LED とファンの穴のあいだに入れるので、前後のすき間だけ小さく見る
 SIZE_NCR321 = (2.6, 2.8, 0.65)   # LED の定電流
 SIZE_FAN_BOARD = (14.8, 5.25, 7.5)  # ファンの電源の立てる基板（コンデンサとコイルの出っぱりを入れて）
 SIZE_TPS82130 = (3.6, 3.4, 1.5)  # 3.3V の電源 TPS82130（コイル入り）
@@ -53,6 +55,8 @@ SIZE_BATTERY_WIRE = (3.7, 1.9, 1.0)  # 電池の線を 2 本はんだ付けす�
 SIZE_WIRE2 = (4.0, 2.0, 1.0)     # 線を 2 本はんだ付けするパッド
 SIZE_LED = (1.9, 1.0, 0.6)       # 表示 LED（0402。Mk3 と同じ）
 SIZE_STAND = (3.0, 1.4, 1.5)     # 電池の台（仮）
+
+LED_NAMES = ["L1", "L2", "L3", "L4", "L5", "L6", "L7"]   # 表示 LED
 
 # 部品の一覧：名前 → (大きさ, x, y, 向き [°]（90 で縦向き）, 面 F か B, なかま)
 PARTS = {}
@@ -150,7 +154,7 @@ put("Rx横左", SIZE_0402, 3.0, -14.2, 90, "F", "壁センサ")
 put("Rx横右", SIZE_0402, 23.8, -14.2, 90, "F", "壁センサ")
 put("47uF 左", SIZE_1206, -2.4, -5.6, 0, "F", "壁センサ")
 put("47uF 右", SIZE_1206, 29.2, -5.6, 0, "F", "壁センサ")
-put("オペアンプ", SIZE_SOT23_8, 13.4, -14.3, 0, "F", "壁センサ")
+put("オペアンプ", SIZE_OPAMP, 13.4, -14.05, 0, "F", "壁センサ")
 put("Ra左1", SIZE_0402, 10.4, -14.6, 90, "F", "壁センサ")
 put("Ra左2", SIZE_0402, 8.8, -14.6, 90, "F", "壁センサ")
 put("Ra左3", SIZE_0402, 7.2, -14.6, 90, "F", "壁センサ")
@@ -166,13 +170,14 @@ put("R受光右", SIZE_0402, 21.6, -9.0, 90, "F", "壁センサ")
 # ---- 操作と表示（前）
 put("押しボタン", SIZE_BUTTON, 3.4, -5.4, 0, "F", "操作と表示")
 put("書き込み", SIZE_SWD, 21.6, -5.0, 0, "F", "操作と表示")
-put("L1", SIZE_LED, 0.1, -11.6, 0, "F", "操作と表示")
-put("L2", SIZE_LED, -2.8, -11.6, 0, "F", "操作と表示")
-put("L3", SIZE_LED, -0.4, -16.4, 0, "F", "操作と表示")
-put("L4", SIZE_LED, 0.35, -17.95, 0, "F", "操作と表示")
-put("L5", SIZE_LED, 26.45, -17.95, 0, "F", "操作と表示")
-put("L6", SIZE_LED, 27.2, -16.4, 0, "F", "操作と表示")
-put("L7", SIZE_LED, 29.6, -11.6, 0, "F", "操作と表示")
+# 2026-12-24 に作者が決めた（「Dだね」）：No. の 4 個は後ろの斜めの縁に 2 個ずつ、モードの 3 個は前の弧に沿わせる
+put("L1", SIZE_LED, -0.66, 21.83, -51.5, "F", "操作と表示")
+put("L2", SIZE_LED, 0.83, 23.71, -51.5, "F", "操作と表示")
+put("L3", SIZE_LED, 11.12, -16.45, -12.4, "F", "操作と表示")
+put("L4", SIZE_LED, 13.4, -16.2, 0, "F", "操作と表示")
+put("L5", SIZE_LED, 15.68, -16.45, 12.4, "F", "操作と表示")
+put("L6", SIZE_LED, 25.97, 23.71, 51.5, "F", "操作と表示")
+put("L7", SIZE_LED, 27.46, 21.83, 51.5, "F", "操作と表示")
 
 # ---- 電池の台（仮）
 put("台1", SIZE_STAND, 6.0, -1.9, 0, "F", "電池の台")
@@ -329,7 +334,11 @@ def check_board(outline):
         shape = part_shape(part)
         # 発光・受光と、つまみが横へ出る電源スイッチは、縁に置くと決まっている
         fixed = part["group"] == "センサ" or name == "電源スイッチ"
-        if not fixed and shape.difference(inside).area > 0.02:
+        if name in LED_NAMES:
+            allowed = outline.buffer(-LED_EDGE_GAP_MM)
+        else:
+            allowed = inside
+        if not fixed and shape.difference(allowed).area > 0.02:
             problems.append(f"縁に近い：{name}")
         for x, y, _diameter, hole_name in main_board.all_holes():
             keep_radius = SCREW_KEEP_R_MM
