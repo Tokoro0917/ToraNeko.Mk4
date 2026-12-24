@@ -11,6 +11,8 @@
   "areas"：大きな電流のための銅の面。(ネット, 面, [角の点, ...])。ほかのネットの線・ビア・パッドのまわりは、自動で抜く
   "holes"：ねじなどの、銅のない穴。(x, y, 直径)
   "slots"：銅のない四角い穴。(左の x, 上の y, 右の x, 下の y)
+  "keepouts"：全部の層で銅を置かない四角（アンテナのまわりなど）。(左の x, 上の y, 右の x, 下の y)。
+              GND のベタは自動で抜き、線・ビア・パッドが入ったら縁の確かめで知らせる
   "panels"：図に描く層。[(層, 見出し), ...]。書かなければ表と裏
   "view"：図に描く範囲（左, 上, 右, 下）。書かなければ基板全体
   "figsize"：図の大きさ（横, 縦）
@@ -193,6 +195,8 @@ def build_zone(board, items, layer, net):
             holes.append(item["shape"].buffer(board.get("zone_clearance", ZONE_CLEARANCE_MM)))
     for keepout in board.get("zone_keepouts", []):
         holes.append(Polygon(keepout))
+    for x0, y0, x1, y1 in board.get("keepouts", []):
+        holes.append(box(x0, y0, x1, y1))
     zone = outline.difference(unary_union(holes))
     # 細すぎる所（0.3mm より細い所）は、ベタにならないので消す
     zone = zone.buffer(-0.15).buffer(0.15)
@@ -240,6 +244,10 @@ def check_edge(board, items):
     inside = Polygon(board["outline"]).buffer(-board.get("edge_clearance", EDGE_CLEARANCE_MM) + 0.001)
     problems = []
     for item in items:
+        for x0, y0, x1, y1 in board.get("keepouts", []):
+            # 縁をぴったりそろえた線は通すように、0.001mm だけ小さくして見る
+            if item["shape"].intersects(box(x0 + 0.001, y0 + 0.001, x1 - 0.001, y1 - 0.001)):
+                problems.append(item["label"] + "（銅を置かない所）")
         if item["kind"] == "zone":
             continue
         if item["label"] in board.get("edge_pads", []):

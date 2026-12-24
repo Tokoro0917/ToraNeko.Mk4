@@ -182,6 +182,19 @@ FAN_WIRE_TOP_Z = 18.2             # ファンのモーターの上の端
 FAN_WIRE_TURN_Y = 18.0            # 走るモーターの後ろ（y 17.1）を過ぎて、右へ曲がる所
 FAN_WIRE_END_Y = 20.1             # 線の端。立てる基板の部品の手前まで
 FAN_BOARD_COIL = (5.9, 11.3, 1.26, 6.46, 3.0)   # 後ろの面のコイル MWSA0503S（同じ並び）
+# BLE（無線）の立てる基板（hardware/mk4/board_sketch/ble_board.py と同じ値）。メイン基板の裏の真ん中、ファンの台と走るモーターのあいだ
+BLE_BOARD = (11.5, 5.2, 0.8)      # 幅（x）・高さ（z）・厚さ（y）
+BLE_BOARD_CORNER_R = (0.2, 0.9)   # 角の丸み（上の角、下の角）
+BLE_BOARD_FRONT_Y = 5.6           # 前の面の y
+BLE_NOTCH = (2.0, 1.0)            # ファンの線が通るへこみの幅と深さ
+BLE_MODULE = (10.0, 3.5, 1.05)    # HY0020 の幅（x）・高さ（z）・厚さ（y）
+BLE_MODULE_DOWN = 3.25            # モジュールの中心（上の縁から下へ）
+# 裏の部品：（中心線から機体の右へ, 上の縁から下へ, 幅, 高さ, 厚さ）
+BLE_REAR_PARTS = [
+    (3.3, 2.35, 1.6, 0.65, 0.55),    # C92
+    (0.4, 2.35, 2.7, 1.35, 1.1),     # D99
+    (-3.3, 2.35, 2.7, 1.35, 1.1),    # D101
+]
 TOF_HALF_ANGLE_DEG = 9.0       # VL53L4CD の視野 18° の半分
 BEAM_LENGTH = 40.0             # 光のぶつかりを確かめる長さ [mm]
 
@@ -456,6 +469,28 @@ def tof_shape():
         cap = cq.Workplane("XY").box(cap_w, cap_t, cap_h, centered=(True, False, True))
         cap = cap.translate((CENTER_X + right_mm, TOF_BOARD_FRONT_Y + board_t, BOARD_BOTTOM_Z - down_mm))
         shape = shape.union(cap)
+    return shape
+
+
+def ble_box(right_mm, down_mm, width, height, y0, y1):
+    """BLE の基板の上の箱 1 つ。中心線から機体の右へ right_mm、上の縁から下へ down_mm の所を中心にする。"""
+    box = cq.Workplane("XY").box(width, y1 - y0, height, centered=(True, False, True))
+    return box.translate((CENTER_X + right_mm, y0, BOARD_BOTTOM_Z - down_mm))
+
+
+def ble_board_shape():
+    """BLE の立てる基板。前の面に HY0020、後ろの面にコンデンサとダイオード 2 個。"""
+    board_w, board_h, board_t = BLE_BOARD
+    front_y = BLE_BOARD_FRONT_Y
+    rear_y = front_y + board_t
+    shape = ble_box(0.0, board_h / 2, board_w, board_h, front_y, rear_y)
+    shape = shape.edges("|Y and >Z").fillet(BLE_BOARD_CORNER_R[0]).edges("|Y and <Z").fillet(BLE_BOARD_CORNER_R[1])
+    notch_w, notch_h = BLE_NOTCH
+    shape = shape.cut(ble_box(0.0, notch_h / 2, notch_w, notch_h, front_y, rear_y))
+    module_w, module_h, module_t = BLE_MODULE
+    shape = shape.union(ble_box(0.0, BLE_MODULE_DOWN, module_w, module_h, front_y - module_t, front_y))
+    for right_mm, down_mm, width, height, thickness in BLE_REAR_PARTS:
+        shape = shape.union(ble_box(right_mm, down_mm, width, height, rear_y, rear_y + thickness))
     return shape
 
 

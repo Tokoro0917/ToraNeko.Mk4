@@ -26,6 +26,8 @@ KiCad のファイルを直接作るより、
 | `fan_power_layout.png` | 上を実行してできた図 |
 | `tof_board.py` | ToF センサ（VL53L4CD）の小さな基板。6.2 × 3.0mm・2 層。線まで引いた |
 | `tof_board.png` | 上を実行してできた図 |
+| `ble_board.py` | BLE（無線）モジュール HY0020 の立てる基板。11.5 × 5.2mm・2 層。線まで引いた |
+| `ble_board.png` | 上を実行してできた図 |
 | `test_board_v1.png` | `test_board_v1.py` を実行してできた図 |
 
 ## 使い方

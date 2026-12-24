@@ -317,3 +317,29 @@ for _i in range(5):
     VL53L4CD["pads"].append((str(11 - _i), -0.8, -1.6 + 0.8 * _i, 0.5, 0.5, "smd"))
 VL53L4CD["pads"].append(("6", 0.0, 1.6, 0.5, 0.5, "smd"))
 VL53L4CD["pads"].append(("12", 0.0, -1.6, 0.5, 0.5, "smd"))
+
+# ---- BLE の基板（ble_board.py）で使う形
+# BLE モジュール FDK HY0020（3.5 × 10 × 1.05mm）。KOGUMA-Mk4 の FDK_HY0020（gen_footprints.py）と同じ寸法
+# 上から見た向き。1 の列（電源と UART）が上、アンテナの端（A）が左
+HY0020 = {"pads": [], "body": (10.0, 3.5)}
+_columns = "BCDEFGHJKLM"          # 0.7mm おき。G がまん中
+for _i in range(11):
+    _x = (_i - 5) * 0.7
+    HY0020["pads"].append((_columns[_i] + "1", _x, -1.075, 0.3, 0.55, "smd"))
+    if _i < 3:
+        HY0020["pads"].append((_columns[_i] + "3", _x, 0.525, 0.3, 0.55, "smd"))
+    else:
+        HY0020["pads"].append((_columns[_i] + "4", _x, 0.975, 0.3, 0.55, "smd"))
+HY0020["pads"].append(("A1", -4.31, -1.175, 0.6, 0.3, "smd"))
+HY0020["pads"].append(("A2", -4.31, -0.275, 0.6, 0.3, "smd"))
+HY0020["pads"].append(("A3", -4.31, 0.625, 0.6, 0.3, "smd"))
+HY0020["pads"].append(("N1", 4.335, -1.175, 0.55, 0.35, "smd"))
+HY0020["pads"].append(("N2", 4.335, -0.4, 0.55, 0.35, "smd"))
+HY0020["pads"].append(("N3", 4.335, 0.3, 0.55, 0.35, "smd"))
+HY0020["pads"].append(("N4", 4.335, 1.075, 0.55, 0.35, "smd"))
+
+# ダイオード BAT54WS（SOD-323。KiCad の D_SOD-323 と同じ）。1 がカソード、2 がアノード
+SOD323 = {
+    "pads": [("1", -1.05, 0.0, 0.6, 0.45, "smd"), ("2", 1.05, 0.0, 0.6, 0.45, "smd")],
+    "body": (1.8, 1.35),
+}
