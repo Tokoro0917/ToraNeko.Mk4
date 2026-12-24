@@ -179,6 +179,21 @@ for index in range(7):
 put("ENC左", fp.ENCODER_PADS, 1.1, 5.0, 0, "B")
 put("ENC右", fp.ENCODER_PADS, 25.7, 5.0, 0, "B")
 put("ToF", fp.TOF_PADS, 13.4, -15.6, 0, "B")
+BLE_Y = main_board.BLE_BOARD_FRONT_Y   # 立てる基板の前の面
+# BLE の立てる基板（ble_board.py。この基板の x ＝ 19.15 − 立てる基板の x）。信号は、立てる基板の表（機体の前）だけにはんだ付けする
+put("無線:GND左", fp.solder_pad(0.7, 1.05), 17.2, BLE_Y - 0.275, 0, "B")
+put("無線:3.3V", fp.solder_pad(0.7, 1.05), 16.1, BLE_Y - 0.275, 0, "B")
+put("無線:RX", fp.solder_pad(0.7, 1.05), 15.0, BLE_Y - 0.275, 0, "B")
+put("無線:TX", fp.solder_pad(0.7, 1.05), 13.9, BLE_Y - 0.275, 0, "B")
+put("無線:RST", fp.solder_pad(0.7, 1.05), 12.8, BLE_Y - 0.275, 0, "B")
+put("無線:GND右", fp.solder_pad(0.7, 1.05), 9.6, BLE_Y - 0.275, 0, "B")
+# 左右の端は、留めるためだけの NC。表と裏の両側からはんだ付けする
+put("無線:NC左", fp.solder_pad(0.8, 2.4), 18.45, BLE_Y + 0.4, 0, "B")
+put("無線:NC右", fp.solder_pad(0.8, 2.4), 8.35, BLE_Y + 0.4, 0, "B")
+# UART の受信。BLE の基板を外しても RX が浮かないように、引き上げる抵抗はここに置く
+put("R101", fp.C_0402, 21.6, 7.7, 0, "F")        # 4.7kΩ
+put("D100", fp.SOD323, 24.6, 7.8, 0, "F")        # BAT54WS。有線の側が H を出しても、ぶつからないようにする
+put("TP1", fp.solder_pad(1.0, 1.0), 18.6, -4.2, 0, "F")   # 有線で送るときに、USB シリアルの送信をつなぐパッド
 
 
 def put_sensor(name, footprint, distance, position, side):
@@ -248,10 +263,14 @@ connect("VBAT", "Rb1.1", "D横左.A", "D横右.A")   # OPV322 の電源は、仮
 # マイコンのまわり
 connect("OSC_IN", "U1.5", "Y1.3")
 connect("OSC_OUT", "U1.6", "Y1.1")
-connect("NRST", "U1.7", "J6.3")
+connect("NRST", "U1.7", "J6.3", "無線:RST.1")
 connect("SWCLK", "U1.52", "J6.4")
 connect("SWDIO", "U1.49", "J6.6")
-connect("UART_TX", "U1.60", "J6.2")
+connect("UART_TX", "U1.60", "J6.2", "無線:TX.1")
+connect("UART_RX", "U1.61", "無線:RX.1", "R101.2", "D100.2")   # PB7（USART1_RX）
+connect("UART_RX_W", "TP1.1", "D100.1")
+connect("GND", "無線:GND左.1", "無線:GND右.1")
+connect("+3.3V", "無線:3.3V.1", "R101.1")
 connect("IMU_SCK", "U1.35", "IMU.13")
 connect("IMU_MISO", "U1.36", "IMU.1")
 connect("IMU_MOSI", "U1.37", "IMU.14")
@@ -278,7 +297,7 @@ connect("ENC_L_CS", "U1.28", "ENC左.4")   # PC6 → PB2（左側の空きピン
 connect("ENC_R_CS", "U1.2", "ENC右.3")
 # 壁センサの発光。組A は左前と左の角（右の壁を見る）、組B は右前と右の角（左の壁を見る）
 connect("LED_A", "U1.14", "Q前左.1", "Q横左.1", "RpA.1")
-connect("LED_B", "U1.61", "Q前右.1", "Q横右.1", "RpB.1")
+connect("LED_B", "U1.57", "Q前右.1", "Q横右.1", "RpB.1")
 connect("K前左", "D前左.1", "Q前左.6", "Q前左.7")
 connect("K前右", "D前右.1", "Q前右.6", "Q前右.7")
 connect("K横左", "D横左.K", "Q横左.6", "Q横左.7")
@@ -347,6 +366,10 @@ BOARD["areas"] = [
 ]
 
 FIXED_TRACKS = [
+    # NRST：表はマイコンの裏のパッド、裏はエンコーダへ渡る線でふさがっているので、ここだけ 3 層目（3.3V の面）を通し、
+    # マイコンの後ろのビアから BLE のパッドへ戻る
+    ("NRST", "In2", 0.15, [(14.4, -0.4), (12.8, 1.2), (12.8, 8.85)]),
+    ("NRST", "B", 0.15, [(12.8, 8.85), (12.8, BLE_Y)]),
     # MOSFET のゲート
     ("GATE", "F", 0.25, [(13.975, 19.4), (14.6, 18.95), (15.6, 18.92)]),
     ("GATE", "F", 0.25, [(15.6, 18.92), (15.6, 17.68)]),
@@ -375,6 +398,7 @@ FIXED_TRACKS = [
 ]
 
 FIXED_VIAS = [
+    ("NRST", 14.4, -0.4), ("NRST", 12.8, 8.85),
     # 3 層目の電池の面 → 裏の立てる基板のパッド
     ("VBAT", 7.55, 21.45), ("VBAT", 8.15, 21.45), ("VBAT", 7.55, 22.05), ("VBAT", 8.15, 22.05), ("VBAT", 7.45, 22.62), ("VBAT", 8.0, 22.65),
     # MOSFET の出口。パッドの外に 10 個
@@ -393,10 +417,11 @@ FIXED_VIAS = [
     # 電池の − のパッドのまわりから、立てる基板の GND のパッドへ
     ("GND", 22.2, 22.2), ("GND", 22.9, 22.2), ("GND", 22.2, 21.5), ("GND", 22.9, 21.5), ("GND", 19.1, 22.2), ("GND", 18.4, 22.2),
 ]
-# マイコンの裏のパッドの GND。間は、裏の信号の線が通れるようにあけておく
-for via_x in (11.0, 13.4, 15.8):
-    for via_y in (1.8, 6.6):
-        FIXED_VIAS.append(("GND", via_x, via_y))
+# マイコンの裏のパッドの GND。BLE の基板のパッドの列に並べて、裏の信号の線（左右のエンコーダへ渡る線など）の道をあける
+FIXED_VIAS.append(("GND", 10.9, BLE_Y - 0.275))
+FIXED_VIAS.append(("GND", 11.8, BLE_Y - 0.275))
+for via_x in (10.6, 11.8, 15.0, 16.2):
+    FIXED_VIAS.append(("GND", via_x, BLE_Y + 0.85))
 
 try:
     import main_board_4layer_tracks as found   # 道を探すプログラムが出した線

@@ -22,7 +22,8 @@ ASSIGN = [
     ("PH1-OSC_OUT(PH1)", "RCC_OSC_OUT", "OSC_OUT", "発振子 10MHz"),
     ("PA13(JTMS/SWDIO)", "DEBUG_JTMS-SWDIO", "SWDIO", "書き込み"),
     ("PA14(JTCK/SWCLK)", "DEBUG_JTCK-SWCLK", "SWCLK", "書き込み"),
-    ("PB6", "USART1_TX", "UART_TX", "パソコンへログを送る（Mk3 と同じく送るだけ）"),
+    ("PB6", "USART1_TX", "UART_TX", "パソコンへログを送る（J6 の有線と、BLE の基板）"),
+    ("PB7", "USART1_RX", "UART_RX", "パソコンから受け取る（BLE の基板と、有線のパッド TP1。KOGUMA Mk4 と同じ）"),
     # モーター（KOGUMA Mk4 と同じ）
     ("PA8", "TIM1_CH1", "MOT_L_IN1", "左モーター IN1（PWM）"),
     ("PA9", "TIM1_CH2", "MOT_L_IN2", "左モーター IN2（PWM）"),
@@ -47,7 +48,7 @@ ASSIGN = [
     ("PC4", "ADC1_INP4", "WALL_R", "壁センサの受光 右を見る（VEMD2023SLX01 ＋ オペアンプ）"),
     ("PC0", "ADC1_INP10", "WALL_FR", "壁センサの受光 右前（HST9-B400）"),
     ("PA0", "GPIO_Output", "WALL_LED_A", "壁センサの発光 組A（左前の LED ＋ 右を見る OPV322。NCR321PAS の VEN × 2）"),
-    ("PB7", "GPIO_Output", "WALL_LED_B", "壁センサの発光 組B（右前の LED ＋ 左を見る OPV322。NCR321PAS の VEN × 2）"),
+    ("PB3(JTDO/TRACESWO)", "GPIO_Output", "WALL_LED_B", "壁センサの発光 組B（右前の LED ＋ 左を見る OPV322。NCR321PAS の VEN × 2）"),
     # 電池
     ("PC3", "ADC2_INP13", "BATT", "電池の電圧（100kΩ と 47kΩ で分ける）"),
     # I2C（ToF と吸引ファンの MP8859）

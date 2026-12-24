@@ -39,7 +39,7 @@ Mk4 のメイン基板の回路が、何をするかを 1 か所にまとめた�
 | **電源** | 電池から、マイコン・センサ用の 3.3V を作る。モーターと MP8859 には電池をそのまま入れる | 2 セル LiPo、TPS82130（つなぎ方は [mk4-parts.md](./mk4-parts.md) の 2） | — |
 | **電池の電圧を見る** | 電池の電圧を 100kΩ と 47kΩ で分けて（約 3 分の 1）、マイコンで測る。電池が減ったのを知らせる・モーターの電圧を合わせるため | 抵抗 2 本 | PC3（ADC2_INP13） |
 | **マイコン** | 全体を動かす。240MHz で使う（2026-12-23 に作者が決めた：「H562」） | **STM32H562RGV6**（VFQFPN68、8 × 8mm）、セラミック発振子 10MHz | — |
-| **書き込み・ログ** | プログラムを書き込む。走ったときの値をパソコンへ送る | STLINK-V3MODS をつなぐ（1.27mm の 2 × 3 ピン。Mk3 と同じ） | PA13・PA14（SWD）、PB6（USART1_TX） |
+| **書き込み・ログ** | プログラムを書き込む。走ったときの値をパソコンへ送る | STLINK-V3MODS をつなぐ（1.27mm の 2 × 3 ピン。Mk3 と同じ）。無線は BLE の HY0020（裏に立てる基板。KOGUMA Mk4 と同じ） | PA13・PA14（SWD）、PB6（USART1_TX）、PB7（USART1_RX） |
 | **モーター** | 左右のモーターを、速さと向きを決めて回す | MP6551 × 2、モーター × 2 | 左：PA8・PA9、右：PA10・PA11（どちらも TIM1）。PWM 100kHz。電流：PB0（右）・PB1（左）（ADC2。INA241A3 で測る） |
 | **エンコーダ** | タイヤの軸の磁石の向きを読み、タイヤが何度回ったかを知る | AS5047P × 2（エンコーダ基板を直角に立てる） | SPI1（PA5〜PA7）、CS：PB2（左）・PC13（右） |
 | **IMU** | 機体がどれだけ回ったか（角速度）を測る | LSM6DSRTR | SPI2（PB13〜PB15）、CS：PD12 |
@@ -95,13 +95,14 @@ Mk3 と同じ。マイコンの TIM3 で AD 変換を起こし、DMA（CPU を�
 ## ピンの割り当て（STM32H562RGV6。案。2026-12-23）
 
 KOGUMA Mk4 の割り当て（KOGUMA-Mk4 の `docs/pinmap.md`）を元にした。なるべく同じ機能は同じピンにしたので、KOGUMA Mk4 の CubeMX の設定とファームウェアを使いやすい。
-ST のピンのデータで確かめた：`hardware/mk4/check_pins.py`（**結果 OK。使う 38 本、残り 15 本**）。
+ST のピンのデータで確かめた：`hardware/mk4/check_pins.py`（**結果 OK。使う 39 本、残り 14 本**）。
 
 | ピン | 機能（CubeMX での名前） | 線の名前 | 何に使うか | KOGUMA Mk4 |
 |---|---|---|---|---|
 | PH0・PH1 | RCC_OSC_IN・OUT | OSC | 発振子 10MHz | 同じ |
 | PA13・PA14 | SWDIO・SWCLK | SWD | 書き込み | 同じ |
-| PB6 | USART1_TX | UART_TX | パソコンへログを送る（Mk3 と同じく送るだけ。受ける線はなし） | 同じ |
+| PB6 | USART1_TX | UART_TX | パソコンへログを送る（J6 の有線と、BLE の基板） | 同じ |
+| PB7 | USART1_RX | UART_RX | パソコンから受け取る（BLE の基板と、有線のパッド TP1。2026-12-24） | 同じ |
 | PA8・PA9 | TIM1_CH1・CH2 | MOT_L_IN1・IN2 | 左モーター | 同じ |
 | PA10・PA11 | TIM1_CH3・CH4 | MOT_R_IN1・IN2 | 右モーター | 同じ |
 | PB0 | ADC2_INP9 | MOT_R_I | 右モーターの電流（INA241A3 の出力） | 同じ |
@@ -116,16 +117,26 @@ ST のピンのデータで確かめた：`hardware/mk4/check_pins.py`（**結�
 | PC4 | ADC1_INP4 | WALL_R | 壁センサの受光 右を見る | 同じ |
 | PC0 | ADC1_INP10 | WALL_FR | 壁センサの受光 右前 | KOGUMA は PC3 |
 | PA0 | GPIO_Output | WALL_LED_A | 壁センサの発光 組A（左前の LED ＋ 右を見る OPV322） | KOGUMA は 1 個ずつ 4 本（PA0・PA1・PB10・PB11） |
-| PB7 | GPIO_Output | WALL_LED_B | 壁センサの発光 組B（右前の LED ＋ 左を見る OPV322） | 同上 |
+| PB3 | GPIO_Output | WALL_LED_B | 壁センサの発光 組B（右前の LED ＋ 左を見る OPV322） | 同上 |
 | PC3 | ADC2_INP13 | BATT | 電池の電圧 | KOGUMA は PC0 |
 | PB8・PB9 | I2C1_SCL・SDA | I2C | ToF（VL53L4CD）と吸引ファン（MP8859） | KOGUMA は表示 LED のドライバ（LP5009） |
 | PB5 | GPIO_Output | FAN_EN | MP8859 の EN（High でファンが動く） | KOGUMA はファンの PWM |
 | PA1 | GPIO_Input | SW | スイッチ SW1 | KOGUMA は PC14 |
 | PA2・PA3・PA4・PC2・PC10・PC11・PC12 | GPIO_Output | LED1〜7 | 表示 LED（マイコンから電流を出して点ける。Mk3 と同じ） | KOGUMA は LP5009 で点ける |
 
-**残りのピン（15 本）**：PB10、PB11、PB12、PC6、PC7、PC8、PC9、PD11、PA12、PA15、PB3、PB4、PE0、PC14、PC15
+**残りのピン（14 本）**：PB10、PB11、PB12、PC6、PC7、PC8、PC9、PD11、PA12、PA15、PB4、PE0、PC14、PC15
 
-2026-12-24 に、メイン基板の線が短くなるように 10 本を移した［案］：ENC_L_CS・WALL_L・WALL_FR・WALL_LED_B・BATT・SW・LED4〜LED7。CubeMX の設定とファームウェアを KOGUMA Mk4 から持ってくるときは、この 10 本を直す。
+2026-12-24 に、メイン基板の線が短くなるように 10 本を移した［案］：ENC_L_CS・WALL_L・WALL_FR・WALL_LED_B・BATT・SW・LED4〜LED7。そのあと BLE の受信（PB7）を入れたので、WALL_LED_B は PB3 にした。CubeMX の設定とファームウェアを KOGUMA Mk4 から持ってくるときは、この 10 本を直す。
+
+**受信の線（PB7）のまわり**（KOGUMA Mk4 と同じ形。2026-12-24）
+
+```
+3.3V ── R101 4.7kΩ ──┬── PB7（UART_RX）
+                     ├── BLE の基板の RX（モジュールの送り。BLE の基板の BAT54WS を通る）
+                     └── D100 BAT54WS ── TP1（有線で送るときのパッド）
+```
+
+ダイオードが 2 つあるので、BLE と有線の両方をつないでも、出力どうしがぶつからない。どちらも送っていないときは、R101 で High になる。
 
 - **F411 のときより楽になったこと**
   - 表示 LED を、全部ふつうのピンで点けられる（F411 では LED7 だけ弱いピン PC13 で、向きを逆にしていた）

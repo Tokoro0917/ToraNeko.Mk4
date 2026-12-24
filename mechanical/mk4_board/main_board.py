@@ -185,11 +185,11 @@ FAN_WIRE_TURN_Y = 18.0            # 走るモーターの後ろ（y 17.1）を�
 FAN_WIRE_END_Y = 20.1             # 線の端。立てる基板の部品の手前まで
 FAN_BOARD_COIL = (5.9, 11.3, 1.26, 6.46, 3.0)   # 後ろの面のコイル MWSA0503S（同じ並び）
 # BLE（無線）の立てる基板（hardware/mk4/board_sketch/ble_board.py と同じ値）。メイン基板の裏の真ん中、ファンの台と走るモーターのあいだ
-BLE_BOARD = (11.5, 5.2, 0.8)      # 幅（x）・高さ（z）・厚さ（y）
+BLE_BOARD = (11.5, 5.35, 0.8)     # 幅（x）・高さ（z）・厚さ（y）
 BLE_BOARD_CORNER_R = (0.2, 0.9)   # 角の丸み（上の角、下の角）
-BLE_BOARD_FRONT_Y = 5.6           # 前の面の y
+BLE_BOARD_FRONT_Y = 6.2           # 前の面の y
 BLE_MODULE = (10.0, 3.5, 1.05)    # HY0020 の幅（x）・高さ（z）・厚さ（y）
-BLE_MODULE_DOWN = 3.25            # モジュールの中心（上の縁から下へ）
+BLE_MODULE_DOWN = 3.4             # モジュールの中心（上の縁から下へ）
 # 裏の部品：（中心線から機体の右へ, 上の縁から下へ, 幅, 高さ, 厚さ）
 BLE_REAR_PARTS = [
     (3.3, 2.35, 1.6, 0.65, 0.55),    # C92
