@@ -10,6 +10,8 @@
 | `assembly.step` | 全部の部品を組み上がった位置に置いた STEP。Fusion 360 で開くと、部品ごとに名前と色が付いている |
 | `preview.png` | 左：上から見た図。右：右から見た図（前が左）。黄色の ＋ が重心 |
 | `mk3_check.py` | Mk3 を同じ仮の値で見積もり、測った 26g とくらべる（仮の値の確かめ） |
+| `board_space.py` | メイン基板に部品を置ける広さを、表と裏・部品の高さごとに出す（2026-12-24。結果は [docs/overall-design.md](../../docs/overall-design.md) の 4） |
+| `board_space.png` | 上の図。緑が部品を置ける所 |
 | `export_web.py` | 暫定の 3D（[docs/mk4/mk4_concept.html](../../docs/mk4/mk4_concept.html)）に、今の CAD の形を書きこむ。部品を三角形に分けて、ページの中に入れる（約 0.5MB）。CAD を直したら動かす |
 
 先に `../mk4_frame/lower_frame.py`・`../mk4_fan/fan.py`・`../mk4_drive/drive.py`・`../mk4_board/main_board.py` を動かして、それぞれの STEP を作っておく。

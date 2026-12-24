@@ -7,6 +7,7 @@
 
 ## 今どこまで決まっているか
 
+- 全体を 1 枚で：[docs/overall-design.md](docs/overall-design.md)（形・回路・進める順。まずこれを読む）
 - 何をやりたいか・何を決めたか：[docs/next-machine.md](docs/next-machine.md)（いちばん大きな設計メモ）
 - 回路のまとめ・ピンの割り当て：[docs/mk4-circuit.md](docs/mk4-circuit.md)
   - マイコンは **STM32H562RGV6**（2026-12-23 に決めた）。モーターの電流は INA241A3 で測る

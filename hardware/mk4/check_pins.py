@@ -28,8 +28,8 @@ ASSIGN = [
     ("PA9", "TIM1_CH2", "MOT_L_IN2", "左モーター IN2（PWM）"),
     ("PA10", "TIM1_CH3", "MOT_R_IN1", "右モーター IN1（PWM）"),
     ("PA11", "TIM1_CH4", "MOT_R_IN2", "右モーター IN2（PWM）"),
-    ("PB0", "ADC2_INP9", "MOT_R_I", "右モーターの電流（測り方はまだ）"),
-    ("PB1", "ADC2_INP5", "MOT_L_I", "左モーターの電流（測り方はまだ）"),
+    ("PB0", "ADC2_INP9", "MOT_R_I", "右モーターの電流（INA241A3 の出力）"),
+    ("PB1", "ADC2_INP5", "MOT_L_I", "左モーターの電流（INA241A3 の出力）"),
     # エンコーダ（KOGUMA Mk4 と同じ）
     ("PA5", "SPI1_SCK", "ENC_SCK", "エンコーダ AS5047P × 2"),
     ("PA6", "SPI1_MISO", "ENC_MISO", "エンコーダ"),
