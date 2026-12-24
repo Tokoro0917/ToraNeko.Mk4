@@ -148,7 +148,7 @@ def solder_pad(width, height):
     return {"pads": [("1", 0.0, 0.0, width, height, "smd")], "body": (width, height)}
 
 
-# ---- メイン基板の電源とモーター（main_board_power.py）で使う形
+# ---- メイン基板の電源とモーター（main_board_2layer.py）で使う形
 
 # 電源スイッチの MOSFET AONR21357（DFN 3 × 3mm）。AOS の図面 PO-00047 の推奨パッド
 # S は 1〜3 番、G は 4 番、D は 5〜8 番と裏のパッド（1 つの大きなパッド）。0° のとき、S と G が下、D が上

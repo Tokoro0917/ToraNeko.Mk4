@@ -34,7 +34,7 @@ ASSIGN = [
     ("PA5", "SPI1_SCK", "ENC_SCK", "エンコーダ AS5047P × 2"),
     ("PA6", "SPI1_MISO", "ENC_MISO", "エンコーダ"),
     ("PA7", "SPI1_MOSI", "ENC_MOSI", "エンコーダ"),
-    ("PC6", "GPIO_Output", "ENC_L_CS", "左エンコーダの CS"),
+    ("PB2", "GPIO_Output", "ENC_L_CS", "左エンコーダの CS"),
     ("PC13", "GPIO_Output", "ENC_R_CS", "右エンコーダの CS（PC13 は弱いピンだが、CS は遅くてよい）"),
     # IMU（KOGUMA Mk4 と同じ。INT は Mk3 と同じくつながない）
     ("PB13", "SPI2_SCK", "IMU_SCK", "IMU LSM6DSR"),
@@ -43,26 +43,26 @@ ASSIGN = [
     ("PD12", "GPIO_Output", "IMU_CS", "IMU の CS"),
     # 壁センサ（ADC は KOGUMA Mk4 と同じピン）
     ("PC5", "ADC1_INP8", "WALL_FL", "壁センサの受光 左前（HST9-B400）"),
-    ("PC2", "ADC1_INP12", "WALL_L", "壁センサの受光 左を見る（VEMD2023SLX01 ＋ オペアンプ）"),
+    ("PC1", "ADC1_INP11", "WALL_L", "壁センサの受光 左を見る（VEMD2023SLX01 ＋ オペアンプ）"),
     ("PC4", "ADC1_INP4", "WALL_R", "壁センサの受光 右を見る（VEMD2023SLX01 ＋ オペアンプ）"),
-    ("PC3", "ADC1_INP13", "WALL_FR", "壁センサの受光 右前（HST9-B400）"),
+    ("PC0", "ADC1_INP10", "WALL_FR", "壁センサの受光 右前（HST9-B400）"),
     ("PA0", "GPIO_Output", "WALL_LED_A", "壁センサの発光 組A（左前の LED ＋ 右を見る OPV322。NCR321PAS の VEN × 2）"),
-    ("PA1", "GPIO_Output", "WALL_LED_B", "壁センサの発光 組B（右前の LED ＋ 左を見る OPV322。NCR321PAS の VEN × 2）"),
+    ("PB7", "GPIO_Output", "WALL_LED_B", "壁センサの発光 組B（右前の LED ＋ 左を見る OPV322。NCR321PAS の VEN × 2）"),
     # 電池
-    ("PC0", "ADC2_INP10", "BATT", "電池の電圧（100kΩ と 47kΩ で分ける）"),
+    ("PC3", "ADC2_INP13", "BATT", "電池の電圧（100kΩ と 47kΩ で分ける）"),
     # I2C（ToF と吸引ファンの MP8859）
     ("PB8", "I2C1_SCL", "I2C_SCL", "VL53L4CD（0x29）と MP8859（0x60）"),
     ("PB9", "I2C1_SDA", "I2C_SDA", "VL53L4CD と MP8859"),
     ("PB5", "GPIO_Output", "FAN_EN", "MP8859 の EN（High でファンが動く）"),
     # 操作と表示
-    ("PC14-OSC32_IN(OSC32_IN)", "GPIO_Input", "SW", "スイッチ SW1"),
+    ("PA1", "GPIO_Input", "SW", "スイッチ SW1"),
     ("PA2", "GPIO_Output", "LED1", "表示 LED 1"),
     ("PA3", "GPIO_Output", "LED2", "表示 LED 2"),
     ("PA4", "GPIO_Output", "LED3", "表示 LED 3"),
-    ("PB10", "GPIO_Output", "LED4", "表示 LED 4"),
-    ("PB11", "GPIO_Output", "LED5", "表示 LED 5"),
-    ("PB12", "GPIO_Output", "LED6", "表示 LED 6"),
-    ("PC7", "GPIO_Output", "LED7", "表示 LED 7"),
+    ("PC2", "GPIO_Output", "LED4", "表示 LED 4"),
+    ("PC10", "GPIO_Output", "LED5", "表示 LED 5"),
+    ("PC11", "GPIO_Output", "LED6", "表示 LED 6"),
+    ("PC12", "GPIO_Output", "LED7", "表示 LED 7"),
 ]
 
 

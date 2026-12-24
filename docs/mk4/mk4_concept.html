@@ -339,15 +339,15 @@ function cadMesh(part, unit) {
 // 位置は CAD（mechanical/mk4_board/main_board.py の WALL_SENSORS・WALL_RECEIVERS）と同じ。x, y はレンズの先の点。
 // 受光は LED の真裏（基板の裏の同じ所）に置く（2026-12-11 に作者が決めた）
 // 向きは「前から外へ何度か」（0° がまっすぐ前、＋で外側、－で内側＝反対の壁のほうへ交差）。右の「壁センサの向き」で変えられる
-// （変えても CAD は変わらない。試すため）。CAD の向き：縁の 2 つは前へ 10° 外へ開き、角の 2 つは反対の壁へ内へ 70°（Mk3 と同じ並び）
+// （変えても CAD は変わらない。試すため）。CAD の向き：縁の 2 つは前へ 10° 外へ開き、角の 2 つは反対の壁へ内へ 68°
 const SENSORS = [
   { id: 'lf', name: '左の縁（前の壁を見る）',  x: -3.6, y: -10.9, side: 'L', theta: 10 },
   { id: 'rf', name: '右の縁（前の壁を見る）',  x: 30.4, y: -10.9, side: 'R', theta: 10 },
-  { id: 'ls', name: '左の角（右の壁を見る）',  x: 5.5,  y: -20.5, side: 'L', theta: -70, opv: true },
-  { id: 'rs', name: '右の角（左の壁を見る）',  x: 21.3, y: -20.5, side: 'R', theta: -70, opv: true },
+  { id: 'ls', name: '左の角（右の壁を見る）',  x: 5.5,  y: -20.5, side: 'L', theta: -68, opv: true },
+  { id: 'rs', name: '右の角（左の壁を見る）',  x: 21.3, y: -20.5, side: 'R', theta: -68, opv: true },
 ];
 const PRESETS = {
-  cad:   { lf: 10, rf: 10, ls: -70, rs: -70 },   // CAD の向き（Mk3 と同じ並び）
+  cad:   { lf: 10, rf: 10, ls: -68, rs: -68 },   // CAD の向き
   cross: { lf: 5,  rf: 5,  ls: -50, rs: -50 },   // KOGUMA Mk4 のように、角は浅く交差
   out:   { lf: 0,  rf: 0,  ls: 45,  rs: 45 },    // 縁はまっすぐ前、角は自分の側の壁へ斜め前
 };

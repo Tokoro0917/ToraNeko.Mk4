@@ -13,11 +13,12 @@
   KiCad の Mk3 の基板では、DXF の座標に (96.5, 61.05) を足した所にある（向きはそのまま）。
 
 【形】KOGUMA Mk4 の基板の形にならう（2026-12-01 に作者が決めた。docs/next-machine.md の 3 つ目）。
-  - 縦 56mm（y −24〜32）、前の幅 38mm、後ろの幅 34mm（2026-12-11 に作者が「もっと小さくしたい」で、62mm から短くした。
+  - 縦 49.3mm（y −22.5〜26.8）、前の幅 37.7mm、後ろの幅 34mm → 端で 22.4mm（2026-12-24 に作者が「もうちょいコンパクトにしたい」で、
+    案ウを選び、前も「できるだけ削りたい」で詰めた。2026-12-11 には「もっと小さくしたい」で、62mm から 56mm に短くした。
     下フレームは 64mm のまま：「下のフレームは変えないで，基板だけ」。前の支柱のねじの穴は、2026-12-11 に作者が「消して」で消した）
   - 壁にぶつかったとき下フレームが先に当たるように、上から見て下フレームの縁より 1mm 以上内側
-  - 前と後ろの真ん中を、円でえぐる。タイヤの所を切り欠く（切り欠きの縁はモーターマウントの外の面 x = 0 にそろえる）
-  形は、暫定の 3D（docs/mk4/mk4_concept.html）のメイン基板と同じになるように、数で作り直した。
+  - 前の真ん中を、円でえぐる。後ろの端は斜めに細くする。タイヤの所を切り欠く（切り欠きの縁はモーターマウントの外の面 x = 0 にそろえる）
+  後ろの端のほかは、暫定の 3D（docs/mk4/mk4_concept.html）のメイン基板と同じ形。
 """
 import math
 from pathlib import Path
@@ -30,6 +31,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, Rectangle, Polygon
 from shapely.geometry import Point, box
 from shapely.geometry import Polygon as ShapelyPolygon
+from shapely.ops import polygonize
 
 OUT = Path(__file__).resolve().parent
 sys.path.append(str(OUT.parent / "mk4_frame"))
@@ -41,26 +43,28 @@ AXLE_Y = 5.0             # タイヤの軸の y
 BOARD_BOTTOM_Z = 11.44   # 基板の下の面（モーターマウントの上の面）。車高を 2.36 → 1.5 にしたので、12.3 から 0.86 下げた
 BOARD_T = 0.8            # 基板の厚さ（JLCPCB の 4 層でいちばん薄い。2026-12-10 に作者が決めた）
 
-FRONT_Y = -24.0          # 前の端（下フレームの前の端 −27 より 3mm 内側）
-REAR_Y = 32.0            # 後ろの端（下フレームの後ろの端 37 より 5mm 内側）
-FRONT_WIDTH = 38.0       # 前の幅（タイヤより前の所）
-REAR_WIDTH = 34.0        # 後ろの幅（タイヤより後ろの所）
+FRONT_Y = -22.5          # 前の端（2026-12-24 に作者が「前のほうもできるだけ削りたい」で、−24 から詰めた。横の受光の足から 0.4mm）
+REAR_Y = 26.8            # 後ろの端（2026-12-24 に作者が案ウを選んで、32 から短くした。下フレームの後ろの端 37 より約 10mm 内側）
+FRONT_WIDTH = 37.7       # 前の幅（タイヤより前の、いちばん広い所）
+FRONT_TAPER_Y = -9.9     # ここから前の端へ向けて、斜めに細くする（前の壁センサの足のすぐ前）
+FRONT_END_WIDTH = 25.2   # 前の端の幅（角を丸める前。えぐりも入れた幅）
+REAR_WIDTH = 34.0        # 後ろの幅（タイヤより後ろの、いちばん広い所）
+REAR_TAPER_Y = 19.5      # ここから後ろの端へ向けて、斜めに細くする
+REAR_END_WIDTH = 22.4    # 後ろの端の幅（角を丸める前）
 FRAME_MARGIN = 1.0       # 下フレームの縁から内へ、これだけ下げる
 
 # タイヤの所の切り欠き。切り欠きの縁は、モーターマウントの外の面（左は x = 0、右は x = 26.8）にそろえる
 CUT_X_LEFT = 0.0
 CUT_X_RIGHT = 26.8
-CUT_FRONT_Y = -3.0       # 切り欠きの前（基板の下の面の高さで、タイヤの前の端 −1.82 から 1.2mm）。
-                         # 車高を下げて基板がタイヤに近づいたので、−2.5 から前へ広げた
+CUT_FRONT_Y = -3.9       # 切り欠きの前（基板の下の面の高さで、タイヤの前の端 −1.82 から 2.1mm）。
+                         # 2026-12-24 に、小さくするため −3.0 から前へ広げた
 CUT_REAR_Y = 12.0        # 切り欠きの後ろの、マウントの縁の所。ここから斜めに、後ろの幅へ広がる
 FLARE_REAR_Y = 14.0      # 斜めの辺が、後ろの幅になる所
 
-# 前と後ろの真ん中をえぐる円（中心は中心線の上）。暫定の 3D と同じ大きさ：前は幅 18.8mm・深さ 7mm、後ろは幅 14mm・深さ 5mm。
-# 端を短くしたので、円も端といっしょに動かす（端から円の中心までの距離は変えない）
-FRONT_SCOOP_CENTER_Y = FRONT_Y - 2.81
+# 前の真ん中をえぐる円（中心は中心線の上）。暫定の 3D と同じ大きさ：幅 18.8mm・深さ 7mm。
+# 横の壁センサのレンズの先が縁に来るように、円の場所は変えない（端を詰めても動かさない）。後ろのえぐりは 2026-12-24 になくした
+FRONT_SCOOP_CENTER_Y = -26.81
 FRONT_SCOOP_R = 9.81
-REAR_SCOOP_CENTER_Y = REAR_Y + 2.4
-REAR_SCOOP_R = 7.4
 
 CORNER_R = 1.0           # 角の丸み（下フレームと同じ。えぐりの端・切り欠きの奥も同じ）
 
@@ -86,13 +90,14 @@ ENCODER_BOARDS = [(0.0, 0.6, 2.0, 8.0), (26.2, 26.8, 2.0, 8.0)]      # エンコ
 #   向き：真っすぐ前を 0° として、機体の右へ回すとプラス [deg]
 #   Mk3 と同じ並び方（Mk3 の STEP の LED の位置と向きから。2026-12-11 に確かめ直した）
 #   - 前の壁を見る 2 つ：縁（左は x −3.6、右は x 30.4、y −10.9）に置き、前へ向けて 10° 外へ開く
-#   - 横の壁を見る 2 つ：前の角（えぐりの縁）に置き、反対側の壁へ向けて前へ 20° 傾ける（内へ 70°）。
+#   - 横の壁を見る 2 つ：前の角（えぐりの縁）に置き、反対側の壁へ向けて前へ 22° 傾ける（内へ 68°）。
+#     光が柱に当たる所を 2mm 前にするため、20° から変えた（2026-12-24 に作者：「柱のもう少し前側を見たい、2㎜」。図は pillar_view.py）
 #     左右の光は、機体の前（中心線の上で y 約 −25）で交差する
 WALL_SENSORS = [
     (-3.6, -10.9, -10.0, "左前向き（前の壁）"),
     (30.4, -10.9, 10.0, "右前向き（前の壁）"),
-    (5.5, -20.5, 70.0, "右向き（右の壁。左の角に付ける）"),
-    (21.3, -20.5, -70.0, "左向き（左の壁。右の角に付ける）"),
+    (5.5, -20.5, 68.0, "右向き（右の壁。左の角に付ける）"),
+    (21.3, -20.5, -68.0, "左向き（左の壁。右の角に付ける）"),
 ]
 LED_HALF_ANGLE_DEG = 9.0   # SFH 4045N の光の広がり（明るさが半分になる角度）
 SIDE_SENSOR_COUNT = 2      # WALL_SENSORS の最後の 2 つ（横の壁を見るもの）は、発光が OPV322（下）
@@ -102,7 +107,7 @@ SIDE_SENSOR_COUNT = 2      # WALL_SENSORS の最後の 2 つ（横の壁を見�
 #   ピル形（円柱）で、光は円柱の軸の向きに出る。OPV322 だけを載せた小さな基板（OPV 基板）の穴に差し、
 #   つばを OPV 基板の前の面（壁の側）に当てて、はんだ付けする。OPV 基板は、メイン基板の上の面に直角に立てて、
 #   エンコーダの基板と同じく、下の縁をはんだ付けする（2026-12-23 に作者が決めた：「最低限のOPV用の基板を作ってそれをエンコーダのように立てる」）。
-#   光の向き（前へ 20°）は、OPV 基板の向きで決まる
+#   光の向き（前へ 22°）は、OPV 基板の向きで決まる
 OPV_HALF_ANGLE_DEG = 3.0   # OPV322 の光の広がり 6° の半分
 OPV_BODY_D = 1.57          # 本体の直径（データシートの大きいほう）
 OPV_BODY_L = 2.26          # うしろの端から、つばのうしろの面まで（データシートの大きいほう）
@@ -126,8 +131,8 @@ OPV_AXIS_ABOVE = 1.8       # 光軸の高さ：メイン基板の上の面から
 WALL_RECEIVERS = [
     (-3.6, -10.9, -10.0, "左前向きの受光（前の壁）"),
     (30.4, -10.9, 10.0, "右前向きの受光（前の壁）"),
-    (5.5, -20.5, 70.0, "右向きの受光（右の壁）"),
-    (21.3, -20.5, -70.0, "左向きの受光（左の壁）"),
+    (5.5, -20.5, 68.0, "右向きの受光（右の壁）"),
+    (21.3, -20.5, -68.0, "左向きの受光（左の壁）"),
 ]
 RECEIVER_HALF_ANGLE_DEG = 20.0   # HST9-B400 の見る範囲（感度が半分になる角度）。前の 2 つ
 PD_HALF_ANGLE_DEG = 35.0         # VEMD2023SLX01 の見る範囲。横の 2 つ（2026-12-23 に作者が決めた：「横2つだけPD」）
@@ -180,12 +185,20 @@ def board_outline_points():
     2) 前・真ん中（タイヤの所）・後ろの 3 つの帯を足したものと、共通の所だけ残す（前の端・後ろの端・前の幅・後ろの幅・タイヤの切り欠き）
     buffer(d) は「形のまわりを d だけ太らせる（d がマイナスならやせさせる）」shapely の機能"""
     base = frame_outline_without_cut().buffer(-FRAME_MARGIN, join_style=2)   # join_style=2：角をとがらせたまま縮める
-    front_band = box(CENTER_X - FRONT_WIDTH / 2, FRONT_Y, CENTER_X + FRONT_WIDTH / 2, CUT_FRONT_Y)
+    front_left = CENTER_X - FRONT_WIDTH / 2
+    front_right = CENTER_X + FRONT_WIDTH / 2
+    front_end_left = CENTER_X - FRONT_END_WIDTH / 2
+    front_end_right = CENTER_X + FRONT_END_WIDTH / 2
+    front_band = ShapelyPolygon([(front_left, CUT_FRONT_Y), (front_left, FRONT_TAPER_Y), (front_end_left, FRONT_Y),
+                                 (front_end_right, FRONT_Y), (front_right, FRONT_TAPER_Y), (front_right, CUT_FRONT_Y)])
     middle_band = box(CUT_X_LEFT, CUT_FRONT_Y - 1, CUT_X_RIGHT, CUT_REAR_Y + 1)
     left = CENTER_X - REAR_WIDTH / 2
     right = CENTER_X + REAR_WIDTH / 2
-    rear_band = ShapelyPolygon([(CUT_X_LEFT, CUT_REAR_Y), (left, FLARE_REAR_Y), (left, REAR_Y),
-                                (right, REAR_Y), (right, FLARE_REAR_Y), (CUT_X_RIGHT, CUT_REAR_Y)])
+    end_left = CENTER_X - REAR_END_WIDTH / 2
+    end_right = CENTER_X + REAR_END_WIDTH / 2
+    rear_band = ShapelyPolygon([(CUT_X_LEFT, CUT_REAR_Y), (left, FLARE_REAR_Y), (left, REAR_TAPER_Y), (end_left, REAR_Y),
+                                (end_right, REAR_Y), (right, REAR_TAPER_Y), (right, FLARE_REAR_Y),
+                                (CUT_X_RIGHT, CUT_REAR_Y)])
     shape = base.intersection(front_band.union(middle_band).union(rear_band))
     shape = shape.simplify(0.001)   # 一直線に並んだ余分な点を除く
     return list(shape.exterior.coords)[:-1]   # 最後の点は最初の点と同じなので除く
@@ -202,12 +215,11 @@ def all_holes():
 
 
 def board_solid():
-    """基板の 3D：外形の板 → 前と後ろの真ん中を円でえぐる → 縦の角を丸める → 穴をあける。
+    """基板の 3D：外形の板 → 前の真ん中を円でえぐる → 縦の角を丸める → 穴をあける。
     えぐりと丸みは本当の円弧になる（DXF でも円弧の線で出る）"""
     plate = cq.Workplane("XY", origin=(0, 0, BOARD_BOTTOM_Z)).polyline(board_outline_points()).close().extrude(BOARD_T)
-    for center_y, radius in [(FRONT_SCOOP_CENTER_Y, FRONT_SCOOP_R), (REAR_SCOOP_CENTER_Y, REAR_SCOOP_R)]:
-        scoop = cq.Workplane("XY", origin=(CENTER_X, center_y, BOARD_BOTTOM_Z - 1)).circle(radius).extrude(BOARD_T + 2)
-        plate = plate.cut(scoop)
+    scoop = cq.Workplane("XY", origin=(CENTER_X, FRONT_SCOOP_CENTER_Y, BOARD_BOTTOM_Z - 1)).circle(FRONT_SCOOP_R)
+    plate = plate.cut(scoop.extrude(BOARD_T + 2))
     plate = plate.edges("|Z").fillet(CORNER_R)   # 縦の辺（上から見た角）を丸める。穴より先に丸める（穴の縁は丸めない）
     for x, y, diameter, _name in all_holes():
         hole = cq.Workplane("XY", origin=(x, y, BOARD_BOTTOM_Z - 1)).circle(diameter / 2).extrude(BOARD_T + 2)
@@ -216,12 +228,20 @@ def board_solid():
 
 
 def board_shape(board):
-    """3D の基板の下の面の外の輪郭を、細かい点の並びにして、shapely の多角形にする（確かめと図に使う）。"""
+    """3D の基板の下の面の外の輪郭を、細かい点の並びにして、shapely の多角形にする（確かめと図に使う）。
+    輪郭の線と円弧を 1 本ずつ点の並びにしてから、端どうしをつないで 1 周にする"""
     face = board.faces("<Z").val()
-    points = []
-    for point in face.outerWire().positions([i / 2000 for i in range(2000)]):
-        points.append((point.x, point.y))
-    return ShapelyPolygon(points)
+    lines = []
+    for edge in face.outerWire().Edges():
+        steps = 1                      # まっすぐな線は、両端の 2 点でよい
+        if edge.geomType() != "LINE":
+            steps = 40                 # 円弧は 40 に分ける
+        points = []
+        for i in range(steps + 1):
+            point = edge.positionAt(i / steps)
+            points.append((round(point.x, 5), round(point.y, 5)))
+        lines.append(points)
+    return list(polygonize(lines))[0]
 
 
 def check_frame_margin(shape):
