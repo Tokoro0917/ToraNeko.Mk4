@@ -14,6 +14,8 @@
   "view"：図に描く範囲（左, 上, 右, 下）。書かなければ基板全体
   "figsize"：図の大きさ（横, 縦）
   "clearance"・"zone_clearance"：すき間を、下の決まりの値から変えるとき
+  "edge_clearance"：縁から銅までのすき間を、下の決まりの値から変えるとき
+  "edge_pads"：わざと縁ぎりぎりまで出すパッドの名前（「部品.パッド」）。縁の確かめから外す
   "check_bodies"：True なら、部品の本体どうしの重なりも見る
 
 図の裏の面は、表から透かして見た向き（左右を返さない）で描く。表の図と位置をくらべやすくするため。
@@ -110,10 +112,10 @@ def pad_shape(part, pad):
     return local_rect(part, x, y, width, height)
 
 
-def pad_layers(part, pad):
-    """パッドがある面。穴あきは両方の面。"""
+def pad_layers(part, pad, via_layers):
+    """パッドがある面。穴あきは、ビアと同じで全部の層（中の層も）。"""
     if pad[5] == "tht":
-        return ["F", "B"]
+        return via_layers
     return [part["side"]]
 
 
@@ -137,7 +139,7 @@ def collect_copper(board):
         for pad in part["fp"]["pads"]:
             member = f"{ref}.{pad[0]}"
             net = pad_net.get(member, f"(なし){member}")
-            items.append({"net": net, "layers": pad_layers(part, pad), "shape": pad_shape(part, pad),
+            items.append({"net": net, "layers": pad_layers(part, pad, via_layers), "shape": pad_shape(part, pad),
                           "kind": "pad", "label": member})
     for track in board["tracks"]:
         net, layer, width, points = track
@@ -232,10 +234,12 @@ def check_clearance(items, clearance):
 def check_edge(board, items):
     """基板の縁に近すぎる銅を探す。"""
     # 計算の丸めの誤差で「近い」と出ないように、0.001mm だけゆるくする
-    inside = Polygon(board["outline"]).buffer(-EDGE_CLEARANCE_MM + 0.001)
+    inside = Polygon(board["outline"]).buffer(-board.get("edge_clearance", EDGE_CLEARANCE_MM) + 0.001)
     problems = []
     for item in items:
         if item["kind"] == "zone":
+            continue
+        if item["label"] in board.get("edge_pads", []):
             continue
         if not inside.contains(item["shape"]):
             problems.append(item["label"])
@@ -420,7 +424,7 @@ def check_and_draw(board, png_path):
     if len(gaps) == 0:
         print("  なし")
 
-    print("縁の確かめ（基板の縁から {:.1f}mm より近い銅）".format(EDGE_CLEARANCE_MM))
+    print("縁の確かめ（基板の縁から {:.1f}mm より近い銅）".format(board.get("edge_clearance", EDGE_CLEARANCE_MM)))
     edges = check_edge(board, items)
     for label in edges:
         print(f"  縁に近い：{label}")

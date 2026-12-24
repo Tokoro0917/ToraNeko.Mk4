@@ -148,7 +148,7 @@ def solder_pad(width, height):
     return {"pads": [("1", 0.0, 0.0, width, height, "smd")], "body": (width, height)}
 
 
-# ---- メイン基板の電源とモーター（main_board_2layer.py）で使う形
+# ---- メイン基板の電源とモーター（main_board_4layer.py）で使う形
 
 # 電源スイッチの MOSFET AONR21357（DFN 3 × 3mm）。AOS の図面 PO-00047 の推奨パッド
 # S は 1〜3 番、G は 4 番、D は 5〜8 番と裏のパッド（1 つの大きなパッド）。0° のとき、S と G が下、D が上
@@ -231,7 +231,7 @@ for _i in range(4):
     INA241["pads"].append((str(8 - _i), 1.1375, -0.975 + 0.65 * _i, 1.325, 0.4, "smd"))
 
 
-# ---- メイン基板の信号（main_board_2layer.py）で使う形
+# ---- メイン基板の信号（main_board_4layer.py）で使う形
 
 # マイコン STM32H562RGV6（VFQFPN68、8 × 8mm、足は 0.4mm ごと）。データシートの Figure 83 の推奨パッド
 # 0° のとき、1 番が左の辺の前の端。番号は、上から見て反時計回りに増える。EP は裏の GND
@@ -300,7 +300,17 @@ ENCODER_PADS = {"pads": [], "body": (1.2, 6.2)}
 for _i in range(6):
     ENCODER_PADS["pads"].append((str(_i + 1), 0.0, -2.5 + _i, 1.0, 0.6, "smd"))
 
-# ToF の基板を直角にはんだ付けするパッド 4 個（仮。1.6mm ごと）
-TOF_PADS = {"pads": [], "body": (7.2, 1.8)}
+# ToF の基板を直角にはんだ付けするパッド 4 個（1.25mm ごと。1 が 3.3V、2 が SCL、3 が SDA、4 が GND）
+TOF_PADS = {"pads": [], "body": (5.4, 1.8)}
 for _i in range(4):
-    TOF_PADS["pads"].append((str(_i + 1), -2.4 + 1.6 * _i, 0.0, 1.0, 1.4, "smd"))
+    TOF_PADS["pads"].append((str(_i + 1), -1.875 + 1.25 * _i, 0.0, 0.9, 1.4, "smd"))
+
+# ---- ToF の基板（tof_board.py）で使う形
+# 距離センサ VL53L4CD（データシートの Figure 17 の PWB SOLDER PATTERN。0.5mm 角のパッドが 0.8mm ごとに 12 個）
+# 上から見た向き。右の列が 1〜5（上から下）、左の列が 11〜7（上から下）、上のまん中が 12、下のまん中が 6
+VL53L4CD = {"pads": [], "body": (2.4, 4.4)}
+for _i in range(5):
+    VL53L4CD["pads"].append((str(1 + _i), 0.8, -1.6 + 0.8 * _i, 0.5, 0.5, "smd"))
+    VL53L4CD["pads"].append((str(11 - _i), -0.8, -1.6 + 0.8 * _i, 0.5, 0.5, "smd"))
+VL53L4CD["pads"].append(("6", 0.0, 1.6, 0.5, 0.5, "smd"))
+VL53L4CD["pads"].append(("12", 0.0, -1.6, 0.5, 0.5, "smd"))

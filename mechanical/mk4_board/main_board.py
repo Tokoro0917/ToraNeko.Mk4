@@ -149,10 +149,13 @@ PD_SIZE = (2.3, 1.6, 1.8, 0.85, 2.3, 1.15)          # VEMD2023SLX01（全体の�
 
 # ToF（VL53L4CD）：小さな基板を、前のえぐりの奥（中心線の上）に立てて、前へ向ける（docs/next-machine.md の 4 つ目）。
 # 小さな基板は、メイン基板の裏から下へつり下げる（2026-12-11 に作者が決めた：「レーザセンサは裏側」）
-TOF_BOARD = (7.0, 5.0, 0.6)    # 小さな基板の幅（x）・高さ（z）・厚さ（y）
+TOF_BOARD = (5.4, 3.0, 0.6)    # 小さな基板の幅（x）・高さ（z）・厚さ（y）。2026-12-24 に 7 × 5mm から小さくした（作者：「できるだけ小さくして」）
+TOF_CORNER_R = (0.3, 1.2)      # 小さな基板の角の丸み（上の角、下の角）。作者：「角ばっているのは嫌」
 TOF_CHIP = (4.4, 2.4, 1.0)     # VL53L4CD の幅（x）・高さ（z）・厚さ（y）
 TOF_CENTER_Z = 10.04           # センサの中心の、床からの高さ（基板の下の面から 1.4mm 下。上の面に立てていたときは 13.64）
 TOF_BOARD_FRONT_Y = -16.6      # 小さな基板の前の面の y（メイン基板の縁は、中心線の上で y −17.0）
+TOF_CAPS = [(1.4, 2.12), (-1.2, 2.12)]   # 小さな基板の裏のコンデンサ 2 個の中心（中心線から右へ、上の縁から下へ）。tof_board.py と同じ
+TOF_CAP_SIZE = (1.0, 0.65, 0.5)          # コンデンサ（0402）の幅（x）・厚さ（y）・高さ（z）
 TOF_HALF_ANGLE_DEG = 9.0       # VL53L4CD の視野 18° の半分
 BEAM_LENGTH = 40.0             # 光のぶつかりを確かめる長さ [mm]
 
@@ -404,14 +407,21 @@ def check_opv_boards(shape):
 
 
 def tof_shape():
-    """ToF の小さな基板（メイン基板の裏からつり下げる）と、その前の面に付けた VL53L4CD。"""
+    """ToF の小さな基板（メイン基板の裏からつり下げる）と、その前の面に付けた VL53L4CD、裏の面のコンデンサ 2 個。"""
     board_w, board_h, board_t = TOF_BOARD
     chip_w, chip_h, chip_t = TOF_CHIP
     small_board = cq.Workplane("XY").box(board_w, board_t, board_h, centered=(True, False, False))
+    small_board = small_board.edges("|Y and >Z").fillet(TOF_CORNER_R[0]).edges("|Y and <Z").fillet(TOF_CORNER_R[1])
     small_board = small_board.translate((CENTER_X, TOF_BOARD_FRONT_Y, BOARD_BOTTOM_Z - board_h))
     chip = cq.Workplane("XY").box(chip_w, chip_t, chip_h, centered=(True, False, True))
     chip = chip.translate((CENTER_X, TOF_BOARD_FRONT_Y - chip_t, TOF_CENTER_Z))
-    return small_board.union(chip)
+    shape = small_board.union(chip)
+    cap_w, cap_t, cap_h = TOF_CAP_SIZE
+    for right_mm, down_mm in TOF_CAPS:
+        cap = cq.Workplane("XY").box(cap_w, cap_t, cap_h, centered=(True, False, True))
+        cap = cap.translate((CENTER_X + right_mm, TOF_BOARD_FRONT_Y + board_t, BOARD_BOTTOM_Z - down_mm))
+        shape = shape.union(cap)
+    return shape
 
 
 def sensor_parts():

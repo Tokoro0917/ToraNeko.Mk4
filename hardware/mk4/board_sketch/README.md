@@ -16,12 +16,15 @@ KiCad のファイルを直接作るより、
 | `test_board_v1.py` | 試し基板 V1 の部品・つながり・線・ビア |
 | `main_board_placement.py` | メイン基板の部品の置き方（1 段階目。四角で並べて、重なり・縁・電池の下の高さ・マイコンの向きを確かめる。線はまだ）。cadquery も要る |
 | `main_board_placement.png` | 上を実行してできた図 |
-| `main_board_2layer.py` | 【途中】メイン基板を 2 層で引く試し（作者：「2 層で引いてみる」）。大きな電流の道まで。信号の線はまだ。cadquery も要る |
-| `main_board_2layer.png` | 上を実行してできた図（点線は、まだつながっていない所） |
+| `main_board_4layer.py` | メイン基板の全部の線（4 層）。部品・つなぎ方・大きな電流の道。cadquery も要る |
+| `main_board_4layer_tracks.py` | 上が読む、細い信号の線とビアの座標（道を探すプログラムが出した。手では直さない） |
+| `main_board_4layer.png` | 上を実行してできた図 |
 | `fan_power_board.py` | ファンの電源（MP8859）を別の基板にして、メイン基板の裏の後ろに立てる。四角で並べて、入るかを確かめる（線はまだ） |
 | `fan_power_board.png` | 上を実行してできた図 |
 | `fan_power_layout.py` | 立てる基板に、本物の足の形で線を引いたもの（2 段階目。4 層。つながり・すき間・縁・部品の重なりを確かめる） |
 | `fan_power_layout.png` | 上を実行してできた図 |
+| `tof_board.py` | ToF センサ（VL53L4CD）の小さな基板。5.4 × 3.0mm・2 層。線まで引いた |
+| `tof_board.png` | 上を実行してできた図 |
 | `test_board_v1.png` | `test_board_v1.py` を実行してできた図 |
 
 ## 使い方
