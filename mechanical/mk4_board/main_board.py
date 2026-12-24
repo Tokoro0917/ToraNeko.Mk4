@@ -156,6 +156,19 @@ TOF_CENTER_Z = 10.04           # センサの中心の、床からの高さ（�
 TOF_BOARD_FRONT_Y = -16.6      # 小さな基板の前の面の y（メイン基板の縁は、中心線の上で y −17.0）
 TOF_CAPS = [(1.4, 2.12), (-1.2, 2.12)]   # 小さな基板の裏のコンデンサ 2 個の中心（中心線から右へ、上の縁から下へ）。tof_board.py と同じ
 TOF_CAP_SIZE = (1.0, 0.65, 0.5)          # コンデンサ（0402）の幅（x）・厚さ（y）・高さ（z）
+# ファンの電源の立てる基板（2026-12-24 に作者が決めた：「この形で進める」）。メイン基板の裏の後ろに立てる。
+# 部品の位置は ../../hardware/mk4/board_sketch/fan_power_layout.py と同じ（この基板の x ＝ 20.8 − あちらの x、下向きは同じ）
+FAN_BOARD = (14.8, 7.5, 0.8)      # 幅（x）・高さ（z）・厚さ（y）
+FAN_BOARD_CORNER_R = (0.2, 0.9)   # 角の丸み（上の角、下の角）
+FAN_BOARD_FRONT_Y = 22.0          # 前の面の y（モーターマウントの後ろの端は y 20.0）
+FAN_BOARD_X0 = 20.8               # スケッチの x = 0 の、機体での x
+# 前の面の部品：(スケッチの x0, x1, 下向き y0, y1, 出っぱる厚さ)。コンデンサの厚さはいちばん厚い 1.45mm とした
+FAN_BOARD_FRONT_PARTS = [
+    (0.6, 5.2, 1.1, 7.05, 1.45),      # 出口のコンデンサ 5 個（ファンの線のパッドの所も入れて、大きめ）
+    (5.4, 11.7, 0.45, 6.5, 1.0),      # MP8859 と小さい部品
+    (11.85, 13.25, 1.1, 7.05, 1.45),  # 入口のコンデンサ 2 個
+]
+FAN_BOARD_COIL = (5.9, 11.3, 1.26, 6.46, 3.0)   # 後ろの面のコイル MWSA0503S（同じ並び）
 TOF_HALF_ANGLE_DEG = 9.0       # VL53L4CD の視野 18° の半分
 BEAM_LENGTH = 40.0             # 光のぶつかりを確かめる長さ [mm]
 
@@ -421,6 +434,27 @@ def tof_shape():
         cap = cq.Workplane("XY").box(cap_w, cap_t, cap_h, centered=(True, False, True))
         cap = cap.translate((CENTER_X + right_mm, TOF_BOARD_FRONT_Y + board_t, BOARD_BOTTOM_Z - down_mm))
         shape = shape.union(cap)
+    return shape
+
+
+def fan_board_part(sketch_x0, sketch_x1, down0, down1, y0, y1):
+    """立てる基板の上の部品 1 つ（箱）。スケッチの座標を、機体の座標に直して作る。"""
+    width = sketch_x1 - sketch_x0
+    height = down1 - down0
+    box = cq.Workplane("XY").box(width, y1 - y0, height, centered=(False, False, False))
+    return box.translate((FAN_BOARD_X0 - sketch_x1, y0, BOARD_BOTTOM_Z - down1))
+
+
+def fan_board_shape():
+    """ファンの電源の立てる基板と、前の面の部品、後ろの面のコイル。"""
+    board_w, board_h, board_t = FAN_BOARD
+    rear_y = FAN_BOARD_FRONT_Y + board_t
+    shape = fan_board_part(0.0, board_w, 0.0, board_h, FAN_BOARD_FRONT_Y, rear_y)
+    shape = shape.edges("|Y and >Z").fillet(FAN_BOARD_CORNER_R[0]).edges("|Y and <Z").fillet(FAN_BOARD_CORNER_R[1])
+    for x0, x1, down0, down1, thickness in FAN_BOARD_FRONT_PARTS:
+        shape = shape.union(fan_board_part(x0, x1, down0, down1, FAN_BOARD_FRONT_Y - thickness, FAN_BOARD_FRONT_Y))
+    x0, x1, down0, down1, thickness = FAN_BOARD_COIL
+    shape = shape.union(fan_board_part(x0, x1, down0, down1, rear_y, rear_y + thickness))
     return shape
 
 
