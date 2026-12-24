@@ -74,6 +74,14 @@ FAN_X = 13.4             # ファンのモーターの中心（../mk4_fan/fan.py
 FAN_Y = -8.0
 FAN_MOTOR_D = 6.0        # ファンのモーター（CL-0614）の直径
 FAN_HOLE_D = 6.8         # ファンのモーターを通す穴（まわりに 0.4mm のすき間。暫定の 3D と同じ）
+# ファンのモーターの線を裏へ通す切り欠き。ファンの穴の後ろの縁を、四角く広げる（2026-12-24。作者：「仮の太さで作る」）
+FAN_WIRE_D = 0.8         # 線 1 本の外の太さ（仮。モーターの実物で測ったら直す）
+FAN_WIRE_PITCH = 0.9     # ＋の線と − の線の、中心どうしの間隔
+FAN_SLOT_W = 2.0         # 切り欠きの幅（x）。線 2 本が横に並んで 1.7mm なので、左右に 0.15mm ずつあまる
+FAN_SLOT_REAR_Y = -3.6   # 切り欠きの後ろの端（穴の後ろの端 y −4.6 から 1.0mm）
+FAN_SLOT_R = 0.5         # 切り欠きの奥の角の丸み（基板を削る刃が 1.0mm なので、これより小さくできない）
+FAN_WIRE_Y = -4.1        # 線が基板をつらぬく所の y
+FAN_WIRE_Z = 10.99       # 基板の裏を通る線の中心の高さ。基板の下の面から 0.05mm 下。走るモーターの上の端（10.45）との間は 0.14mm
 FAN_MOTOR_Z = (6.20, 18.20)   # ファンのモーターの下と上の高さ（../mk4_fan/fan.py の値）
 
 EDGE_MIN = 1.0           # 穴の縁から基板の縁まで、これより近いと知らせる [mm]
@@ -168,6 +176,11 @@ FAN_BOARD_FRONT_PARTS = [
     (5.4, 11.7, 0.45, 6.5, 1.0),      # MP8859 と小さい部品
     (11.85, 13.25, 1.1, 7.05, 1.45),  # 入口のコンデンサ 2 個
 ]
+FAN_WIRE_PAD_X = 1.13             # ファンの線のパッドの中心の、スケッチの x
+FAN_WIRE_PAD_DOWN = (1.75, 3.3)   # ファンの線のパッド（−、＋）の中心の、上の縁からの下向きの距離
+FAN_WIRE_TOP_Z = 18.2             # ファンのモーターの上の端
+FAN_WIRE_TURN_Y = 18.0            # 走るモーターの後ろ（y 17.1）を過ぎて、右へ曲がる所
+FAN_WIRE_END_Y = 20.1             # 線の端。立てる基板の部品の手前まで
 FAN_BOARD_COIL = (5.9, 11.3, 1.26, 6.46, 3.0)   # 後ろの面のコイル MWSA0503S（同じ並び）
 TOF_HALF_ANGLE_DEG = 9.0       # VL53L4CD の視野 18° の半分
 BEAM_LENGTH = 40.0             # 光のぶつかりを確かめる長さ [mm]
@@ -231,6 +244,14 @@ def all_holes():
     return holes
 
 
+def fan_slot():
+    """ファンの線を通す切り欠き（くり抜く形）。ファンの穴の中心から後ろへのびる四角で、奥の 2 つの角を丸める。"""
+    length = FAN_SLOT_REAR_Y - FAN_Y
+    slot = cq.Workplane("XY").box(FAN_SLOT_W, length, BOARD_T + 2, centered=(True, False, False))
+    slot = slot.edges("|Z and >Y").fillet(FAN_SLOT_R)
+    return slot.translate((FAN_X, FAN_Y, BOARD_BOTTOM_Z - 1))
+
+
 def board_solid():
     """基板の 3D：外形の板 → 前の真ん中を円でえぐる → 縦の角を丸める → 穴をあける。
     えぐりと丸みは本当の円弧になる（DXF でも円弧の線で出る）"""
@@ -241,6 +262,7 @@ def board_solid():
     for x, y, diameter, _name in all_holes():
         hole = cq.Workplane("XY", origin=(x, y, BOARD_BOTTOM_Z - 1)).circle(diameter / 2).extrude(BOARD_T + 2)
         plate = plate.cut(hole)
+    plate = plate.cut(fan_slot())
     return plate
 
 
@@ -458,6 +480,33 @@ def fan_board_shape():
     return shape
 
 
+def fan_wire(offset_x, end_z):
+    """ファンの線 1 本。モーターの上 → 切り欠き → 基板の裏 → 立てる基板の前の面のパッドの手前まで、丸い棒をつないで作る。"""
+    x = FAN_X + offset_x
+    pad_x = FAN_BOARD_X0 - FAN_WIRE_PAD_X
+    points = [(x, FAN_WIRE_Y, FAN_WIRE_TOP_Z), (x, FAN_WIRE_Y, FAN_WIRE_Z), (x, FAN_WIRE_TURN_Y, FAN_WIRE_Z),
+              (pad_x, FAN_WIRE_END_Y, end_z)]
+    wire = None
+    for i in range(len(points) - 1):
+        start = cq.Vector(points[i])
+        direction = cq.Vector(points[i + 1]) - start
+        rod = cq.Workplane(cq.Solid.makeCylinder(FAN_WIRE_D / 2, direction.Length, start, direction))
+        ball = cq.Workplane("XY").sphere(FAN_WIRE_D / 2).translate(points[i + 1])   # 折れ目を丸くつなぐ
+        if wire is None:
+            wire = rod
+        else:
+            wire = wire.union(rod)
+        wire = wire.union(ball)
+    return wire
+
+
+def fan_wires():
+    """ファンの線 2 本（− が左、＋ が右）。"""
+    minus = fan_wire(-FAN_WIRE_PITCH / 2, BOARD_BOTTOM_Z - FAN_WIRE_PAD_DOWN[0])
+    plus = fan_wire(FAN_WIRE_PITCH / 2, BOARD_BOTTOM_Z - FAN_WIRE_PAD_DOWN[1])
+    return minus.union(plus)
+
+
 def sensor_parts():
     """壁センサ（発光 4・受光 4）と ToF の、名前・形・光の円すいの一覧。発光は、前の 2 つが SFH 4045N、横の 2 つが OPV322（OPV 基板ごと）。
     受光の円すいは ±20° ではなく LED と同じ ±9° にする（受光が見たいのは、壁の上の LED の光が当たる所なので）"""
@@ -555,6 +604,12 @@ def draw_preview(shape):
     ax.add_patch(Polygon(list(shape.exterior.coords), closed=True, facecolor="#1f6f4a", edgecolor="black", alpha=0.85))
     for x, y, diameter, _name in all_holes():
         ax.add_patch(Circle((x, y), diameter / 2, facecolor="white", edgecolor="black", linewidth=0.6))
+    # ファンの線を通す切り欠き（穴の後ろの縁から）と、そこを通る線 2 本
+    slot_x0 = FAN_X - FAN_SLOT_W / 2
+    slot_y0 = FAN_Y + 3.0
+    ax.add_patch(Rectangle((slot_x0, slot_y0), FAN_SLOT_W, FAN_SLOT_REAR_Y - slot_y0, facecolor="white"))
+    for wire_x in (FAN_X - FAN_WIRE_PITCH / 2, FAN_X + FAN_WIRE_PITCH / 2):
+        ax.add_patch(Circle((wire_x, FAN_WIRE_Y), FAN_WIRE_D / 2, facecolor="#d1495b", edgecolor="black", linewidth=0.4))
     for x0, x1 in TIRE_X:
         ax.add_patch(Rectangle((x0, AXLE_Y - TIRE_R), x1 - x0, 2 * TIRE_R, fill=False, edgecolor="#d1495b", linewidth=1.2))
     for x0, x1 in GEAR_X:

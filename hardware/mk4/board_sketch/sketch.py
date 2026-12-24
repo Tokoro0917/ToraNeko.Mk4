@@ -10,6 +10,7 @@
   "inner_layers"：中の層の名前（4 層基板なら ["In1", "In2"]）。ビアは中の層ともつながる
   "areas"：大きな電流のための銅の面。(ネット, 面, [角の点, ...])。ほかのネットの線・ビア・パッドのまわりは、自動で抜く
   "holes"：ねじなどの、銅のない穴。(x, y, 直径)
+  "slots"：銅のない四角い穴。(左の x, 上の y, 右の x, 下の y)
   "panels"：図に描く層。[(層, 見出し), ...]。書かなければ表と裏
   "view"：図に描く範囲（左, 上, 右, 下）。書かなければ基板全体
   "figsize"：図の大きさ（横, 縦）
@@ -158,6 +159,8 @@ def hole_shapes(board):
     shapes = []
     for x, y, diameter in board.get("holes", []):
         shapes.append(Point(x, y).buffer(diameter / 2 + HOLE_CLEARANCE_MM))
+    for x0, y0, x1, y1 in board.get("slots", []):
+        shapes.append(box(x0, y0, x1, y1).buffer(HOLE_CLEARANCE_MM))
     return shapes
 
 
@@ -381,6 +384,8 @@ def draw_side(ax, board, items, layer, colors, missing, title):
         ax.plot([x1, x2], [y1, y2], linestyle=":", color=net_color(net, colors), linewidth=1.4, zorder=8)
     for x, y, diameter in board.get("holes", []):
         ax.add_patch(plt.Circle((x, y), diameter / 2, color="#0b1118", zorder=7))
+    for x0, y0, x1, y1 in board.get("slots", []):
+        ax.add_patch(plt.Rectangle((x0, y0), x1 - x0, y1 - y0, color="#0b1118", zorder=7))
     min_x, min_y, max_x, max_y = board.get("view", outline.bounds)
     ax.set_xlim(min_x - 0.8, max_x + 0.8)
     ax.set_ylim(max_y + 0.8, min_y - 0.8)

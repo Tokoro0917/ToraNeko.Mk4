@@ -208,6 +208,7 @@ def fan_parts():
     parts.append(fixed_part("ファンのモーター", "モーター", fan.motor(), FAN_MOTOR_G, "データシート（Chaoli）"))
     parts.append(fixed_part("ファンの電源の基板", "基板", main_board.fan_board_shape(), FAN_BOARD_G,
                             "CAD（板だけ。部品は「メイン基板の部品」に入れてある）"))
+    parts.append(fixed_part("ファンの線", "基板", main_board.fan_wires(), 0.0, "重さは「線」に入れてある。太さ 0.8mm は仮"))
     return parts
 
 

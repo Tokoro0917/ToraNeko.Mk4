@@ -43,6 +43,9 @@ BOARD = {
 
 for hole_x, hole_y, hole_d, _hole_name in main_board.all_holes():
     BOARD["holes"].append((hole_x, hole_y, hole_d))
+# ファンの線を通す切り欠き（ファンの穴の後ろ）
+BOARD["slots"] = [(main_board.FAN_X - main_board.FAN_SLOT_W / 2, main_board.FAN_Y,
+                   main_board.FAN_X + main_board.FAN_SLOT_W / 2, main_board.FAN_SLOT_REAR_Y)]
 
 # ---------------------------------------------------------------- 部品
 PARTS = {}
