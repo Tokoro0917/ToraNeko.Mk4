@@ -90,7 +90,7 @@ def draw_zoom(ax):
     ahead = FRONT_POST_Y - center
     ax.plot([RIGHT_FACE_X - 5, RIGHT_FACE_X + POST + 1], [FRONT_POST_Y, FRONT_POST_Y], color="black", ls="--", lw=1)
     ax.text(RIGHT_FACE_X + POST + 1.2, FRONT_POST_Y, "柱の中心", va="center", fontsize=12)
-    ax.text(RIGHT_FACE_X + POST + 1.2, center - 1.6, f"光のまん中は\n柱の中心より\n{ahead:.1f}mm 前", va="bottom", color="#d4380d", fontsize=13)
+    ax.text(RIGHT_FACE_X + POST + 1.2, center - 0.3, f"光のまん中は\n柱の中心より\n{ahead:.1f}mm 前", va="bottom", color="#d4380d", fontsize=13)
     ax.text(RIGHT_FACE_X + POST / 2, FRONT_POST_Y + 1.7, "柱", ha="center", va="center", color="white", fontsize=16)
     ax.text(RIGHT_FACE_X - 5.5, FRONT_POST_Y - 6, "↑ 前", fontsize=12)
     ax.set_xlim(RIGHT_FACE_X - 6, RIGHT_FACE_X + 15)
