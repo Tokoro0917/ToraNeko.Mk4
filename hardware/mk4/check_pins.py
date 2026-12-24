@@ -37,7 +37,7 @@ ASSIGN = [
     ("PC6", "GPIO_Output", "ENC_L_CS", "左エンコーダの CS"),
     ("PC13", "GPIO_Output", "ENC_R_CS", "右エンコーダの CS（PC13 は弱いピンだが、CS は遅くてよい）"),
     # IMU（KOGUMA Mk4 と同じ。INT は Mk3 と同じくつながない）
-    ("PB13", "SPI2_SCK", "IMU_SCK", "IMU LSM6DSRX"),
+    ("PB13", "SPI2_SCK", "IMU_SCK", "IMU LSM6DSR"),
     ("PB14", "SPI2_MISO", "IMU_MISO", "IMU"),
     ("PB15", "SPI2_MOSI", "IMU_MOSI", "IMU"),
     ("PD12", "GPIO_Output", "IMU_CS", "IMU の CS"),

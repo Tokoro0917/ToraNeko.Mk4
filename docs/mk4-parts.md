@@ -4,7 +4,7 @@
 
 - 調べた日：2026-12-24（作者：「一旦パーツを考えよう」）
 - 在庫と値段は、JLCPCB の部品のデータを写したサイト（[jlcsearch](https://jlcsearch.tscircuit.com/)）の値。**注文の前に、JLCPCB の画面でもう一度見る**
-- 値段は 1 個のドル。3.3V の電源（TPS82130）は決まり。**案** と書いたものは、作者がまだ決めていない
+- 値段は 1 個のドル。3.3V の電源（TPS82130）・電源スイッチの MOSFET（AONR21357）・IMU（LSM6DSRTR）は決まり。**案** と書いたものは、作者がまだ決めていない
 
 ## 1. 急いで決める・確保するもの
 
@@ -13,7 +13,7 @@
 | **3.3V の電源** LXDC55FAAA-203 | **生産終了**。[Octopart](https://octopart.com/part/murata/LXDC55FAAA-203) では最後の注文が 2019-03-31。[Digi-Key](https://www.digikey.com/en/products/detail/murata-electronics-north-america/LXDC55FAAA-203/490-7313-1-ND/4240112) も obsolete。JLCPCB にもない | **TPS82130 に替える**（2026-12-24 に作者が決めた：「それで」）。下の 2 |
 | **マイコン** STM32H562RGV6 | JLCPCB に **7 個**（9.71 ドル）。Digi-Key は 0 個。KOGUMA Mk4 も同じものを使う | **すぐ JLCPCB で事前購入**（2〜3 個） |
 | **スライドスイッチ** SSSS810701 | JLCPCB に 14 個（0.34 ドル） | マイコンと一緒に買う |
-| **IMU** LSM6DSRXTR | JLCPCB に 17 個（7.68 ドル） | 一緒に買う。または LSM6DSRTR（3,479 個、3.08 ドル）。ST の担当者が「足の形もプログラム（ドライバ）も互換。ちがいは機械学習の機能だけ」と[答えている](https://community.st.com/s/question/0D53W00000bd4Ex/hello-i-am-using-lsm6dsr-and-unfortunately-it-is-impossible-to-purchase-it-before-september-i-can-purchase-and-mount-lsm6dsrx-same-pinout-and-footprint-can-you-tell-me-if-the-lsm6dsr-drivers-can-drive-the-lsm6dsrx-chip-?)（2021 年） |
+| **IMU** LSM6DSRXTR | JLCPCB に 17 個（7.68 ドル） | **LSM6DSRTR に替える**（2026-12-24 に作者が決めた：「両方それにする」）。3,479 個、3.08 ドル。下の 2 |
 | **レーザー** OPV322 | JLCPCB にない。Digi-Key に 119 個（2026-12-23） | Digi-Key で 6〜8 個 |
 
 マイコンが買えなかったときの逃げ道は STM32H562RGT6（LQFP64。1,622 個、6.78 ドル）。ただし足を入れて約 12 × 12mm と大きく、高さも約 1.6mm で**電池の下に入らない**ので、置き方からやり直しになる。
@@ -45,19 +45,33 @@
 
 - 電圧 ＝ 0.8 ×（1 ＋ R1 ÷ R2）。R1 147kΩ・R2 47kΩ で 3.30V。R2 は 100kΩ までという決まりに合う
 - 気をつけること：足が部品の裏にあるので、手でのはんだ付けは難しい。JLCPCB で実装する。電流が少ないときは切り替えを休む動き（パワーセーブ）になり、3.3V が少しゆれる。壁センサの値にのらないかを見る
+- JLCPCB の部品番号：`C473914`
 - 値：[TPS82130 のデータシート](https://www.ti.com/lit/ds/symlink/tps82130.pdf)（Rev. F、2023-01）
 
-### 電源スイッチの MOSFET：AONR21357（AOS、P チャネル 30V）
+### 電源スイッチの MOSFET：AONR21357（AOS、P チャネル 30V）→ 決まり
 
-| | AO3401A（Mk3） | **AONR21357**（案） |
+2026-12-24 に作者が決めた（「両方それにする」）。
+
+| | AO3401A（Mk3） | **AONR21357**（決まり） |
 |---|---|---|
 | ON のときの抵抗（ゲート 4.5V） | 約 60mΩ | 約 12mΩ |
 | 4.3A 流したときに失う電圧 | 約 0.26V | 約 0.05V |
 | 失う熱 | 約 1.1W | 約 0.2W |
-| 大きさ | SOT-23 | DFN 3 × 3mm |
+| 大きさ | SOT-23 | DFN 3.1 × 3.2mm、高さは最大 0.9mm |
 | 在庫 | たくさん | 32,440 個、0.35 ドル |
 
-大電流のときに使える電圧が約 0.2V ふえる。ゲートにかけてよい電圧は ±25V なので、8.4V をそのままかけてよい（[AOS](https://aosmd.com/products/mosfets/p-channel-mosfets-8v-60v/aonr21357)）。高さ（電池の下は 1.1mm まで）は、まだデータシートの図で確かめていない。
+大電流のときに使える電圧が約 0.2V ふえる。ゲートにかけてよい電圧は ±25V なので、8.4V をそのままかけてよい（[AOS](https://aosmd.com/products/mosfets/p-channel-mosfets-8v-60v/aonr21357)）。高さは最大 0.9mm（[AOS の図面](https://www.aosmd.com/res/packaging_information/DFN3x3A_8L_EP1_P.pdf)）なので、電池の下（1.1mm まで）に置ける。
+
+- 足：1〜3 が S（電池の側）、4 が G（スライドスイッチの側）、5〜8 と裏のパッドが D（回路の側）
+- JLCPCB には、ほかの会社が作った同じ名前の品もある。**AOS の品（`C431196`）を選ぶ**
+
+### IMU：LSM6DSRTR（ST）→ 決まり
+
+2026-12-24 に作者が決めた（「両方それにする」）。Mk3 の LSM6DSRX から、機械学習の機能を省いたもの。
+
+- 足の形もドライバも互換だと、ST の担当者が[答えている](https://community.st.com/s/question/0D53W00000bd4Ex/hello-i-am-using-lsm6dsr-and-unfortunately-it-is-impossible-to-purchase-it-before-september-i-can-purchase-and-mount-lsm6dsrx-same-pinout-and-footprint-can-you-tell-me-if-the-lsm6dsr-drivers-can-drive-the-lsm6dsrx-chip-?)（2021 年）
+- Mk3 の `App/drv/imu.c` が使うレジスタの番号（WHO_AM_I・CTRL1_XL・CTRL2_G・CTRL3_C）と、名前の確かめの値 0x6B は、[LSM6DSR のデータシート](https://www.st.com/resource/en/datasheet/lsm6dsr.pdf)（Rev 2）と同じだった（2026-12-24）。IMU の読み方は、そのまま使える見込み。実機ではまだ動かしていない
+- JLCPCB の部品番号：`C784817`
 
 ### ファンの電源のコイル：MWSA0503S-4R7MT（Sunlord、4.7µH）
 
@@ -107,5 +121,5 @@
 
 | 買う所 | 何を |
 |---|---|
-| JLCPCB（実装まで頼む） | 上の表の、JLCPCB にあるもの。マイコン・スライドスイッチ・IMU は先に買っておく |
+| JLCPCB（実装まで頼む） | 上の表の、JLCPCB にあるもの。マイコン・スライドスイッチは先に買っておく |
 | Digi-Key など（手ではんだ付け） | OPV322、HST9-B400。VEMD2023SLX01 も裏に付くので、一緒に買ってもよい |
