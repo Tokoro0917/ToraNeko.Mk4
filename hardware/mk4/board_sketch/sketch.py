@@ -9,6 +9,10 @@
 基板のデータには、次のものも書ける（なくてもよい）。
   "inner_layers"：中の層の名前（4 層基板なら ["In1", "In2"]）。ビアは中の層ともつながる
   "areas"：大きな電流のための銅の面。(ネット, 面, [角の点, ...])。ほかのネットの線・ビア・パッドのまわりは、自動で抜く
+  "holes"：ねじなどの、銅のない穴。(x, y, 直径)
+  "panels"：図に描く層。[(層, 見出し), ...]。書かなければ表と裏
+  "view"：図に描く範囲（左, 上, 右, 下）。書かなければ基板全体
+  "figsize"：図の大きさ（横, 縦）
   "check_bodies"：True なら、部品の本体どうしの重なりも見る
 
 図の裏の面は、表から透かして見た向き（左右を返さない）で描く。表の図と位置をくらべやすくするため。
@@ -27,6 +31,7 @@ plt.rcParams["font.family"] = "IPAGothic"
 
 CLEARANCE_MM = 0.2        # ちがうネットの銅どうしの、いちばん近いすき間（JLCPCB は 0.127 まで作れるが、余裕をとる）
 EDGE_CLEARANCE_MM = 0.3   # 基板の縁から銅までのすき間
+HOLE_CLEARANCE_MM = 0.3   # ねじなどの穴の縁から銅までのすき間
 ZONE_CLEARANCE_MM = 0.3   # GND のベタと、ほかのネットの銅のすき間
 
 # ネットの色（決めていないネットは、下の SPARE_COLORS から順に使う）
@@ -46,6 +51,17 @@ NET_COLORS = {
     "BST1": "#b0c8ff",
     "BST2": "#ffb3b3",
     "VCC": "#19d3a2",
+    "VBAT": "#ff9ec7",
+    "BAT+": "#ff5fa2",
+    "BAT中": "#c9a0ff",
+    "左OUT1": "#f2a65a",
+    "右OUT2": "#f2a65a",
+    "左OUT2": "#ffd98a",
+    "右OUT1": "#ffd98a",
+    "左モーター": "#e07b39",
+    "右モーター": "#e07b39",
+    "SW_G": "#8fd16b",
+    "GATE": "#8fd16b",
     "OC": "#c9a0ff",
     "SDA": "#ffe066",
     "SCL": "#8fd16b",
@@ -134,10 +150,18 @@ def collect_copper(board):
     return items
 
 
+def hole_shapes(board):
+    """ねじなどの穴のまわりの、銅を置かない丸。"""
+    shapes = []
+    for x, y, diameter in board.get("holes", []):
+        shapes.append(Point(x, y).buffer(diameter / 2 + HOLE_CLEARANCE_MM))
+    return shapes
+
+
 def build_area(board, items, net, layer, points):
     """大きな電流のための銅の面。ほかのネットの銅のまわりを、すき間のぶんだけ抜く。"""
     inside = Polygon(board["outline"]).buffer(-EDGE_CLEARANCE_MM)
-    holes = []
+    holes = hole_shapes(board)
     for item in items:
         if layer in item["layers"] and item["net"] != net:
             holes.append(item["shape"].buffer(CLEARANCE_MM + 0.005))
@@ -157,7 +181,7 @@ def build_area(board, items, net, layer, points):
 def build_zone(board, items, layer, net):
     """ベタ（銅を面で広げた所）の形。基板から、ほかのネットの銅のまわりを抜いた形。"""
     outline = Polygon(board["outline"]).buffer(-EDGE_CLEARANCE_MM)
-    holes = []
+    holes = hole_shapes(board)
     for item in items:
         if layer in item["layers"] and item["net"] != net:
             holes.append(item["shape"].buffer(ZONE_CLEARANCE_MM))
@@ -214,6 +238,10 @@ def check_edge(board, items):
             continue
         if not inside.contains(item["shape"]):
             problems.append(item["label"])
+            continue
+        for hole in hole_shapes(board):
+            if hole.buffer(-0.001).intersects(item["shape"]):
+                problems.append(item["label"] + "（穴）")
     return problems
 
 
@@ -346,9 +374,11 @@ def draw_side(ax, board, items, layer, colors, missing, title):
             ax.add_patch(plt.Circle((item["x"], item["y"]), board["via_drill"] / 2, color="#0b1118", zorder=6))
     for net, x1, y1, x2, y2 in missing:
         ax.plot([x1, x2], [y1, y2], linestyle=":", color=net_color(net, colors), linewidth=1.4, zorder=8)
-    min_x, min_y, max_x, max_y = outline.bounds
+    for x, y, diameter in board.get("holes", []):
+        ax.add_patch(plt.Circle((x, y), diameter / 2, color="#0b1118", zorder=7))
+    min_x, min_y, max_x, max_y = board.get("view", outline.bounds)
     ax.set_xlim(min_x - 0.8, max_x + 0.8)
-    ax.set_ylim(max_y + 0.8, min_y - 2.6)
+    ax.set_ylim(max_y + 0.8, min_y - 0.8)
     ax.set_aspect("equal")
     ax.set_title(title, color="#c8d3dd", fontsize=12)
     ax.axis("off")
@@ -410,12 +440,14 @@ def check_and_draw(board, png_path):
         print("  全部つながっている")
 
     colors = dict(NET_COLORS)
-    fig = plt.figure(figsize=(16, 5.4), facecolor="#0b1118")
-    ax_front = fig.add_axes([0.005, 0.0, 0.44, 0.93])
-    ax_back = fig.add_axes([0.445, 0.0, 0.44, 0.93])
+    fig = plt.figure(figsize=board.get("figsize", (16, 5.4)), facecolor="#0b1118")
+    panels = board.get("panels", [("F", "表（F）"), ("B", "裏（B。表から透かして見た向き）")])
+    panel_width = 0.885 / len(panels)
+    for index in range(len(panels)):
+        layer, title = panels[index]
+        ax = fig.add_axes([0.005 + panel_width * index, 0.0, panel_width - 0.005, 0.93])
+        draw_side(ax, board, items, layer, colors, missing, board["name"] + "　" + title)
     ax_legend = fig.add_axes([0.895, 0.05, 0.1, 0.88])
-    draw_side(ax_front, board, items, "F", colors, missing, board["name"] + "　表（F）")
-    draw_side(ax_back, board, items, "B", colors, missing, board["name"] + "　裏（B。表から透かして見た向き）")
     draw_legend(ax_legend, board, colors)
     fig.savefig(png_path, dpi=150, facecolor=fig.get_facecolor())
     print(f"図：{png_path}")
