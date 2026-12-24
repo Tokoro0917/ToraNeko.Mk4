@@ -1,0 +1,34 @@
+{
+  "meta": {
+    "filename": "TORANEKO.Mk4.kicad_pro",
+    "version": 3
+  },
+  "schematic": {},
+  "boards": [],
+  "sheets": [
+    [
+      "cb75bc7e-cb0c-5b55-8067-11d5276421d3",
+      "Root"
+    ],
+    [
+      "f3cbea60-929a-5508-9a66-db03c6c6e4d6",
+      "電源"
+    ],
+    [
+      "2ceb9d11-0d66-57a7-84f3-a4cb79bd9ba2",
+      "モーターと電流の測り"
+    ],
+    [
+      "3a1bd232-9823-52e0-9c06-348ed7ea8fa8",
+      "マイコン"
+    ],
+    [
+      "e3fdaf26-1f75-53f2-86f2-4f833ad1495b",
+      "センサ"
+    ],
+    [
+      "7f96ebd5-cf7d-5ecd-b504-be01acc77a8c",
+      "表示・スイッチ・通信"
+    ]
+  ]
+}

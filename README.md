@@ -20,6 +20,7 @@
 .
 ├── docs/                    # 設計メモ（next-machine.md）・回路のまとめ・試し基板・3D の見本
 ├── hardware/
+│   ├── kicad/               # KiCad のデータ（メイン基板の回路図。基板の図はこれから）
 │   ├── mk4/                 # ピンの確かめ（check_pins.py）・基板のスケッチ（board_sketch/）
 │   └── datasheets/          # 部品のデータシート
 ├── mechanical/
