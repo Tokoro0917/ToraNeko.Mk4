@@ -179,14 +179,15 @@ FAN_BOARD_FRONT_PARTS = [
 FAN_WIRE_PAD_X = 1.13             # ファンの線のパッドの中心の、スケッチの x
 FAN_WIRE_PAD_DOWN = (1.75, 3.3)   # ファンの線のパッド（−、＋）の中心の、上の縁からの下向きの距離
 FAN_WIRE_TOP_Z = 18.2             # ファンのモーターの上の端
-FAN_WIRE_TURN_Y = 18.0            # 走るモーターの後ろ（y 17.1）を過ぎて、右へ曲がる所
+FAN_WIRE_SIDE_X = (20.2, 21.1)    # 基板の裏を後ろへ通る所の x（−、＋）。真ん中の BLE の基板（右の端 x 19.15）をよける
+FAN_WIRE_LEAVE_Y = (-3.7, -4.1)   # 基板の裏へ出たあと、右ななめ後ろへ曲がりはじめる y（−、＋）。2 本がぶつからないようにずらす
+FAN_WIRE_TURN_Y = 18.0            # 走るモーターの後ろ（y 17.1）を過ぎて、立てる基板のパッドへ向かう所
 FAN_WIRE_END_Y = 20.1             # 線の端。立てる基板の部品の手前まで
 FAN_BOARD_COIL = (5.9, 11.3, 1.26, 6.46, 3.0)   # 後ろの面のコイル MWSA0503S（同じ並び）
 # BLE（無線）の立てる基板（hardware/mk4/board_sketch/ble_board.py と同じ値）。メイン基板の裏の真ん中、ファンの台と走るモーターのあいだ
 BLE_BOARD = (11.5, 5.2, 0.8)      # 幅（x）・高さ（z）・厚さ（y）
 BLE_BOARD_CORNER_R = (0.2, 0.9)   # 角の丸み（上の角、下の角）
 BLE_BOARD_FRONT_Y = 5.6           # 前の面の y
-BLE_NOTCH = (2.0, 1.0)            # ファンの線が通るへこみの幅と深さ
 BLE_MODULE = (10.0, 3.5, 1.05)    # HY0020 の幅（x）・高さ（z）・厚さ（y）
 BLE_MODULE_DOWN = 3.25            # モジュールの中心（上の縁から下へ）
 # 裏の部品：（中心線から機体の右へ, 上の縁から下へ, 幅, 高さ, 厚さ）
@@ -485,8 +486,6 @@ def ble_board_shape():
     rear_y = front_y + board_t
     shape = ble_box(0.0, board_h / 2, board_w, board_h, front_y, rear_y)
     shape = shape.edges("|Y and >Z").fillet(BLE_BOARD_CORNER_R[0]).edges("|Y and <Z").fillet(BLE_BOARD_CORNER_R[1])
-    notch_w, notch_h = BLE_NOTCH
-    shape = shape.cut(ble_box(0.0, notch_h / 2, notch_w, notch_h, front_y, rear_y))
     module_w, module_h, module_t = BLE_MODULE
     shape = shape.union(ble_box(0.0, BLE_MODULE_DOWN, module_w, module_h, front_y - module_t, front_y))
     for right_mm, down_mm, width, height, thickness in BLE_REAR_PARTS:
@@ -515,12 +514,18 @@ def fan_board_shape():
     return shape
 
 
-def fan_wire(offset_x, end_z):
-    """ファンの線 1 本。モーターの上 → 切り欠き → 基板の裏 → 立てる基板の前の面のパッドの手前まで、丸い棒をつないで作る。"""
+def fan_wire(offset_x, leave_y, side_x, end_z):
+    """ファンの線 1 本。モーターの上 → 切り欠き → 基板の裏を右へよけて後ろへ → 立てる基板の前の面のパッドの手前まで、丸い棒をつないで作る。"""
     x = FAN_X + offset_x
     pad_x = FAN_BOARD_X0 - FAN_WIRE_PAD_X
-    points = [(x, FAN_WIRE_Y, FAN_WIRE_TOP_Z), (x, FAN_WIRE_Y, FAN_WIRE_Z), (x, FAN_WIRE_TURN_Y, FAN_WIRE_Z),
-              (pad_x, FAN_WIRE_END_Y, end_z)]
+    points = [(x, FAN_WIRE_Y, FAN_WIRE_TOP_Z), (x, FAN_WIRE_Y, FAN_WIRE_Z)]
+    if leave_y > FAN_WIRE_Y:
+        points.append((x, leave_y, FAN_WIRE_Z))
+    points = points + [
+        (side_x, leave_y + side_x - x, FAN_WIRE_Z),    # 45° で右ななめ後ろへ
+        (side_x, FAN_WIRE_TURN_Y, FAN_WIRE_Z),
+        (pad_x, FAN_WIRE_END_Y, end_z),
+    ]
     wire = None
     for i in range(len(points) - 1):
         start = cq.Vector(points[i])
@@ -537,8 +542,8 @@ def fan_wire(offset_x, end_z):
 
 def fan_wires():
     """ファンの線 2 本（− が左、＋ が右）。"""
-    minus = fan_wire(-FAN_WIRE_PITCH / 2, BOARD_BOTTOM_Z - FAN_WIRE_PAD_DOWN[0])
-    plus = fan_wire(FAN_WIRE_PITCH / 2, BOARD_BOTTOM_Z - FAN_WIRE_PAD_DOWN[1])
+    minus = fan_wire(-FAN_WIRE_PITCH / 2, FAN_WIRE_LEAVE_Y[0], FAN_WIRE_SIDE_X[0], BOARD_BOTTOM_Z - FAN_WIRE_PAD_DOWN[0])
+    plus = fan_wire(FAN_WIRE_PITCH / 2, FAN_WIRE_LEAVE_Y[1], FAN_WIRE_SIDE_X[1], BOARD_BOTTOM_Z - FAN_WIRE_PAD_DOWN[1])
     return minus.union(plus)
 
 

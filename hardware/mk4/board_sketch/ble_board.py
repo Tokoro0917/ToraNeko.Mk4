@@ -11,7 +11,7 @@
 付け方：メイン基板の裏に、上の縁（y = 0）を直角に当てて、つり下げる。
   信号のパッドは表だけにした。はんだを外すときに、片面ずつ温めればよいようにするため。
   左右の端の NC は、留めるためだけのパッド（表と裏）。
-  上の縁のまん中のへこみは、ファンのモーターの線が通る所。
+  ファンのモーターの線は、この基板の右（機体の右）をよけて通す（作者：「吸引モータの配線はそこにとおさない」2026-12-24）。
 座標（mm）：x は右、y は下が ＋。機体の前から見た図なので、図の右が機体の左になる。
 表（F）はモジュールの面で、機体の前を向く。裏（B）はほかの部品の面。裏の図も、表から透かして見た向き。
 
@@ -41,8 +41,6 @@ CENTER_X = 5.75          # 基板の真ん中（機体の真ん中と同じ）
 MODULE_Y = 3.25          # モジュールの中心。下の端が、基板の下の縁から 0.2mm
 TOP_RADIUS_MM = 0.2      # 上の角の丸み（メイン基板に当たる縁を長く残すため、小さくする）
 BOTTOM_RADIUS_MM = 0.9   # 下の角の丸み
-NOTCH_HALF_MM = 1.0      # ファンの線が通るへこみの、幅の半分
-NOTCH_DEPTH_MM = 1.0     # へこみの深さ（線の外の太さ 0.8mm は仮）
 
 
 def corner(center_x, center_y, radius, start_deg):
@@ -55,14 +53,10 @@ def corner(center_x, center_y, radius, start_deg):
 
 
 def rounded_outline():
-    """基板の外形。左上の角から時計回り。上の縁のまん中に、ファンの線のへこみがある。"""
+    """基板の外形。左上の角から、時計回りに 4 つの角をつなぐ。"""
     top = TOP_RADIUS_MM
     bottom = BOTTOM_RADIUS_MM
     points = corner(top, top, top, 180)
-    points.append((CENTER_X - NOTCH_HALF_MM, 0.0))
-    points.append((CENTER_X - NOTCH_HALF_MM, NOTCH_DEPTH_MM))
-    points.append((CENTER_X + NOTCH_HALF_MM, NOTCH_DEPTH_MM))
-    points.append((CENTER_X + NOTCH_HALF_MM, 0.0))
     points = points + corner(WIDTH_MM - top, top, top, 270)
     points = points + corner(WIDTH_MM - bottom, HEIGHT_MM - bottom, bottom, 0)
     points = points + corner(bottom, HEIGHT_MM - bottom, bottom, 90)
