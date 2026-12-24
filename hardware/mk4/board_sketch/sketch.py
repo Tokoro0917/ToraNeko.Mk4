@@ -6,6 +6,11 @@
   2. すき間の確かめ：ちがうネットの銅どうしが、CLEARANCE_MM より近くないか
   3. 図：表（F）と裏（B）を、ネットごとに色を分けて描く。つながっていない所は点線で結ぶ
 
+基板のデータには、次のものも書ける（なくてもよい）。
+  "inner_layers"：中の層の名前（4 層基板なら ["In1", "In2"]）。ビアは中の層ともつながる
+  "areas"：大きな電流のための銅の面。(ネット, 面, [角の点, ...])。ほかのネットの線・ビア・パッドのまわりは、自動で抜く
+  "check_bodies"：True なら、部品の本体どうしの重なりも見る
+
 図の裏の面は、表から透かして見た向き（左右を返さない）で描く。表の図と位置をくらべやすくするため。
 """
 import math
@@ -34,6 +39,17 @@ NET_COLORS = {
     "EN_OPV": "#ff6fb5",
     "OUT_PT": "#ffc93c",
     "OUT_PD": "#b6e35a",
+    "電池": "#ff9ec7",
+    "ファン＋": "#f2a65a",
+    "SW1": "#5b8def",
+    "SW2": "#e05555",
+    "BST1": "#b0c8ff",
+    "BST2": "#ffb3b3",
+    "VCC": "#19d3a2",
+    "OC": "#c9a0ff",
+    "SDA": "#ffe066",
+    "SCL": "#8fd16b",
+    "FAN_EN": "#e6edf3",
 }
 SPARE_COLORS = ["#f2a65a", "#7fb3ff", "#e86f6f", "#9be0c9", "#d9a3ff", "#ffd98a", "#8fd16b", "#ff9ec7"]
 NO_NET_COLOR = "#6b7480"
@@ -97,6 +113,7 @@ def build_pad_net_table(nets):
 
 def collect_copper(board):
     """銅の形を全部集める。1 つ 1 つ：{"net", "layers", "shape", "kind", "label"}"""
+    via_layers = ["F", "B"] + board.get("inner_layers", [])
     pad_net = build_pad_net_table(board["nets"])
     items = []
     for ref, part in board["parts"].items():
@@ -112,9 +129,29 @@ def collect_copper(board):
                       "kind": "track", "label": f"線 {net}", "width": width, "points": points})
     for via in board["vias"]:
         net, x, y = via
-        items.append({"net": net, "layers": ["F", "B"], "shape": Point(x, y).buffer(board["via_d"] / 2),
+        items.append({"net": net, "layers": via_layers, "shape": Point(x, y).buffer(board["via_d"] / 2),
                       "kind": "via", "label": f"ビア {net}", "x": x, "y": y})
     return items
+
+
+def build_area(board, items, net, layer, points):
+    """大きな電流のための銅の面。ほかのネットの銅のまわりを、すき間のぶんだけ抜く。"""
+    inside = Polygon(board["outline"]).buffer(-EDGE_CLEARANCE_MM)
+    holes = []
+    for item in items:
+        if layer in item["layers"] and item["net"] != net:
+            holes.append(item["shape"].buffer(CLEARANCE_MM + 0.005))
+    shape = Polygon(points).intersection(inside).difference(unary_union(holes))
+    # 0.2mm より細い所は作れないので消す
+    shape = shape.buffer(-0.1).buffer(0.1)
+    pieces = [shape]
+    if shape.geom_type == "MultiPolygon":
+        pieces = list(shape.geoms)
+    result = []
+    for piece in pieces:
+        if piece.area > 0.05:
+            result.append({"net": net, "layers": [layer], "shape": piece, "kind": "area", "label": f"面 {net}"})
+    return result
 
 
 def build_zone(board, items, layer, net):
@@ -169,13 +206,31 @@ def check_clearance(items):
 
 def check_edge(board, items):
     """基板の縁に近すぎる銅を探す。"""
-    inside = Polygon(board["outline"]).buffer(-EDGE_CLEARANCE_MM)
+    # 計算の丸めの誤差で「近い」と出ないように、0.001mm だけゆるくする
+    inside = Polygon(board["outline"]).buffer(-EDGE_CLEARANCE_MM + 0.001)
     problems = []
     for item in items:
         if item["kind"] == "zone":
             continue
         if not inside.contains(item["shape"]):
             problems.append(item["label"])
+    return problems
+
+
+def check_bodies(board):
+    """同じ面の、部品の本体どうしの重なりを探す。"""
+    problems = []
+    refs = list(board["parts"])
+    for i in range(len(refs)):
+        for j in range(i + 1, len(refs)):
+            a = board["parts"][refs[i]]
+            b = board["parts"][refs[j]]
+            if a["side"] != b["side"]:
+                continue
+            body_a = local_rect(a, a["fp"].get("body_dx", 0.0), a["fp"].get("body_dy", 0.0), *a["fp"]["body"])
+            body_b = local_rect(b, b["fp"].get("body_dx", 0.0), b["fp"].get("body_dy", 0.0), *b["fp"]["body"])
+            if body_a.distance(body_b) < 0.1:
+                problems.append(f"{refs[i]} と {refs[j]}")
     return problems
 
 
@@ -264,6 +319,8 @@ def draw_side(ax, board, items, layer, colors, missing, title):
         if item["kind"] == "zone" and layer in item["layers"]:
             fill(ax, item["shape"], net_color(item["net"], colors), 0.45, z=1)
     for item in items:
+        if item["kind"] == "area" and layer in item["layers"]:
+            fill(ax, item["shape"], net_color(item["net"], colors), 0.75, z=2)
         if item["kind"] == "track" and layer in item["layers"]:
             fill(ax, item["shape"], net_color(item["net"], colors), 0.95, z=3)
     # 部品の本体とレンズ（この面の部品だけ）
@@ -316,6 +373,10 @@ def draw_legend(ax, board, colors):
 def check_and_draw(board, png_path):
     """確かめて結果を出し、図を png_path に書く。まちがいの数を返す。"""
     items = collect_copper(board)
+    copper = items
+    for area in board.get("areas", []):
+        net, layer, points = area
+        items = items + build_area(board, copper, net, layer, points)
     for zone in board.get("zones", []):
         layer, net = zone
         items = items + build_zone(board, items, layer, net)
@@ -334,6 +395,15 @@ def check_and_draw(board, png_path):
     if len(edges) == 0:
         print("  なし")
 
+    bodies = []
+    if board.get("check_bodies", False):
+        print("部品の本体どうしの重なりの確かめ")
+        bodies = check_bodies(board)
+        for text in bodies:
+            print(f"  近すぎる：{text}")
+        if len(bodies) == 0:
+            print("  なし")
+
     print("つながりの確かめ")
     missing = check_connection(board, items)
     if len(missing) == 0:
@@ -349,4 +419,4 @@ def check_and_draw(board, png_path):
     draw_legend(ax_legend, board, colors)
     fig.savefig(png_path, dpi=150, facecolor=fig.get_facecolor())
     print(f"図：{png_path}")
-    return len(gaps) + len(edges) + len(missing)
+    return len(gaps) + len(edges) + len(bodies) + len(missing)

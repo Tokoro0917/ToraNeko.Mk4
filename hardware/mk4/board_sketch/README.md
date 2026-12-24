@@ -18,6 +18,8 @@ KiCad のファイルを直接作るより、
 | `main_board_placement.png` | 上を実行してできた図 |
 | `fan_power_board.py` | ファンの電源（MP8859）を別の基板にして、メイン基板の裏の後ろに立てる。四角で並べて、入るかを確かめる（線はまだ） |
 | `fan_power_board.png` | 上を実行してできた図 |
+| `fan_power_layout.py` | 立てる基板に、本物の足の形で線を引いたもの（2 段階目。4 層。つながり・すき間・縁・部品の重なりを確かめる） |
+| `fan_power_layout.png` | 上を実行してできた図 |
 | `test_board_v1.png` | `test_board_v1.py` を実行してできた図 |
 
 ## 使い方
