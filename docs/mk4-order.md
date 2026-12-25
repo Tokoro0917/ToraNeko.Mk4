@@ -1,5 +1,7 @@
 # Mk4 の基板を JLCPCB に頼む手順
 
+機械の部品（フレーム・ホイールなど）は [mk4-mechanical-order.md](./mk4-mechanical-order.md)。
+
 2026-12-26 に作った。**まだ何も注文していない**。頼むのは作者で、下の「頼む前に」が済んでから。
 
 - ファイルは `hardware/kicad/order/` にある。基板を直したら、`make_panel.py` → `make_order_files.py` の順に走らせて作り直す

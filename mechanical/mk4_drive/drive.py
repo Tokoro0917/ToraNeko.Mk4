@@ -4,7 +4,7 @@
          先に ../mk4_frame/lower_frame.py と ../mk4_fan/fan.py を動かしておく（ぶつかりの確かめに使う）
 出力:    同じディレクトリに
          wheel.step / wheel.stl                     … ホイール（DMM.make の高精細アクリル）。左右で同じ部品
-         motor_mount_left.step / motor_mount_right.step / motor_mount.stl … モーターマウント（軸受を入れるカップつき）
+         motor_mount_left / motor_mount_right（.step と .stl） … モーターマウント（軸受を入れるカップつき）
          drive_parts.step                           … 確かめ用の部品（タイヤ・歯車・軸受・モーター・磁石・エンコーダ。左右）
          preview.png                                … ホイールの中心を通る断面
          ターミナルには、部品どうしのぶつかりと、重さを出す
@@ -446,7 +446,8 @@ if __name__ == "__main__":
     cq.exporters.export(mount, str(OUT / "motor_mount_left.step"))
     cq.exporters.export(mount.mirror("YZ", (CENTER_X, 0, 0)), str(OUT / "motor_mount_right.step"))
     export_stl(wheel_shape, "wheel")
-    export_stl(mount, "motor_mount")
+    export_stl(mount, "motor_mount_left")
+    export_stl(mount.mirror("YZ", (CENTER_X, 0, 0)), "motor_mount_right")
     export_parts(parts)
     draw_preview(wheel_shape, mount, parts)
     print_numbers()
