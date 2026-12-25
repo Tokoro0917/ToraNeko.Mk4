@@ -31,7 +31,7 @@
 │   ├── mk4_assembly/        # 全部を組んだ確かめ（重さ・重心・ぶつかり）
 │   └── jigs/opv_solder_jig/ # レーザー（OPV322）をはんだ付けする治具
 └── software/
-    ├── main-controller/     # ファームウェア。今は Mk3（STM32F411）のもの。これを H562 に移して Mk4 のものにする
+    ├── main-controller/     # ファームウェア（STM32H562。Mk3 のものを 2026-12-26 に移した。実機ではまだ動かしていない）
     └── reference/           # 参考にするコード（KOGUMA）。編集しない
 ```
 

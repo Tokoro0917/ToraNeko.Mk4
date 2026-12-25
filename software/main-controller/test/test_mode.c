@@ -41,6 +41,7 @@
 #include "sys/goal.h"
 #include "sys/mode.h"
 #include "sys/output.h"
+#include "sys/part_check.h"
 #include "sys/shortest.h"
 #include "sys/ui.h"
 
@@ -217,6 +218,9 @@ static int s_flash_goal_y = 0;
 static int s_flash_goal_save_count = 0;
 static bool s_flash_has_maze = false;    /* Flash に迷路が保存されているか */
 static int s_flash_maze_load_count = 0;
+static int s_flash_contest_size = 16;    /* Flash に保存されている大会の迷路の大きさ（保存していなければ 16） */
+static int s_flash_contest_save_count = 0;
+static bool s_flash_save_fails = false;  /* true なら、ゴールの場所への保存が失敗する（Flash を消せなかったときのまね） */
 
 static int s_failsafe_clear_count = 0;
 
@@ -269,6 +273,9 @@ static void reset_world(void)
   s_flash_goal_save_count = 0;
   s_flash_has_maze = false;
   s_flash_maze_load_count = 0;
+  s_flash_contest_size = 16;
+  s_flash_save_fails = false;
+  s_flash_contest_save_count = 0;
   s_failsafe_clear_count = 0;
   s_sensor_view_count = 0;
   s_sensor_view_time_ms = 0;
@@ -379,13 +386,34 @@ bool flash_load_maze(void)
   return s_flash_has_maze;
 }
 
-/* ゴールの保存：仮の Flash に覚えて、回数を数える */
-void flash_save_goal(int goal_x, int goal_y)
+/* ゴールの保存：仮の Flash に覚えて、回数を数える。s_flash_save_fails なら、覚えずに false */
+bool flash_save_goal(int goal_x, int goal_y)
 {
+  s_flash_goal_save_count = s_flash_goal_save_count + 1;
+  if (s_flash_save_fails) {
+    return false;
+  }
   s_flash_has_goal = true;
   s_flash_goal_x = goal_x;
   s_flash_goal_y = goal_y;
-  s_flash_goal_save_count = s_flash_goal_save_count + 1;
+  return true;
+}
+
+/* 大会の迷路の大きさの保存：仮の Flash に覚えて、回数を数える。s_flash_save_fails なら、覚えずに false */
+bool flash_save_contest_size(int contest_size)
+{
+  s_flash_contest_save_count = s_flash_contest_save_count + 1;
+  if (s_flash_save_fails) {
+    return false;
+  }
+  s_flash_contest_size = contest_size;
+  return true;
+}
+
+/* 大会の迷路の大きさの読み込み：仮の Flash に覚えた大きさを返す */
+int flash_load_contest_size(void)
+{
+  return s_flash_contest_size;
 }
 
 /* ゴールの読み込み：仮の Flash に覚えたゴールを返す */
@@ -414,9 +442,10 @@ void sensor_view_run(void)
   s_sensor_view_time_ms = s_now_ms;
 }
 
-/* 会場で合わせるもの（モード7 No.3〜5。sys/venue.c）：測らずに、呼ばれた回数を覚える */
+/* 会場で合わせるもの（モード7 No.2〜5。sys/venue.c）：測らずに、呼ばれた回数を覚える */
 static int s_scale_measure_count = 0;
 static int s_reference_measure_count = 0;
+static int s_front_reference_measure_count = 0;
 static int s_venue_reset_count = 0;
 static int s_venue_print_count = 0;
 void venue_init(void)
@@ -434,9 +463,31 @@ void venue_reset_run(void)
 {
   s_venue_reset_count = s_venue_reset_count + 1;
 }
+void venue_measure_front_reference_run(void)
+{
+  s_front_reference_measure_count = s_front_reference_measure_count + 1;
+}
 void venue_print(void)
 {
   s_venue_print_count = s_venue_print_count + 1;
+}
+
+/* 仮の BLE：いつもつながっていない。BLE の状態の LED は見ない */
+bool uart_is_ble_linked(void)
+{
+  return false;
+}
+
+void led_set_ble(bool on)
+{
+  (void)on;  /* 使わない引数の警告を消す */
+}
+
+/* 足した部品の確かめ（モード5 No.7）：呼ばれた回数だけ覚える */
+static int s_part_check_count = 0;
+void part_check_run(void)
+{
+  s_part_check_count = s_part_check_count + 1;
 }
 
 /* 壁までの距離の表示：出さずに、呼ばれた回数と時刻を覚える */
@@ -453,6 +504,11 @@ void adjust_print_last_result(void)
 {
   s_result_print_count = s_result_print_count + 1;
   s_result_print_output_count = s_output_count;
+}
+
+/* 調整の動きの結果を消す：このテストでは何もしない */
+void adjust_forget_last_result(void)
+{
 }
 
 /* U ターン：走らずに、呼ばれたことを覚える */
@@ -489,6 +545,13 @@ void adjust_pivot_180(void)
 void adjust_straight(void)
 {
   s_straight_count = s_straight_count + 1;
+}
+
+/* ジャイロの倍率（モード6 No.7）：測らずに、呼ばれたことを覚える */
+static int s_gyro_scale_count = 0;
+void adjust_gyro_scale(void)
+{
+  s_gyro_scale_count = s_gyro_scale_count + 1;
 }
 
 /* 長い直進（モード6 No.6）：走らずに、呼ばれたことを覚える */
@@ -532,6 +595,15 @@ void adjust_accel_test(int number)
 {
   s_accel_test_count = s_accel_test_count + 1;
   s_accel_test_number = number;
+}
+
+/* モーターの定数を測るテスト（モード4 No.14・15）：走らずに、呼ばれた回数と No. を覚える */
+static int s_motor_test_count = 0;
+static int s_motor_test_number = 0;
+void adjust_motor_test(int number)
+{
+  s_motor_test_count = s_motor_test_count + 1;
+  s_motor_test_number = number;
 }
 
 /* 最短走行のターン（モード3）：走らずに、呼ばれた回数と No. を覚える */
@@ -699,6 +771,46 @@ static void test_goal(void)
   check(goal_is_valid(0, 1), "(0, 1) はスタートの区画を含まない");
   check(!goal_set(0, 0), "使えない位置は設定できない");
   check(s_flash_goal_save_count == 0, "使えない位置は Flash に保存しない");
+
+  /* 大会の迷路の大きさ（モード7 No.13） */
+  reset_world();
+  goal_init();
+  check(goal_get_contest_size() == 16, "Flash に大会の大きさがなければ、16×16");
+  s_flash_contest_size = 32;
+  goal_init();
+  check(goal_get_contest_size() == 32, "Flash の大会の大きさ（32×32）を読む");
+  goal_set_contest_size(7);
+  check(goal_get_contest_size() == 16 && s_flash_contest_size == 16 && s_flash_contest_save_count == 1,
+        "32 でない大きさを入れると、16×16 にして保存する");
+  check(goal_get_x() == 7 && goal_get_y() == 7 && s_flash_goal_save_count == 0,
+        "ゴール (7, 7) は 16×16 に入るので、ゴールは変えない");
+
+  /* 32×32 のゴール (15, 15) のまま 16×16 にすると、ゴールを (7, 7) に戻して保存する（2026-12-14） */
+  reset_world();
+  s_flash_contest_size = 32;
+  s_flash_has_goal = true;
+  s_flash_goal_x = 15;
+  s_flash_goal_y = 15;
+  goal_init();
+  check(goal_get_x() == 15 && goal_get_y() == 15, "32×32 なら、ゴール (15, 15) を読む");
+  check(goal_set_contest_size(16), "16×16 にできた（保存できた）");
+  check(goal_get_x() == 7 && goal_get_y() == 7, "はみ出すゴール (15, 15) は (7, 7) に戻る");
+  check(s_flash_goal_save_count == 1 && s_flash_goal_x == 7 && s_flash_goal_y == 7, "戻したゴールを Flash に保存する");
+  goal_set_contest_size(32);
+  check(goal_get_x() == 7 && goal_get_y() == 7 && s_flash_goal_save_count == 1, "32×32 に戻しても、ゴールは (7, 7) のまま");
+
+  /* Flash で 16×16 なのに、ゴールが (15, 15)（はみ出す）なら、読んだときに (7, 7) にして、Flash にも保存する（2026-12-15） */
+  reset_world();
+  s_flash_has_goal = true;
+  s_flash_goal_x = 15;
+  s_flash_goal_y = 15;
+  goal_init();
+  check(goal_get_x() == 7 && goal_get_y() == 7, "16×16 ではみ出すゴールは、電源を入れたときに (7, 7) にする");
+  check(s_flash_goal_save_count == 1 && s_flash_goal_x == 7 && s_flash_goal_y == 7, "戻したゴール (7, 7) を Flash に保存する");
+  goal_set_contest_size(32);
+  goal_init();  /* 32×32 にして、電源を入れ直す */
+  check(goal_get_x() == 7 && goal_get_y() == 7, "32×32 にして電源を入れ直しても、前の (15, 15) に戻らない");
+  check(s_flash_goal_save_count == 1, "はみ出していなければ、電源を入れたときに保存しない");
 }
 
 /* ---------------------------------------------------------------------------
@@ -751,21 +863,30 @@ static void test_select_and_start(void)
   check(s_explore_count == 2 && s_explore_type == EXPLORE_ROUND_TRIP, "2 回目も往復で走る");
 }
 
-/* モード0 No.4 は、未知壁探索＋既知区間加速で走る */
+/* モード0 No.3 は未知壁探索＋既知区間加速、No.4 は全面探索＋既知区間加速で走る（2026-12-14 に、加速なしの 2 つを外して詰めた） */
 static void test_explore_known(void)
 {
-  printf("[5] モード0 No.4 は未知壁探索＋既知区間加速\n");
+  printf("[5] モード0 No.3 は未知壁探索＋既知区間加速、No.4 は全面探索＋既知区間加速\n");
   reset_world();
   mode_init();
 
+  rotate_right_at(100, 3);   /* No.3 */
+  press_switch_at(500);
+  hand_at(1500, 500);
+  mode_run_once();
+  check(s_explore_count == 1 && s_explore_type == EXPLORE_UNKNOWN_WALLS_KNOWN, "No.3 は未知壁探索＋既知区間加速");
+
+  reset_world();
+  mode_init();
   rotate_right_at(100, 4);   /* No.4 */
   press_switch_at(500);
   hand_at(1500, 500);
   mode_run_once();
+  check(s_explore_count == 1 && s_explore_type == EXPLORE_FULL_KNOWN, "No.4 は全面探索＋既知区間加速");
 
-  check(s_explore_count == 1 && s_explore_type == EXPLORE_UNKNOWN_WALLS_KNOWN, "No.4 は未知壁探索＋既知区間加速");
-  check(mode_has_action(0, 5) && mode_has_action(0, 6) && !mode_has_action(0, 7), "モード0 は No.1〜6（No.5・6 は全面探索。2026-11-21）を決定できる");
-  check(mode_has_action(1, 4) && mode_has_action(1, 12) && !mode_has_action(1, 13), "モード1 は No.1〜12 を決定できる");
+  check(mode_has_action(0, 1) && mode_has_action(0, 4) && !mode_has_action(0, 5) && !mode_has_action(0, 6),
+        "モード0 は No.1〜4 だけ決定できる（2026-12-14 に、加速なしの未知壁探索と全面探索を外した）");
+  check(mode_has_action(1, 4) && mode_has_action(1, 10) && !mode_has_action(1, 11), "モード1 は No.1〜10 を決定できる（2026-12-14 に No.11・12 をなくした）");
 }
 
 /* スタート待ちでスイッチを 1 秒以上押し続けると、手をかざさなくても始まる（前に壁があって、手が使えないとき） */
@@ -785,7 +906,7 @@ static void test_long_press_start(void)
   check_leds_at(2700, "1111111", "押し続けて 1 秒たったら、離すまで全部点ける");
 }
 
-/* No.0 では決定しない。そのあと No.3 にすると、未知壁探索で走る */
+/* No.0 では決定しない。そのあと No.3 にすると、未知壁探索＋既知区間加速で走る */
 static void test_number_zero(void)
 {
   printf("[5] No.0 ではスイッチを押しても決定しない\n");
@@ -798,7 +919,7 @@ static void test_number_zero(void)
   hand_at(2500, 500);
   mode_run_once();
 
-  check(s_explore_count == 1 && s_explore_type == EXPLORE_UNKNOWN_WALLS, "No.3 は未知壁探索");
+  check(s_explore_count == 1 && s_explore_type == EXPLORE_UNKNOWN_WALLS_KNOWN, "No.3 は未知壁探索＋既知区間加速");
   check(s_explore_time_ms > 3000, "No.0 で押したときは始まらない");
   check_leds_at(300, "0000000", "No.0 で押しても、点滅しない（選んでいるまま）");
 }
@@ -811,17 +932,18 @@ static void test_wrap(void)
   mode_init();
 
   rotate_left_at(100, -1);    /* モード7 */
-  rotate_right_at(100, 5);    /* No.5 */
-  press_switch_at(500);       /* モード7・No.5 は何もない：決定しない（2026-11-11 にモード7 を並べ直したので、No.7 から変えた） */
-  rotate_right_at(1000, -6);  /* No.5 - 6 = -1 → 一周して No.15（迷路呼び出し） */
+  rotate_right_at(100, 6);    /* No.6 */
+  press_switch_at(500);       /* モード7・No.6 は何もない：決定しない（2026-11-11 にモード7 を並べ直したので No.7 から No.5 に、
+                               * 2026-12-15 に No.5 に前壁合わせの目標を足したので No.6 に変えた。2026-12-18 に No.4 と No.5 を入れ替えた） */
+  rotate_right_at(1000, -7);  /* No.6 - 7 = -1 → 一周して No.15（迷路呼び出し） */
   press_switch_at(1500);
   hand_at(2500, 500);
   mode_run_once();
 
-  check_leds_at(300, "0111101", "モード7・No.5 は LED2〜5 と LED7 が点く");
+  check_leds_at(300, "0111110", "モード7・No.6 は LED2〜6 が点く");
   check_leds_at(1200, "1111111", "モード7・No.15 は全部点く");
   check(mode_get_mode() == 7 && mode_get_number() == 15, "モード7・No.15 になる");
-  check(s_flash_maze_load_count == 1, "迷路呼び出しが 1 回だけ呼ばれる（No.5 では決定しない）");
+  check(s_flash_maze_load_count == 1, "迷路呼び出しが 1 回だけ呼ばれる（No.6 では決定しない）");
 }
 
 /* 前センサの手は、3 回続けて（0.03 秒）読んだときだけ「かざした」とみなす。短く触れただけでは始まらない */
@@ -920,6 +1042,20 @@ static void test_no_route(void)
   check_leds_at(s_explore_time_ms + 40, "1100011", "外側の 4 個が点く");
   check_leds_at(s_explore_time_ms + 120, "0000000", "速く点滅する（消えたところ）");
   check(s_failsafe_clear_count == 0, "フェイルセーフの解除はしない");
+
+  printf("[5] 探索で迷路を Flash に保存できなかったとき（2026-12-15）\n");
+  reset_world();
+  mode_init();
+  s_explore_result = EXPLORE_RESULT_SAVE_FAILED;
+
+  rotate_right_at(100, 1);
+  press_switch_at(500);
+  hand_at(1500, 500);
+  mode_run_once();
+
+  check_leds_at(s_explore_time_ms + 40, "1100011", "「できなかった」：外側の 4 個が点く");
+  check_leds_at(s_explore_time_ms + 120, "0000000", "速く点滅する（消えたところ）");
+  check(s_failsafe_clear_count == 0, "フェイルセーフの解除はしない");
 }
 
 /* 最短走行（モード1）は、スタート待ちのあとに、選んだ No. と今のゴールで走る */
@@ -998,8 +1134,8 @@ static void test_turn_test(void)
   mode_run_once();
 
   check(s_turn_test_count == 1 && s_turn_test_number == 7, "モード3 No.7 で、ターンのテストが No.7 で 1 回呼ばれる");
-  check(mode_has_action(3, 1) && mode_has_action(3, 9) && !mode_has_action(3, 10) && !mode_has_action(3, 0),
-        "モード3 は No.1〜9 だけ決定できる（No.8・9 は斜めの直進のテスト）");
+  check(mode_has_action(3, 1) && mode_has_action(3, 12) && !mode_has_action(3, 13) && !mode_has_action(3, 0),
+        "モード3 は No.1〜12 だけ決定できる（No.8・9 は斜めの直進のテスト、No.10〜12 は滑りを測る走行。右の大回り No.13・14 は 2026-12-20 に消した）");
 
   /* 壁切れ・柱の見え方テスト（モード5 No.4〜6）も、スタート待ちのあとに、選んだ No. で走る */
   reset_world();
@@ -1012,40 +1148,83 @@ static void test_turn_test(void)
   hand_at(1500, 500);        /* スタート */
   mode_run_once();
   check(s_edge_test_count == 1 && s_edge_test_number == 6, "モード5 No.6 で、壁切れ・柱の見え方テストが No.6 で 1 回呼ばれる");
-  check(mode_has_action(5, 4) && mode_has_action(5, 6) && !mode_has_action(5, 7),
-        "モード5 の No.4〜6 は決定できて、No.7 はできない（感度合わせは 2026-11-10 にモード7 へ移した）");
+  check(mode_has_action(5, 4) && mode_has_action(5, 7) && !mode_has_action(5, 8),
+        "モード5 の No.4〜7 は決定できて、No.8 はできない");
+
+  /* 足した部品の確かめ（モード5 No.7）は、スタート待ちをせずにすぐ始まる */
+  reset_world();
+  mode_init();
+  s_part_check_count = 0;
+  s_edge_test_count = 0;
+  rotate_left_at(100, 5);    /* モード5 */
+  rotate_right_at(100, 7);   /* No.7 */
+  press_switch_at(500);      /* 決定（手はかざさない） */
+  mode_run_once();
+  check(s_part_check_count == 1 && s_edge_test_count == 0, "モード5 No.7 で、足した部品の確かめが 1 回呼ばれる");
 
   /* 倍率合わせ（モード7 No.2）・壁制御の目標（No.3）は、置いた位置がずれないように、スタート待ちをせずにすぐ始まる */
   reset_world();
   mode_init();
   s_scale_measure_count = 0;
   s_reference_measure_count = 0;
+  s_front_reference_measure_count = 0;
   s_venue_reset_count = 0;
   rotate_left_at(100, 7);    /* モード7 */
   rotate_right_at(100, 2);   /* No.2 */
   press_switch_at(500);      /* 決定（手はかざさない） */
   mode_run_once();
-  check(s_scale_measure_count == 1 && s_reference_measure_count == 0, "モード7 No.2 で、倍率合わせが、手をかざさなくても 1 回呼ばれる");
+  check(s_scale_measure_count == 1 && s_reference_measure_count == 0 && s_front_reference_measure_count == 0
+        && s_venue_reset_count == 0,
+        "モード7 No.2 で、倍率合わせが、手をかざさなくても 1 回呼ばれる（ほかは呼ばれない）");
 
   reset_world();
   mode_init();
+  s_scale_measure_count = 0;
+  s_reference_measure_count = 0;
+  s_front_reference_measure_count = 0;
+  s_venue_reset_count = 0;
   rotate_left_at(100, 7);    /* モード7 */
   rotate_right_at(100, 3);   /* No.3 */
   press_switch_at(500);      /* 決定 */
   mode_run_once();
-  check(s_reference_measure_count == 1 && s_scale_measure_count == 1, "モード7 No.3 で、壁制御の目標が 1 回呼ばれる（倍率合わせは呼ばれない）");
+  check(s_reference_measure_count == 1 && s_scale_measure_count == 0 && s_front_reference_measure_count == 0
+        && s_venue_reset_count == 0,
+        "モード7 No.3 で、壁制御の目標が 1 回呼ばれる（ほかは呼ばれない）");
 
+  /* 前壁合わせの目標（モード7 No.4。2026-12-15 に No.5 として足し、2026-12-18 に No.4 に移した）も、スタート待ちをせずにすぐ始まる */
+  /* 4 つの回数は、ケースごとに 0 に戻してから数える（前のケースの回数が残っていると、
+     番号を入れ替える前のコードでも通ってしまうため。2026-12-18 のレビューで見つけた） */
   reset_world();
   mode_init();
+  s_scale_measure_count = 0;
+  s_reference_measure_count = 0;
+  s_front_reference_measure_count = 0;
+  s_venue_reset_count = 0;
   rotate_left_at(100, 7);    /* モード7 */
   rotate_right_at(100, 4);   /* No.4 */
+  press_switch_at(500);      /* 決定（手はかざさない） */
+  mode_run_once();
+  check(s_front_reference_measure_count == 1 && s_reference_measure_count == 0 && s_scale_measure_count == 0
+        && s_venue_reset_count == 0,
+        "モード7 No.4 で、前壁合わせの目標が、手をかざさなくても 1 回呼ばれる（ほかは呼ばれない）");
+
+  /* 元に戻す（モード7 No.5。2026-12-18 に No.4 から移した） */
+  reset_world();
+  mode_init();
+  s_scale_measure_count = 0;
+  s_reference_measure_count = 0;
+  s_front_reference_measure_count = 0;
+  s_venue_reset_count = 0;
+  rotate_left_at(100, 7);    /* モード7 */
+  rotate_right_at(100, 5);   /* No.5 */
   press_switch_at(500);      /* 決定 */
   mode_run_once();
-  check(s_venue_reset_count == 1 && s_scale_measure_count == 1 && s_reference_measure_count == 1,
-        "モード7 No.4 で、元に戻すが 1 回呼ばれる（測るほうは呼ばれない）");
-  check(mode_has_action(7, 1) && mode_has_action(7, 4) && !mode_has_action(7, 5) && !mode_has_action(7, 13)
-        && mode_has_action(7, 14) && mode_has_action(7, 15),
-        "モード7 は No.1〜4 と No.14・15 だけ決定できる（ゴールと迷路呼び出しは 2026-11-11 に No.14・15 へ移した）");
+  check(s_venue_reset_count == 1 && s_front_reference_measure_count == 0 && s_scale_measure_count == 0
+        && s_reference_measure_count == 0,
+        "モード7 No.5 で、元に戻すが 1 回呼ばれる（測るほうは呼ばれない）");
+  check(mode_has_action(7, 1) && mode_has_action(7, 5) && !mode_has_action(7, 6) && !mode_has_action(7, 12)
+        && mode_has_action(7, 13) && mode_has_action(7, 14) && mode_has_action(7, 15),
+        "モード7 は No.1〜5 と No.13〜15 だけ決定できる（No.13 は 2026-12-14、No.5 は 2026-12-15 に足した）");
 
   /* 吸引 ON（モード6 No.3）も、スタート待ちのあとに始まる */
   reset_world();
@@ -1070,9 +1249,23 @@ static void test_turn_test(void)
   mode_run_once();
   check(s_accel_test_count == 1 && s_accel_test_number == 3, "モード4 No.3 で、加速度テストが No.3 で 1 回呼ばれる");
   check(s_suction_force_count == 0, "モード4 No.3 では、吸引の力は呼ばれない（2026-11-10 にモード6 No.4 へ移した）");
+  check(s_motor_test_count == 0, "モード4 No.3 では、モーターの定数を測るテストは呼ばれない");
   check(mode_has_action(4, 1) && mode_has_action(4, 5) && mode_has_action(4, 6) && mode_has_action(4, 13)
-        && !mode_has_action(4, 14),
-        "モード4 は No.1〜13 だけ決定できる");
+        && mode_has_action(4, 14) && mode_has_action(4, 15) && !mode_has_action(4, 0),
+        "モード4 は No.1〜15 を決定できる（No.14・15 はモーターの定数を測るテスト。2026-12-15）");
+
+  /* モード4 No.15：モーターの定数を測るテストが、スタート待ちのあとに No.15 で呼ばれる。加速度テストは呼ばれない */
+  reset_world();
+  mode_init();
+  s_accel_test_count = 0;
+  s_motor_test_count = 0;
+  rotate_left_at(100, 4);    /* モード4 */
+  rotate_right_at(100, 15);  /* No.15 */
+  press_switch_at(500);
+  hand_at(1500, 500);
+  mode_run_once();
+  check(s_motor_test_count == 1 && s_motor_test_number == 15 && s_accel_test_count == 0,
+        "モード4 No.15 で、モーターの定数を測るテストが No.15 で 1 回呼ばれ、加速度テストは呼ばれない");
 
   /* 吸引の力（モード6 No.4）も、スタート待ちのあとに始まる。加速度テストは呼ばれない */
   reset_world();
@@ -1085,8 +1278,8 @@ static void test_turn_test(void)
   hand_at(1500, 500);
   mode_run_once();
   check(s_suction_force_count == 1 && s_accel_test_count == 0, "モード6 No.4 で、吸引の力が 1 回呼ばれる");
-  check(mode_has_action(6, 1) && mode_has_action(6, 6) && !mode_has_action(6, 7),
-        "モード6 は No.1〜6 だけ決定できる");
+  check(mode_has_action(6, 1) && mode_has_action(6, 7) && !mode_has_action(6, 8),
+        "モード6 は No.1〜7 だけ決定できる");
   check(mode_has_action(2, 1) && mode_has_action(2, 4) && !mode_has_action(2, 5),
         "モード2 は No.1〜4 だけ決定できる");
 
@@ -1100,6 +1293,17 @@ static void test_turn_test(void)
   hand_at(1500, 500);
   mode_run_once();
   check(s_straight_long_count == 1 && s_straight_count == 0, "モード6 No.6 で、長い直進が 1 回呼ばれる");
+
+  /* ジャイロの倍率（モード6 No.7。2026-12-07）も、スタート待ちのあとに始まる */
+  reset_world();
+  mode_init();
+  s_gyro_scale_count = 0;
+  rotate_left_at(100, 6);    /* モード6 */
+  rotate_right_at(100, 7);   /* No.7 */
+  press_switch_at(500);
+  hand_at(1500, 500);
+  mode_run_once();
+  check(s_gyro_scale_count == 1, "モード6 No.7 で、ジャイロの倍率を測るのが 1 回呼ばれる");
 }
 
 /* 壁までの距離の表示（モード5 No.3）も、No.1 と同じくスタート待ちをしない */
@@ -1245,28 +1449,115 @@ static void test_uturn_and_align(void)
   check(s_align_count == 1 && s_uturn_count == 0 && s_pivot_count == 0, "No.4 で壁合わせだけが 1 回呼ばれる");
 }
 
-/* モード7 No.14 を選んで、x = 20、y = 3 を入れる */
+/* モード7 No.14 を選んで、x = 20、y = 3 を入れる（32×32 の大会。x は 0〜30 まで入れられる） */
 static void test_goal_input(void)
 {
   printf("[6] ゴールの位置を入れる\n");
   reset_world();
+  s_flash_contest_size = 32;
   mode_init();   /* Flash にゴールがないので、最初は基準のゴール (7, 7) */
 
   rotate_left_at(100, -1);    /* モード7 */
   rotate_right_at(100, -2);   /* No.14 */
-  press_switch_at(1000);      /* 決定 */
-  hand_at(2000, 500);         /* スタート：3530 ms ごろから x の入力 */
+  press_switch_at(1000);      /* 決定：手をかざさなくても、すぐに x の入力になる（モード7 はスタート待ちをしない。2026-12-15） */
   rotate_right_at(5000, 13);  /* x = 7 + 13 = 20 */
   press_switch_at(7000);      /* x を決める：y の入力へ */
   rotate_right_at(9000, -4);  /* y = 7 - 4 = 3 */
   press_switch_at(11000);     /* y を決める：保存 */
   mode_run_once();
 
+  check_leds_at(1100, "1111111", "決定の合図で 1 回点滅する");
+  check_leds_at(1450, "0000111", "決定の合図の 1 回の点滅のすぐあとに、x の入力（今の 7）になる（点滅が 2 回続かない。2026-12-15）");
   check_leds_at(6000, "0010100", "x = 20 を LED3 + LED5 で出す");
   check_leds_at(10000, "0000011", "y = 3 を LED6 + LED7 で出す");
   check_leds_at(11500, "1111111", "保存できたら、全部を 1 秒点ける");
   check(goal_get_x() == 20 && goal_get_y() == 3, "ゴールが (20, 3) になる");
   check(s_flash_goal_save_count == 1 && s_flash_goal_x == 20 && s_flash_goal_y == 3, "Flash に (20, 3) を 1 回保存する");
+}
+
+/* モード7 No.13 を選んで、大会の迷路の大きさを 16×16 → 32×32 → 16×16 → 32×32 と変えて、32×32 で決める
+ * （2026-12-14 から、前に回すと 32×32、後ろに回すと 16×16） */
+static void test_contest_size_input(void)
+{
+  printf("[6] 大会の迷路の大きさを選ぶ\n");
+  reset_world();
+  mode_init();   /* Flash に大きさがないので、最初は 16×16 */
+
+  rotate_left_at(100, -1);    /* モード7 */
+  rotate_right_at(100, -3);   /* No.13 */
+  press_switch_at(1000);      /* 決定：手をかざさなくても、すぐに大きさの入力になる（2026-12-15） */
+  rotate_right_at(5000, 1);   /* 前に回す：32×32 */
+  rotate_right_at(6500, 1);   /* もう一度前に回しても 32×32 のまま（入れかわらない） */
+  rotate_right_at(7000, -3);  /* 後ろに回す：16×16 */
+  rotate_right_at(9000, 1);   /* 32×32 */
+  press_switch_at(11000);     /* 決める：保存 */
+  mode_run_once();
+
+  check_leds_at(1450, "0010000", "決定の合図の 1 回の点滅のすぐあとに、大きさの入力になる（点滅が 2 回続かない。2026-12-15）");
+  check_leds_at(4500, "0010000", "最初は今の大きさ（16×16）を LED3 で出す");
+  check_leds_at(6000, "0100000", "32×32 は LED2 で出す");
+  check_leds_at(6900, "0100000", "前に 2 回回しても 32×32 のまま");
+  check_leds_at(8000, "0010000", "後ろに回すと 16×16 になる");
+  check_leds_at(11500, "1111111", "保存できたら、全部を 1 秒点ける");
+  check(goal_get_contest_size() == 32, "大会の大きさが 32×32 になる");
+  check(s_flash_contest_save_count == 1 && s_flash_contest_size == 32, "Flash に 32×32 を 1 回保存する");
+  check(s_flash_goal_save_count == 0, "ゴールの位置は保存しない");
+}
+
+/* 16×16 の大会では、ゴールは 0〜14 まで。0 から 1 段戻すと 14 になる（30 にはならない）。
+ * 32×32 のときに入れた大きいゴール (20, 3) は、電源を入れたときに (7, 7) に戻る（2026-12-14。sys/goal.c の goal_init()） */
+static void test_goal_input_16(void)
+{
+  printf("[6] 16×16 の大会では、ゴールは 0〜14\n");
+  reset_world();
+  s_flash_has_goal = true;
+  s_flash_goal_x = 20;   /* 32×32 のときに入れたゴール */
+  s_flash_goal_y = 3;
+  mode_init();           /* 大会の大きさは 16×16 */
+
+  rotate_left_at(100, -1);
+  rotate_right_at(100, -2);    /* No.14 */
+  press_switch_at(1000);       /* 決定：すぐに x の入力 */
+  rotate_right_at(5000, -7);   /* x = 7 - 7 = 0 */
+  rotate_right_at(6000, -1);   /* 0 から 1 段戻す：14 */
+  press_switch_at(7000);       /* x を決める */
+  press_switch_at(9000);       /* y = 7 のまま */
+  mode_run_once();
+
+  check_leds_at(4500, "0000111", "x は、はみ出すゴール 20 ではなく、戻した 7 から始まる（LED5 + LED6 + LED7）");
+  check_leds_at(5500, "0000000", "7 段戻すと 0");
+  check_leds_at(6500, "0001110", "0 から 1 段戻すと 14（30 にならない）");
+  check(goal_get_x() == 14 && goal_get_y() == 7, "ゴールが (14, 7) になる");
+}
+
+/* Flash に保存できなかったときは、「できなかった」を出す（ゴールの位置・大会の大きさ） */
+static void test_save_failed(void)
+{
+  printf("[6] Flash に保存できなかったとき\n");
+  reset_world();
+  s_flash_save_fails = true;
+  mode_init();
+  rotate_left_at(100, -1);
+  rotate_right_at(100, -3);   /* No.13 */
+  press_switch_at(1000);
+  rotate_right_at(5000, 1);   /* 32×32 */
+  press_switch_at(7000);      /* 保存：失敗する */
+  mode_run_once();
+  check_leds_at(7050, "1100011", "大会の大きさを保存できなかったら、外側の 4 個を速く点滅させる");
+  check(s_flash_contest_save_count == 1 && s_flash_contest_size == 16, "Flash の大きさは 16×16 のまま");
+
+  /* ゴールの位置（No.14）：保存できなくても、入力に戻らずに終わる（戻すと、失敗し続けたときに抜けられない） */
+  reset_world();
+  s_flash_save_fails = true;
+  mode_init();
+  rotate_left_at(100, -1);
+  rotate_right_at(100, -2);   /* No.14 */
+  press_switch_at(1000);      /* 決定：すぐに x の入力 */
+  press_switch_at(5000);      /* x = 7 */
+  press_switch_at(7000);      /* y = 7：保存は失敗する */
+  mode_run_once();
+  check_leds_at(7050, "1100011", "ゴールを保存できなかったら、外側の 4 個を速く点滅させる");
+  check(s_flash_goal_save_count == 1, "保存は 1 回だけ試す（入力に戻らない）");
 }
 
 /* (0, 0) を入れると、保存せずに x の入力に戻る。入れ直すと保存する */
@@ -1278,8 +1569,7 @@ static void test_goal_input_invalid(void)
 
   rotate_left_at(100, -1);
   rotate_right_at(100, -2);    /* No.14 */
-  press_switch_at(2000);
-  hand_at(4000, 500);          /* x の入力は 5830 ms ごろから */
+  press_switch_at(2000);       /* 決定：すぐに x の入力 */
   rotate_right_at(8000, -7);   /* x = 0 */
   press_switch_at(10000);
   rotate_right_at(12000, -7);  /* y = 0 */
@@ -1294,7 +1584,7 @@ static void test_goal_input_invalid(void)
   check(goal_get_x() == 8 && goal_get_y() == 7, "ゴールが (8, 7) になる");
 }
 
-/* ログ出力：モード7 No.1 を選んでスタートすると、今のゴールを渡して出力を呼ぶ */
+/* ログ出力：モード7 No.1 を選んで決定すると（手はかざさない。2026-12-15）、今のゴールを渡して出力を呼ぶ */
 static void test_output(void)
 {
   printf("[6] ログ出力\n");
@@ -1305,8 +1595,7 @@ static void test_output(void)
   mode_init();
   rotate_left_at(100, -1);   /* モード7 */
   rotate_right_at(100, 1);   /* No.1 */
-  press_switch_at(500);
-  hand_at(1500, 500);
+  press_switch_at(500);      /* 決定するとすぐ始まる（手をかざさない。2026-12-15） */
   mode_run_once();
   check(s_output_count == 1, "出力を 1 回呼ぶ");
   check(s_result_print_count == 1 && s_result_print_output_count == 0, "出力の前に、調整の動きの結果を 1 回出す");
@@ -1325,8 +1614,7 @@ static void test_load_maze(void)
   s_flash_has_maze = true;
   rotate_left_at(100, -1);    /* モード7 */
   rotate_right_at(100, -1);   /* No.15 */
-  press_switch_at(500);
-  hand_at(1500, 500);
+  press_switch_at(500);      /* 決定するとすぐ始まる（手をかざさない。2026-12-15） */
   mode_run_once();
   check(s_flash_maze_load_count == 1, "迷路呼び出しで、Flash の迷路を 1 回読む");
   check_leds_at(s_now_ms - LOADING_MS - 500, "1111111", "呼び出せたら、全部を点ける");
@@ -1336,8 +1624,7 @@ static void test_load_maze(void)
   s_flash_has_maze = false;
   rotate_left_at(100, -1);    /* モード7 */
   rotate_right_at(100, -1);   /* No.15 */
-  press_switch_at(500);
-  hand_at(1500, 500);
+  press_switch_at(500);      /* 決定するとすぐ始まる（手をかざさない。2026-12-15） */
   mode_run_once();
   check(s_flash_maze_load_count == 1, "保存した迷路がなくても、Flash を読みに行く");
   check_leds_at(s_now_ms - LOADING_MS - 160 + 40, "1100011", "保存した迷路がなければ、外側の 4 個を速く点滅させる");
@@ -1363,6 +1650,9 @@ int main(void)
   test_no_route();
   test_output();
   test_goal_input();
+  test_goal_input_16();
+  test_save_failed();
+  test_contest_size_input();
   test_goal_input_invalid();
   test_load_maze();
   test_sensor_view();
