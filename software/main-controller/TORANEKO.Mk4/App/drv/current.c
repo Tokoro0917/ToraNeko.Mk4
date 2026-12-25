@@ -3,9 +3,8 @@
  * 左右のモーターの電流と、電池の電圧の読み取り（ADC2。Mk4 で新しく作った。KOGUMA Mk4 の current.c が元）
  *
  * ■ 読み方（Core/Src/adc.c の先頭）
- * ADC2 は、TIM1 の合図（20kHz）で、左の電流・右の電流を続けて変換する。終わると割り込みが来て、
- * sys/scheduler.c が current_read_adc() を呼ぶ。電池は、current_read_adc() の最後に次の変換を始め、
- * 次の回（50µs あと）に読む。値は LL の関数（HAL より小さい、レジスタを 1 つ読むだけの関数）で読む。
+ * ADC2 は、TIM1 の合図（20kHz）で、左の電流・右の電流・電池の順に続けて変換する。終わると割り込みが来て、
+ * sys/scheduler.c が current_read_adc() を呼ぶ。値は LL の関数（HAL より小さい、レジスタを 1 つ読むだけの関数）で読む。
  *
  * ■ 値の直し方
  * ADC は 0〜3.3V を 0〜4095 にする。
@@ -46,14 +45,13 @@ static volatile float s_right_zero_sum = 0.0f;
 static volatile int s_zero_count = 0;                      /* 0A の値を測った回数 */
 static volatile bool s_zero_ready = false;
 static volatile float s_battery_v = 0.0f;
-static volatile int s_battery_skip_count = 2;              /* 起動してすぐの電池の値を使わない残りの回数 */
+static volatile bool s_battery_measured = false;           /* 電池を 1 回でも測ったか */
 
 /* 起動時に 1 回だけ呼ぶ。ADC2 を校正して、TIM1 の合図を待つようにする。TIM1 を動かす前（motor_init() の前）に呼ぶ */
 void current_init(void)
 {
   HAL_ADCEx_Calibration_Start(&hadc2, ADC_SINGLE_ENDED);
   HAL_ADCEx_InjectedStart_IT(&hadc2);  /* 合図が来たら変換し、終わったら割り込み（_IT は割り込みありの意味） */
-  HAL_ADC_Start(&hadc2);               /* 電池の最初の変換 */
 }
 
 /* 0A の値を測り直す。合計と回数を先に 0 にしてから、最後に「測っていない」にする（割り込みに途中の値を使わせないため） */
@@ -87,18 +85,16 @@ static void add_zero_sample(float left_count, float right_count)
   }
 }
 
-/* 電池の電圧を読んでならし、次の変換を始める */
+/* 電池の電圧を読んで、ならす */
 static void read_battery(void)
 {
-  float battery_v = LL_ADC_REG_ReadConversionData12(ADC2) * ADC_VREF_V / ADC_FULL_SCALE * BATTERY_DIVIDER;
-  if (s_battery_skip_count > 0) {
-    /* 起動してすぐは、まだならす元の値がないので、読んだ値をそのまま使う */
-    s_battery_v = battery_v;
-    s_battery_skip_count = s_battery_skip_count - 1;
+  float battery_v = LL_ADC_INJ_ReadConversionData12(ADC2, LL_ADC_INJ_RANK_3) * ADC_VREF_V / ADC_FULL_SCALE * BATTERY_DIVIDER;
+  if (!s_battery_measured) {
+    s_battery_v = battery_v;  /* 最初の 1 回は、まだならす元の値がないので、読んだ値をそのまま使う */
+    s_battery_measured = true;
   } else {
     s_battery_v = s_battery_v + (battery_v - s_battery_v) * FILTER_RATIO;
   }
-  LL_ADC_REG_StartConversion(ADC2);
 }
 
 /* 20kHz の処理の最初に呼ぶ（割り込みの中）。左右の電流と電池を読む */

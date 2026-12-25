@@ -4,7 +4,7 @@
  *
  * スイッチが押されるまで、0.2 秒ごとに次の 2 行をシリアルに出す。機体は動かない（モーターもファンも回さない）。
  *   PART,ToF の距離[mm],測れたか,状態の番号,光の強さ,左の電流[A],右の電流[A],電池[V]
- *     ToF がつながっていなければ、距離は -1
+ *     ToF がつながっていないか、途中で切れたら、距離は -1（つなぎ直したら、モードを選び直す）
  *     電流は、モーターを回していないので 0.00 の近くなら正しい
  *   TIME,制御の処理時間の最大[us],割り込みの間隔の最小[us],最大[us],0.2 秒に来た回数
  *     間隔は 500、回数は 400 の近くなら正しい（2kHz）。処理時間は 500 よりずっと小さいこと
@@ -24,6 +24,7 @@
 #include "sys/ui.h"
 
 #define PRINT_INTERVAL_MS 200  /* シリアルに出す間隔 [ms] */
+#define TOF_LOST_MS       200  /* これだけ新しい値が来なければ、ToF が切れたとみなす [ms]（ふつうは 30ms ごとに来る） */
 
 /* ToF の結果と、電流・電池を 1 行出す。is_connected は ToF がつながっているか */
 static void print_parts(bool is_connected, tof_result_t tof)
@@ -70,10 +71,15 @@ void part_check_run(void)
   scheduler_stats_t old_stats;
   scheduler_take_stats(&old_stats);  /* 起動してからの古い記録を捨てる */
 
+  uint32_t last_tof_ms = timebase_get_ms();
   uint32_t next_print_ms = timebase_get_ms() + PRINT_INTERVAL_MS;
   while (!ui_switch_pushed()) {
-    if (is_connected) {
-      tof_read(&tof);  /* 新しく測り終わっていれば、tof が新しい値に変わる */
+    if (is_connected && tof_read(&tof)) {
+      last_tof_ms = timebase_get_ms();  /* 新しく測り終わっていて、tof が新しい値に変わった */
+    }
+    if (timebase_get_ms() - last_tof_ms > TOF_LOST_MS) {
+      is_connected = false;  /* 途中で切れた。古い値を出し続けない */
+      tof.is_valid = false;
     }
     if (timebase_get_ms() >= next_print_ms) {
       show_tof(is_connected, tof.is_valid);

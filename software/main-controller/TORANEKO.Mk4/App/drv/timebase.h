@@ -11,6 +11,7 @@ void timebase_init(void);
 uint32_t timebase_get_ms(void);
 uint32_t timebase_get_us(void);
 void timebase_wait_ms(uint32_t wait_ms);
+void timebase_wait_us(uint32_t wait_us);
 uint32_t timebase_get_sysclk_hz(void);
 
 #endif /* DRV_TIMEBASE_H */

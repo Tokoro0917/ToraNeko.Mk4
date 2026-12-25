@@ -78,9 +78,10 @@ static void start_sending(void)
   if (s_sending_len != 0) {
     return;  /* 送信中。終わったら HAL_UART_TxCpltCallback からまた呼ばれる */
   }
-  if (s_paused) {
+  if (s_paused && HAL_GetTick() - s_xoff_ms < XOFF_TIMEOUT_MS) {
     return;  /* XOFF が来ている。XON が来たら、また呼ばれる */
   }
+  s_paused = false;  /* XON が来ないまま時間がたったときも、ここで続きを送る（先頭のコメント） */
   if (s_send_pos == s_write_pos) {
     return;  /* 送る文字がない */
   }
@@ -199,7 +200,6 @@ void uart_wait_free(uint32_t count)
     if (s_paused && HAL_GetTick() - s_xoff_ms >= XOFF_TIMEOUT_MS) {
       /* XON が来ない（先頭のコメント）。止めたのをやめて、続きを送る */
       __disable_irq();
-      s_paused = false;
       start_sending();
       __enable_irq();
     }

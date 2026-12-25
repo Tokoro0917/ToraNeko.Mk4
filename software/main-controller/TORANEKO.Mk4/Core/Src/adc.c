@@ -5,19 +5,19 @@
   * @brief   ADC1・ADC2 の設定（../../CUBEMX_SETUP.md）
   ******************************************************************************
   * ■ 読み方（DMA を使わない。KOGUMA Mk4 と同じ）
-  * 20kHz ごとに読むもの（壁センサの受光 4 本、モーターの電流 2 本）は、どちらの ADC も「injected」の組
+  * 20kHz ごとに読むもの（壁センサの受光 4 本、モーターの電流 2 本と電池）は、どちらの ADC も「injected」の組
   * （4 本まで。結果は 4 つのレジスタに別々に入る）にして、TIM1 の TRGO で同時に起動する。
-  * 4 本の変換が終わると ADC2 の割り込みが来るので、そこで ADC1・ADC2 の値を読む（sys/scheduler.c →
+  * 全部の変換が終わると ADC2 の割り込みが来るので、そこで ADC1・ADC2 の値を読む（sys/scheduler.c →
   * drv/wall.c・drv/current.c）。結果のレジスタが分かれているので、DMA も、読み終わるまでの待ちも要らない。
-  * 電池（ADC2）は「regular」の組にして、20kHz の処理の中で次の変換をソフトで始め、次の回に結果を読む
-  * （ゆっくり変わる値なので、50µs 古くてよい）。
   *
   * ■ 時間（ADC の時計は 240MHz ÷ 4 = 60MHz。1 クロック = 1/60 µs）
   *   受光（ADC1）     ：1 本 = 47.5（サンプル）+ 12.5（変換）= 60 クロック = 1.0µs。4 本で 4.0µs
   *                      （受光の抵抗が大きくても、ADC の中のコンデンサが充電しきれるように長めにした）
   *   電流（ADC2）     ：1・2 本目 = 12.5 + 12.5 = 25 クロック ≒ 0.42µs ずつ（左右をなるべく同じときに測る）
-  *   電流のもう 1 回  ：3・4 本目 = 92.5 + 12.5 = 105 クロック = 1.75µs ずつ。使わない。ADC2 が ADC1 よりあとに
-  *                      終わるようにするためだけのもの（合計 4.3µs。ADC2 の割り込みの中で、ADC1 の 4 本も読めるように）
+  *   電池（ADC2）     ：3 本目 = 247.5 + 12.5 = 260 クロック ≒ 4.3µs（100k・47k の分圧で抵抗が大きいので、長くする）
+  *   ADC2 の合計は約 5.2µs で、ADC1（4.0µs）よりあとに終わる。なので、ADC2 の割り込みの中で、ADC1 の 4 本も読める
+  * 注意：サンプルの時間は、本数の順番ごとではなく「チャンネルごと」に 1 つしか持てない。同じチャンネルを、ちがう時間で
+  * 2 回測ろうとすると、あとに書いた時間が両方に使われる（はじめは電流を 2 回ずつ測っていて、これを間違えていた。2026-12-26）
   ******************************************************************************
   */
 /* USER CODE END Header */
@@ -31,7 +31,7 @@
 ADC_HandleTypeDef hadc1;
 ADC_HandleTypeDef hadc2;
 
-/* ADC 1 つの共通の設定(12 ビット、regular は 1 本をソフトで起動) */
+/* ADC 1 つの共通の設定(12 ビット。injected だけを使う。regular の設定は、使わなくても HAL が求めるので入れてある) */
 static void adc_common_init(ADC_HandleTypeDef *hadc, ADC_TypeDef *instance)
 {
   hadc->Instance = instance;
@@ -39,7 +39,7 @@ static void adc_common_init(ADC_HandleTypeDef *hadc, ADC_TypeDef *instance)
   hadc->Init.Resolution = ADC_RESOLUTION_12B;
   hadc->Init.DataAlign = ADC_DATAALIGN_RIGHT;
   hadc->Init.ScanConvMode = ADC_SCAN_ENABLE;
-  hadc->Init.EOCSelection = ADC_EOC_SEQ_CONV;  /* 割り込みは 4 本の変換が全部終わったときに 1 回(JEOS) */
+  hadc->Init.EOCSelection = ADC_EOC_SEQ_CONV;  /* 割り込みは injected の変換が全部終わったときに 1 回(JEOS) */
   hadc->Init.LowPowerAutoWait = DISABLE;
   hadc->Init.ContinuousConvMode = DISABLE;
   hadc->Init.NbrOfConversion = 1;
@@ -55,24 +55,9 @@ static void adc_common_init(ADC_HandleTypeDef *hadc, ADC_TypeDef *instance)
   }
 }
 
-/* regular の組の 1 本目を設定する */
-static void regular_channel(ADC_HandleTypeDef *hadc, uint32_t channel, uint32_t sampling_time)
-{
-  ADC_ChannelConfTypeDef sConfig = {0};
-
-  sConfig.Channel = channel;
-  sConfig.Rank = ADC_REGULAR_RANK_1;
-  sConfig.SamplingTime = sampling_time;
-  sConfig.SingleDiff = ADC_SINGLE_ENDED;
-  sConfig.OffsetNumber = ADC_OFFSET_NONE;
-  sConfig.Offset = 0;
-  if (HAL_ADC_ConfigChannel(hadc, &sConfig) != HAL_OK) {
-    Error_Handler();
-  }
-}
-
-/* injected の組の 1 本を設定する(4 本とも TIM1 の TRGO の立ち上がりで起動) */
-static void injected_channel(ADC_HandleTypeDef *hadc, uint32_t channel, uint32_t rank, uint32_t sampling_time)
+/* injected の組の 1 本を設定する（count は、その ADC で続けて測る本数。TIM1 の TRGO の立ち上がりで起動） */
+static void injected_channel(ADC_HandleTypeDef *hadc, uint32_t channel, uint32_t rank, uint32_t sampling_time,
+                             uint32_t count)
 {
   ADC_InjectionConfTypeDef sConfigInjected = {0};
 
@@ -82,7 +67,7 @@ static void injected_channel(ADC_HandleTypeDef *hadc, uint32_t channel, uint32_t
   sConfigInjected.InjectedSingleDiff = ADC_SINGLE_ENDED;
   sConfigInjected.InjectedOffsetNumber = ADC_OFFSET_NONE;
   sConfigInjected.InjectedOffset = 0;
-  sConfigInjected.InjectedNbrOfConversion = 4;
+  sConfigInjected.InjectedNbrOfConversion = count;
   sConfigInjected.InjectedDiscontinuousConvMode = DISABLE;
   sConfigInjected.AutoInjectedConv = DISABLE;
   sConfigInjected.QueueInjectedContext = DISABLE;
@@ -99,22 +84,19 @@ static void injected_channel(ADC_HandleTypeDef *hadc, uint32_t channel, uint32_t
 void MX_ADC1_Init(void)
 {
   adc_common_init(&hadc1, ADC1);
-  injected_channel(&hadc1, ADC_CHANNEL_8, ADC_INJECTED_RANK_1, ADC_SAMPLETIME_47CYCLES_5);   /* PC5 WALL_FL */
-  injected_channel(&hadc1, ADC_CHANNEL_11, ADC_INJECTED_RANK_2, ADC_SAMPLETIME_47CYCLES_5);  /* PC1 WALL_L */
-  injected_channel(&hadc1, ADC_CHANNEL_4, ADC_INJECTED_RANK_3, ADC_SAMPLETIME_47CYCLES_5);   /* PC4 WALL_R */
-  injected_channel(&hadc1, ADC_CHANNEL_10, ADC_INJECTED_RANK_4, ADC_SAMPLETIME_47CYCLES_5);  /* PC0 WALL_FR */
+  injected_channel(&hadc1, ADC_CHANNEL_8, ADC_INJECTED_RANK_1, ADC_SAMPLETIME_47CYCLES_5, 4);   /* PC5 WALL_FL */
+  injected_channel(&hadc1, ADC_CHANNEL_11, ADC_INJECTED_RANK_2, ADC_SAMPLETIME_47CYCLES_5, 4);  /* PC1 WALL_L */
+  injected_channel(&hadc1, ADC_CHANNEL_4, ADC_INJECTED_RANK_3, ADC_SAMPLETIME_47CYCLES_5, 4);   /* PC4 WALL_R */
+  injected_channel(&hadc1, ADC_CHANNEL_10, ADC_INJECTED_RANK_4, ADC_SAMPLETIME_47CYCLES_5, 4);  /* PC0 WALL_FR */
 }
 
-/* ADC2：injected = 左右のモーターの電流（3・4 本目は同じものをもう 1 回。先頭の説明）、regular = 電池の電圧 */
+/* ADC2：injected = 左のモーターの電流・右のモーターの電流・電池の電圧（この順番を drv/current.c が使う） */
 void MX_ADC2_Init(void)
 {
   adc_common_init(&hadc2, ADC2);
-  /* 電池は 100k・47k の分圧（抵抗が大きい）なので、サンプルの時間を長くする（247.5 + 12.5 = 260 クロック ≒ 4.3µs） */
-  regular_channel(&hadc2, ADC_CHANNEL_13, ADC_SAMPLETIME_247CYCLES_5);                       /* PC3 BATT */
-  injected_channel(&hadc2, ADC_CHANNEL_5, ADC_INJECTED_RANK_1, ADC_SAMPLETIME_12CYCLES_5);   /* PB1 MOT_L_I */
-  injected_channel(&hadc2, ADC_CHANNEL_9, ADC_INJECTED_RANK_2, ADC_SAMPLETIME_12CYCLES_5);   /* PB0 MOT_R_I */
-  injected_channel(&hadc2, ADC_CHANNEL_5, ADC_INJECTED_RANK_3, ADC_SAMPLETIME_92CYCLES_5);   /* PB1（時間をそろえるため。使わない） */
-  injected_channel(&hadc2, ADC_CHANNEL_9, ADC_INJECTED_RANK_4, ADC_SAMPLETIME_92CYCLES_5);   /* PB0（時間をそろえるため。使わない） */
+  injected_channel(&hadc2, ADC_CHANNEL_5, ADC_INJECTED_RANK_1, ADC_SAMPLETIME_12CYCLES_5, 3);    /* PB1 MOT_L_I */
+  injected_channel(&hadc2, ADC_CHANNEL_9, ADC_INJECTED_RANK_2, ADC_SAMPLETIME_12CYCLES_5, 3);    /* PB0 MOT_R_I */
+  injected_channel(&hadc2, ADC_CHANNEL_13, ADC_INJECTED_RANK_3, ADC_SAMPLETIME_247CYCLES_5, 3);  /* PC3 BATT */
 }
 
 /* アナログの入力のピンにする */

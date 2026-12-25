@@ -49,3 +49,12 @@ uint32_t timebase_get_sysclk_hz(void)
 {
   return HAL_RCC_GetSysClockFreq();
 }
+
+/* wait_us [µs] 待つ */
+void timebase_wait_us(uint32_t wait_us)
+{
+  uint32_t start_us = timebase_get_us();
+  while (timebase_get_us() - start_us < wait_us) {
+    /* 時間がたつのを待つ */
+  }
+}

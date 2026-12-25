@@ -17,7 +17,7 @@
  *   1. EN のピン（PB5）を High にする。MP8859 が目を覚まし、出荷時の設定の 5V で出力を始めようとする（約 0.9ms かけて上がる）
  *   2. I2C が使えるようになったらすぐ、CTL1 で出力を OFF にする（一瞬だけ電圧が出るが、ファンが回り出す前に止まる）
  *   3. 電流の上限と電圧を書いてから、CTL1 で出力を ON にする
- * EN を Low にすると、I2C も止まり、書いた設定も出荷時に戻るので、次に回すときはまた 1 から始める。
+ * EN を Low にすると、I2C も止まり、約 55ms あとに設定も出荷時に戻るので、次に回すときはまた 1 から始める。
  *
  * ■ 止める
  * fan_stop() は EN を Low にするだけ。I2C を使わないので、割り込みの中（フェイルセーフ）からでもすぐ止められる。
@@ -33,6 +33,7 @@
 
 #include "drv/i2c_bus.h"
 #include "drv/irq.h"
+#include "drv/timebase.h"
 #include "main.h"
 
 #define FAN_LIMIT_V     7.5f  /* ファンにかける電圧の上限 [V]（先頭のコメント） */
@@ -50,7 +51,7 @@
 #define CTL1_OUTPUT_OFF 0x70
 #define CTL1_OUTPUT_ON  0xF0
 
-#define WAKE_TRY_COUNT  50    /* EN を High にしたあと、I2C が使えるようになるまで、何回まで試すか */
+#define WAKE_LIMIT_US   10000 /* EN を High にしたあと、返事を待つ上限 [µs]（長く待つと、5V のままファンが回ってしまう） */
 
 /* 割り込みの中（fan_stop()）でも書き換える値（volatile の理由は sys/scheduler.c の先頭のコメント） */
 static volatile float s_target_v = 0.0f;       /* 今かけている電圧 [V]。0 なら止まっている */
@@ -98,7 +99,8 @@ static bool write_voltage(float voltage_v)
 static bool wake_up(void)
 {
   set_enable_pin(true);
-  for (int i = 0; i < WAKE_TRY_COUNT; i++) {
+  uint32_t start_us = timebase_get_us();
+  while (timebase_get_us() - start_us < WAKE_LIMIT_US) {
     if (write_reg(REG_CTL1, CTL1_OUTPUT_OFF)) {
       return true;
     }
