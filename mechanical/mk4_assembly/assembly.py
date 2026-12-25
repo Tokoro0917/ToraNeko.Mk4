@@ -180,6 +180,7 @@ def drive_parts_one_side(side_name, wheel_shape, mount, drive_shapes):
                             MOTOR_G, "データシート（NFP）"))
     # エンコーダは IC と基板を 1 つの形にまとめる（重さは 1 枚ぶんで決めた値）
     encoder = drive_shapes["エンコーダの IC"].union(drive_shapes["エンコーダの基板"])
+    encoder = encoder.union(drive_shapes["エンコーダのコンデンサ"])
     parts.append(fixed_part(f"エンコーダの基板（{side_name}）", "基板", encoder,
                             ENCODER_BOARD_G, "仮（部品・線を含む）"))
     return parts

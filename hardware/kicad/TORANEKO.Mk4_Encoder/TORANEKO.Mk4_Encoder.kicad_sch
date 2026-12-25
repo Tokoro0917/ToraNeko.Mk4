@@ -1,0 +1,1095 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "fdda2427-4ce4-5f9c-94f0-f51ac2de6be4")
+	(paper "A4")
+	(title_block (title "エンコーダの基板") (date "2026-12-25") (rev "0.1") (company "ToraNeko.Mk4"))
+	(lib_symbols
+(symbol "TORANEKO.Mk4_Encoder:MAIN_BOARD_ENC"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at -12.7 11.43 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "MAIN_BOARD_ENC"
+				(at -12.7 -13.97 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "メイン基板にはんだ付けするパッド（基板の上の縁。裏の面）"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "MAIN_BOARD_ENC_0_1"
+				(rectangle
+					(start -12.7 10.16)
+					(end 12.7 -12.7)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "MAIN_BOARD_ENC_1_1"
+				(pin passive line
+					(at 15.24 5.08 180)
+					(length 2.54)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 2.54 180)
+					(length 2.54)
+					(name "3.3V"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 0 180)
+					(length 2.54)
+					(name "CS"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 -2.54 180)
+					(length 2.54)
+					(name "SCK"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 -5.08 180)
+					(length 2.54)
+					(name "MISO"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 -7.62 180)
+					(length 2.54)
+					(name "MOSI"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+(symbol "power:GND"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#PWR"
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "GND"
+				(at 0 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "global power"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "GND_0_1"
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 -1.27)
+						(xy 1.27 -1.27)
+						(xy 0 -2.54)
+						(xy -1.27 -1.27)
+						(xy 0 -1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "GND_1_1"
+				(pin power_in line
+					(at 0 0 270)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+(symbol "power:+3.3V"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#PWR"
+				(at 0 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "+3.3V"
+				(at 0 3.556 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Power symbol creates a global label with name \"+3.3V\""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "global power"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "+3.3V_0_1"
+				(polyline
+					(pts
+						(xy -0.762 1.27)
+						(xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 2.54)
+						(xy 0.762 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "+3.3V_1_1"
+				(pin power_in line
+					(at 0 0 90)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+(symbol "power:PWR_FLAG"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#FLG"
+				(at 0 1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "PWR_FLAG"
+				(at 0 3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Special symbol for telling ERC where power comes from"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "flag power"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "PWR_FLAG_0_0"
+				(pin power_out line
+					(at 0 0 90)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "PWR_FLAG_0_1"
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 1.27)
+						(xy -1.016 1.905)
+						(xy 0 2.54)
+						(xy 1.016 1.905)
+						(xy 0 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+(symbol "TORANEKO.Mk4_Encoder:AS5047P"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at -12.7 16.51 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "AS5047P"
+				(at -12.7 -16.51 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "磁気エンコーダ"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "AS5047P_0_1"
+				(rectangle
+					(start -12.7 15.24)
+					(end 12.7 -15.24)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "AS5047P_1_1"
+				(pin input line
+					(at -15.24 10.16 0)
+					(length 2.54)
+					(name "CSn"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 7.62 0)
+					(length 2.54)
+					(name "CLK"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin tri_state line
+					(at -15.24 5.08 0)
+					(length 2.54)
+					(name "MISO"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 2.54 0)
+					(length 2.54)
+					(name "MOSI"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 0 0)
+					(length 2.54)
+					(name "TEST"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 15.24 10.16 180)
+					(length 2.54)
+					(name "VDD"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 15.24 7.62 180)
+					(length 2.54)
+					(name "VDD3V3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 15.24 5.08 180)
+					(length 2.54)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 15.24 2.54 180)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 15.24 0 180)
+					(length 2.54)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 15.24 -2.54 180)
+					(length 2.54)
+					(name "I/PWM"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 15.24 -5.08 180)
+					(length 2.54)
+					(name "U"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 15.24 -7.62 180)
+					(length 2.54)
+					(name "V"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 15.24 -10.16 180)
+					(length 2.54)
+					(name "W/PWM"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+(symbol "Device:C"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "C"
+				(at 0.635 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "C"
+				(at 0.635 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0.9652 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Unpolarized capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "cap capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "C_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "C_0_1"
+				(polyline
+					(pts
+						(xy -2.032 0.762)
+						(xy 2.032 0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.032 -0.762)
+						(xy 2.032 -0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+)
+	(rectangle (start 12.7 17.78) (end 93.98 111.76) (stroke (width 0.15) (type dash)) (fill (type none)) (uuid "bc91b53f-061f-5560-b13b-d4a665e66e92"))
+	(text "メイン基板とのつなぎ" (exclude_from_sim no) (at 14.2 19.28 0) (effects (font (size 1.9 1.9)) (justify left top)) (uuid "fa792b60-0c22-5837-ae5e-730f83b73197"))
+	(symbol (lib_id "TORANEKO.Mk4_Encoder:MAIN_BOARD_ENC") (at 43.18 55.88 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "82387ce1-73ce-5da4-b2a2-a5a69e4350d8") (property "Reference" "J1" (at 30.48 41.91 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "メイン基板" (at 30.48 71.12 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_Encoder:ENC_MAIN_EDGE" (at 43.18 55.88 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 43.18 55.88 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "56a228a8-222b-5e6f-97f1-840caab62f38")) (pin "2" (uuid "8875a0ff-e485-56ee-a9af-2dcb5592beb6")) (pin "3" (uuid "22a02c3a-b029-55d9-9ddb-0001af001b2d")) (pin "4" (uuid "3ce9134e-74aa-595e-a8f5-de654f94c11f")) (pin "5" (uuid "bb92a23e-7603-5848-8569-f31207f4919c")) (pin "6" (uuid "c8f21ab4-4871-50fe-84e0-8e10de9931f4")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "J1") (unit 1)))))
+	(wire (pts (xy 58.42 50.8) (xy 66.04 50.8)) (stroke (width 0) (type default)) (uuid "4ca1663e-8bc9-53f9-97a6-eb3009f61111"))
+	(symbol (lib_id "power:GND") (at 66.04 50.8 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "0ce7d851-003a-5953-bbe7-5de607809141") (property "Reference" "#PWR001" (at 66.04 50.8 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(property "Value" "GND" (at 69.24 50.8 90) (effects (font (size 1.27 1.27)) (justify right)))(property "Footprint" "" (at 66.04 50.8 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(property "Datasheet" "" (at 66.04 50.8 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(pin "1" (uuid "8bfb782d-4667-5bd1-a581-fceb5072ca83")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "#PWR001") (unit 1)))))
+	(wire (pts (xy 58.42 53.34) (xy 66.04 53.34)) (stroke (width 0) (type default)) (uuid "1e6b8c2c-898a-5cb3-b95b-27db7116174a"))
+	(symbol (lib_id "power:+3.3V") (at 66.04 53.34 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "59911654-fba0-5fbe-9c8a-f743a3103573") (property "Reference" "#PWR002" (at 66.04 53.34 90) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Value" "+3.3V" (at 69.24 53.34 90) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "" (at 66.04 53.34 90) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 66.04 53.34 90) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "b587cb05-8173-565e-b6a9-8f2c084afc8e")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "#PWR002") (unit 1)))))
+	(wire (pts (xy 58.42 55.88) (xy 66.04 55.88)) (stroke (width 0) (type default)) (uuid "adbcc1f6-5f75-52bf-add0-ba51cc0db001"))
+	(global_label "ENC_CS" (shape passive) (at 66.04 55.88 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "1f9e679d-78ce-5b7d-a5fa-27700cb85c88") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 66.04 55.88 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 58.42 58.42) (xy 66.04 58.42)) (stroke (width 0) (type default)) (uuid "6d471fa1-daec-57fe-ac8e-c72939852806"))
+	(global_label "ENC_SCK" (shape passive) (at 66.04 58.42 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "4c713c47-e623-53a0-ab83-443164e6ae40") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 66.04 58.42 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 58.42 60.96) (xy 66.04 60.96)) (stroke (width 0) (type default)) (uuid "30b640f6-3e2e-5da6-b546-2c8bf82eb42d"))
+	(global_label "ENC_MISO" (shape passive) (at 66.04 60.96 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "1bae0cd5-7bf8-5519-a148-8ff57be1781a") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 66.04 60.96 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 58.42 63.5) (xy 66.04 63.5)) (stroke (width 0) (type default)) (uuid "e02c537e-5c3e-5711-b6cb-575586e14c51"))
+	(global_label "ENC_MOSI" (shape passive) (at 66.04 63.5 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "348284c5-a377-55c5-b0bf-e8b9ae87b668") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 66.04 63.5 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(text "左右で同じ基板。右は、上から見て 180° 回して付ける。" (exclude_from_sim no) (at 15.24 86.36 0) (effects (font (size 1.27 1.27)) (justify left top)) (uuid "f4561642-ca69-5e22-b43a-a845c212d84e"))
+	(symbol (lib_id "power:PWR_FLAG") (at 30.48 99.06 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "dbc0b95b-c607-58b2-ad7e-f7aeeadafc3d") (property "Reference" "#FLG003" (at 30.48 99.06 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "PWR_FLAG" (at 30.48 95.26 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 30.48 99.06 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 30.48 99.06 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "39ef2d6c-9da2-50df-88a0-1cec2fe4b130")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "#FLG003") (unit 1)))))
+	(wire (pts (xy 30.48 99.06) (xy 30.48 104.14)) (stroke (width 0) (type default)) (uuid "5ba8de9c-96a2-53fa-8d06-7eb76106794b"))
+	(symbol (lib_id "power:+3.3V") (at 30.48 104.14 180) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "f28e06a1-fc82-5d2e-ac57-a55a36f5e901") (property "Reference" "#PWR004" (at 30.48 104.14 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "+3.3V" (at 30.48 108.54 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 30.48 104.14 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 30.48 104.14 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "e5114b28-5260-515b-bf45-799c86b6c3a7")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "#PWR004") (unit 1)))))
+	(symbol (lib_id "power:PWR_FLAG") (at 50.8 99.06 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "2be59e37-d9ea-5000-b327-b35adb95cf2c") (property "Reference" "#FLG005" (at 50.8 99.06 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "PWR_FLAG" (at 50.8 95.26 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 50.8 99.06 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 50.8 99.06 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "97d7db4c-6149-51be-b342-46e6805d4aac")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "#FLG005") (unit 1)))))
+	(wire (pts (xy 50.8 99.06) (xy 50.8 104.14)) (stroke (width 0) (type default)) (uuid "29310e2f-7263-550c-ae80-77c9adcfca66"))
+	(symbol (lib_id "power:GND") (at 50.8 104.14 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "973b78d0-6b68-5c16-b942-9db327c67dc8") (property "Reference" "#PWR006" (at 50.8 104.14 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "GND" (at 50.8 108.54 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 50.8 104.14 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 50.8 104.14 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "23f70923-020a-576c-b012-a7be868fbbc7")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "#PWR006") (unit 1)))))
+	(rectangle (start 96.52 17.78) (end 284.48 111.76) (stroke (width 0.15) (type dash)) (fill (type none)) (uuid "4790e404-1752-58cd-ad82-4453aa4dfe72"))
+	(text "磁気エンコーダ" (exclude_from_sim no) (at 98.02 19.28 0) (effects (font (size 1.9 1.9)) (justify left top)) (uuid "8cdfbd58-fbe1-586c-975b-e96e7db874e4"))
+	(symbol (lib_id "TORANEKO.Mk4_Encoder:AS5047P") (at 157.48 58.42 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "b7efb171-253c-5273-91d8-b40bc0275018") (property "Reference" "U1" (at 144.78 40.64 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "AS5047P-ATSM" (at 154.94 40.64 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_Encoder:AS5047P_TSSOP-14" (at 157.48 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 157.48 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "U1" (at 157.48 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C962063" (at 157.48 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "AS5047P-ATSM" (at 157.48 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "92c51d43-ebb8-55e6-8af7-5c351a3e9ff3")) (pin "2" (uuid "a1cb7dd5-8359-5fff-8ac0-89d12afa4967")) (pin "3" (uuid "0df99c28-3bd8-519a-b62a-e9d7f5ce3b9b")) (pin "4" (uuid "5e65fdf7-3e22-5caf-8e24-349266726710")) (pin "5" (uuid "a100ab70-b69a-5cb1-b0b4-a0bf5bf5a8ca")) (pin "11" (uuid "3ebf8ca3-a9de-51e0-8ee8-b3166ab75e32")) (pin "12" (uuid "575ac5e1-439c-58d2-903c-e1a35603624a")) (pin "13" (uuid "c85758a7-b893-54b0-886c-4d377d2507b8")) (pin "7" (uuid "c6724610-6d12-5993-a543-5c00e9a7da9d")) (pin "6" (uuid "a04b467b-062c-5bf4-ad58-a5521d9e235a")) (pin "14" (uuid "135baef7-bf13-51fb-b699-dcc2e29c52bf")) (pin "10" (uuid "bd91defd-18cc-544d-8428-c89908a9139a")) (pin "9" (uuid "9691e21d-bd8f-54c1-a4f2-40d1e78237ff")) (pin "8" (uuid "5b1f2208-3d27-5ddd-9b6e-b2c85d2f2170")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "U1") (unit 1)))))
+	(wire (pts (xy 142.24 48.26) (xy 134.62 48.26)) (stroke (width 0) (type default)) (uuid "8a334d17-38bf-5fed-b3a3-abbcfc26a2e5"))
+	(global_label "ENC_CS" (shape passive) (at 134.62 48.26 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "d4af224d-70b0-579f-8469-1d4bf4c317a8") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 134.62 48.26 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 142.24 50.8) (xy 134.62 50.8)) (stroke (width 0) (type default)) (uuid "a1f45e70-1c52-5d71-846f-9b7e99bcc0fb"))
+	(global_label "ENC_SCK" (shape passive) (at 134.62 50.8 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "fe140d6e-84fd-5975-8885-9b23faf64ec8") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 134.62 50.8 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 142.24 53.34) (xy 134.62 53.34)) (stroke (width 0) (type default)) (uuid "156723dc-41e1-5590-a80e-34866206990a"))
+	(global_label "ENC_MISO" (shape passive) (at 134.62 53.34 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "ada56d95-d307-53ea-ab44-a27417bd2f1b") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 134.62 53.34 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 142.24 55.88) (xy 134.62 55.88)) (stroke (width 0) (type default)) (uuid "b34c8b6b-08fb-540a-8812-ee626e8addde"))
+	(global_label "ENC_MOSI" (shape passive) (at 134.62 55.88 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "e61240a0-c148-5d27-a205-16fc8053fb72") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 134.62 55.88 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 142.24 58.42) (xy 134.62 58.42)) (stroke (width 0) (type default)) (uuid "51d67a9d-b878-5892-bbec-0088f83b1653"))
+	(symbol (lib_id "power:GND") (at 134.62 58.42 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "58be9fce-0d33-5a3b-bb8d-310a585453fb") (property "Reference" "#PWR007" (at 134.62 58.42 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(property "Value" "GND" (at 131.42 58.42 90) (effects (font (size 1.27 1.27)) (justify right)))(property "Footprint" "" (at 134.62 58.42 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(property "Datasheet" "" (at 134.62 58.42 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(pin "1" (uuid "0c0b7c3a-3ff1-5a13-9ee2-3dc0c0e5f113")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "#PWR007") (unit 1)))))
+	(wire (pts (xy 172.72 50.8) (xy 180.34 50.8)) (stroke (width 0) (type default)) (uuid "da56f058-8680-5f7d-a59a-9429813d9f7e"))
+	(wire (pts (xy 180.34 50.8) (xy 180.34 43.18)) (stroke (width 0) (type default)) (uuid "9adb633d-512d-563f-802a-56f4128b6cd8"))
+	(wire (pts (xy 172.72 48.26) (xy 180.34 48.26)) (stroke (width 0) (type default)) (uuid "a68a7daa-eba1-535e-92b4-9d41e0e7692a"))
+	(symbol (lib_id "power:+3.3V") (at 180.34 43.18 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "a52cba0b-d0fa-5f97-bae9-ab9e23bb7e89") (property "Reference" "#PWR008" (at 180.34 43.18 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "+3.3V" (at 180.34 39.38 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 180.34 43.18 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 180.34 43.18 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "04e355b6-1f33-5928-9834-51c8c36dda26")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "#PWR008") (unit 1)))))
+	(wire (pts (xy 172.72 53.34) (xy 185.42 53.34)) (stroke (width 0) (type default)) (uuid "4325e8e9-b61d-531e-a151-8f616dab9223"))
+	(symbol (lib_id "power:GND") (at 185.42 53.34 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "823d5b25-7b7c-50dd-a6ee-887cf33bba3c") (property "Reference" "#PWR009" (at 185.42 53.34 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(property "Value" "GND" (at 188.62 53.34 90) (effects (font (size 1.27 1.27)) (justify right)))(property "Footprint" "" (at 185.42 53.34 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(property "Datasheet" "" (at 185.42 53.34 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(pin "1" (uuid "eeecc140-aeed-59bd-b634-03d4456f2b1f")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "#PWR009") (unit 1)))))
+	(no_connect (at 172.72 58.42) (uuid "a4b80128-fcb1-5c3b-843a-930665d6901a"))
+	(no_connect (at 172.72 55.88) (uuid "54248bf2-e650-5a9a-93ff-ebb339a80599"))
+	(no_connect (at 172.72 68.58) (uuid "f885291a-3366-5dc9-a50e-05c26af37159"))
+	(no_connect (at 172.72 66.04) (uuid "9367a4b8-4283-56a2-a44f-fb46d703cc0d"))
+	(no_connect (at 172.72 63.5) (uuid "80f00431-0744-579f-bae9-a20918637d75"))
+	(no_connect (at 172.72 60.96) (uuid "34eceba2-e581-5aeb-8d24-6861c84bb002"))
+	(symbol (lib_id "Device:C") (at 228.6 58.42 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "9751521e-78e1-5e43-b72f-ff19fe6822a3") (property "Reference" "C1" (at 230.6 57.15 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "0.1u" (at 230.6 59.69 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "Capacitor_SMD:C_0402_1005Metric" (at 228.6 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 228.6 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C1" (at 228.6 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C1525" (at 228.6 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "CL05B104KO5NNNC" (at 228.6 58.42 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "ed07b6e7-9940-5392-9a3b-e59aa68bfb74")) (pin "2" (uuid "860b4550-5e2f-5e5a-a8a6-3d36be0b5b52")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "C1") (unit 1)))))
+	(wire (pts (xy 228.6 54.61) (xy 228.6 52.07)) (stroke (width 0) (type default)) (uuid "a47bf8c8-98f1-526c-8d85-695f4862d2d9"))
+	(symbol (lib_id "power:+3.3V") (at 228.6 52.07 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "6798bcc7-59ec-548f-8a8d-e53812c31378") (property "Reference" "#PWR010" (at 228.6 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "+3.3V" (at 228.6 48.27 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 228.6 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 228.6 52.07 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "5fe17b0e-0bad-5855-9afe-0ee86a38901b")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "#PWR010") (unit 1)))))
+	(wire (pts (xy 228.6 62.23) (xy 228.6 64.77)) (stroke (width 0) (type default)) (uuid "cb692e9b-bc42-5b87-a7fd-10ab0a61dfc6"))
+	(symbol (lib_id "power:GND") (at 228.6 64.77 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "1f9020b7-13d3-5546-a0a5-f39e83a5ae59") (property "Reference" "#PWR011" (at 228.6 64.77 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "GND" (at 228.6 69.17 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 228.6 64.77 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 228.6 64.77 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "614ea112-79c3-59bc-bffb-a92ea3d130cf")) (instances (project "TORANEKO.Mk4_Encoder" (path "/fdda2427-4ce4-5f9c-94f0-f51ac2de6be4" (reference "#PWR011") (unit 1)))))
+	(text "3.3V で使うので、VDD と VDD3V3 をつなぐ。A・B などの出力は使わない（角度は SPI で読む）。" (exclude_from_sim no) (at 99.06 96.52 0) (effects (font (size 1.27 1.27)) (justify left top)) (uuid "5b377935-6ae6-56e1-ba2f-eb7252be14e7"))
+	(junction (at 180.34 48.26) (diameter 0) (color 0 0 0 0) (uuid "374f9497-b08d-5bb0-999b-28e918c714f4"))
+	(sheet_instances (path "/" (page "1")))
+	(embedded_fonts no)
+)

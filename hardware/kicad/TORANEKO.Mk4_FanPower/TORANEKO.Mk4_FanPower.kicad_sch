@@ -1,0 +1,1578 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "5570dca3-f43b-5792-b519-e8a6edc3b55b")
+	(paper "A4")
+	(title_block (title "ファンの電源の基板") (date "2026-12-25") (rev "0.1") (company "ToraNeko.Mk4"))
+	(lib_symbols
+(symbol "TORANEKO.Mk4_FanPower:MAIN_BOARD_FAN"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at -12.7 19.05 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "MAIN_BOARD_FAN"
+				(at -12.7 -19.05 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "メイン基板にはんだ付けするパッド（基板の上の縁）"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "MAIN_BOARD_FAN_0_1"
+				(rectangle
+					(start -12.7 17.78)
+					(end 12.7 -17.78)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "MAIN_BOARD_FAN_1_1"
+				(pin passive line
+					(at 15.24 12.7 180)
+					(length 2.54)
+					(name "電池"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 10.16 180)
+					(length 2.54)
+					(name "EN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 7.62 180)
+					(length 2.54)
+					(name "SCL"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 5.08 180)
+					(length 2.54)
+					(name "SDA"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 2.54 180)
+					(length 2.54)
+					(name "GND右"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 0 180)
+					(length 2.54)
+					(name "GND左"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 -2.54 180)
+					(length 2.54)
+					(name "GND裏"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 -5.08 180)
+					(length 2.54)
+					(name "NC右"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 -7.62 180)
+					(length 2.54)
+					(name "NC左"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 -10.16 180)
+					(length 2.54)
+					(name "NC右裏"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 -12.7 180)
+					(length 2.54)
+					(name "NC左裏"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+(symbol "power:GND"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#PWR"
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "GND"
+				(at 0 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "global power"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "GND_0_1"
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 -1.27)
+						(xy 1.27 -1.27)
+						(xy 0 -2.54)
+						(xy -1.27 -1.27)
+						(xy 0 -1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "GND_1_1"
+				(pin power_in line
+					(at 0 0 270)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+(symbol "TORANEKO.Mk4_FanPower:MP8859"
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at -12.7 13.97 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "MP8859"
+				(at -12.7 -13.97 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "昇降圧の電源（I2C で電圧を決める）。ADD を GND につなぐと、アドレスは 0x60"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "MP8859_0_1"
+				(rectangle
+					(start -12.7 12.7)
+					(end 12.7 -12.7)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "MP8859_1_1"
+				(pin power_in line
+					(at -15.24 7.62 0)
+					(length 2.54)
+					(name "IN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 5.08 0)
+					(length 2.54)
+					(name "EN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 2.54 0)
+					(length 2.54)
+					(name "SCL"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at -15.24 0 0)
+					(length 2.54)
+					(name "SDA"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -15.24 -2.54 0)
+					(length 2.54)
+					(name "ADD"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -15.24 -5.08 0)
+					(length 2.54)
+					(name "OC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 7.62 180)
+					(length 2.54)
+					(name "OUT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 5.08 180)
+					(length 2.54)
+					(name "BST2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 2.54 180)
+					(length 2.54)
+					(name "SW2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 0 180)
+					(length 2.54)
+					(name "SW1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "15"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 -2.54 180)
+					(length 2.54)
+					(name "BST1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "16"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 15.24 -5.08 180)
+					(length 2.54)
+					(name "VCC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin open_collector line
+					(at 15.24 -7.62 180)
+					(length 2.54)
+					(name "ALT"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 -15.24 90)
+					(length 2.54)
+					(name "GND（2・11）"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -15.24 90)
+					(length 2.54)
+					(hide yes)
+					(name "GND（2・11）"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 5.08 -15.24 90)
+					(length 2.54)
+					(name "AGND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+(symbol "Device:C"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "C"
+				(at 0.635 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "C"
+				(at 0.635 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0.9652 -3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Unpolarized capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "cap capacitor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "C_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "C_0_1"
+				(polyline
+					(pts
+						(xy -2.032 0.762)
+						(xy 2.032 0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.032 -0.762)
+						(xy 2.032 -0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+(symbol "Device:R"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "R"
+				(at 2.032 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "R"
+				(at 0 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at -1.778 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Resistor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "R res resistor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "R_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "R_0_1"
+				(rectangle
+					(start -1.016 -2.54)
+					(end 1.016 2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "R_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+(symbol "Device:L"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "L"
+				(at -1.27 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "L"
+				(at 1.905 0 90)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Inductor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "inductor choke coil reactor magnetic"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Choke_* *Coil* Inductor_* L_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "L_0_1"
+				(arc
+					(start 0 2.54)
+					(mid 0.6323 1.905)
+					(end 0 1.27)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start 0 1.27)
+					(mid 0.6323 0.635)
+					(end 0 0)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start 0 0)
+					(mid 0.6323 -0.635)
+					(end 0 -1.27)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start 0 -1.27)
+					(mid 0.6323 -1.905)
+					(end 0 -2.54)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "L_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+(symbol "TORANEKO.Mk4_FanPower:WIRE_PAD"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at -1.27 3 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "WIRE_PAD"
+				(at -1.27 -3 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "線を 1 本はんだ付けするパッド"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "WIRE_PAD_0_1"
+				(circle
+					(center 0 0)
+					(radius 1.27)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "WIRE_PAD_1_1"
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+		)
+(symbol "power:PWR_FLAG"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "#FLG"
+				(at 0 1.905 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "PWR_FLAG"
+				(at 0 3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Special symbol for telling ERC where power comes from"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "flag power"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "PWR_FLAG_0_0"
+				(pin power_out line
+					(at 0 0 90)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "PWR_FLAG_0_1"
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 1.27)
+						(xy -1.016 1.905)
+						(xy 0 2.54)
+						(xy 1.016 1.905)
+						(xy 0 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+)
+	(rectangle (start 12.7 17.78) (end 93.98 96.52) (stroke (width 0.15) (type dash)) (fill (type none)) (uuid "e31871ed-fde7-54ff-afad-90ad1be7c41e"))
+	(text "メイン基板とのつなぎ" (exclude_from_sim no) (at 14.2 19.28 0) (effects (font (size 1.9 1.9)) (justify left top)) (uuid "c3cdd5d3-db1c-5011-a6e0-0bafd5252f4e"))
+	(symbol (lib_id "TORANEKO.Mk4_FanPower:MAIN_BOARD_FAN") (at 43.18 55.88 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "eddfc307-6e72-5635-a029-b451a3b4c3f3") (property "Reference" "J1" (at 30.48 38.1 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "メイン基板" (at 30.48 74.93 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:FAN_MAIN_EDGE" (at 43.18 55.88 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 43.18 55.88 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "20521b75-17f8-5fa1-a0b1-d487f4d5d183")) (pin "3" (uuid "2a38dac5-2d2c-5b5f-9afb-b3bbebf1c85c")) (pin "4" (uuid "b9e77c0a-04d7-577b-8af0-a394cd64ead2")) (pin "5" (uuid "48fe941a-b7fa-599f-9eda-20a89292ea1e")) (pin "2" (uuid "9508f1b3-70bf-5916-b9e4-8192c626eb86")) (pin "6" (uuid "b0e25df2-8ed3-5ca9-a4db-1c2677f08357")) (pin "7" (uuid "811bb35c-8e7b-57f2-a736-5d6335bc8229")) (pin "8" (uuid "2cad018c-a314-5053-ad23-f515a4c57587")) (pin "9" (uuid "01f882e6-d45e-5a69-bb25-5d5c543d4802")) (pin "10" (uuid "3765b51f-f676-5265-84eb-027784af7cd1")) (pin "11" (uuid "4de7eea4-5777-59fe-9f25-a9d4bafd7672")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "J1") (unit 1)))))
+	(wire (pts (xy 58.42 43.18) (xy 63.5 43.18)) (stroke (width 0) (type default)) (uuid "0222dc42-a0e7-5c20-96ec-18bbee15c0d7"))
+	(global_label "VBAT" (shape passive) (at 63.5 43.18 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "325d608f-a270-59f8-aca8-02f4395b55b7") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 63.5 43.18 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 58.42 45.72) (xy 63.5 45.72)) (stroke (width 0) (type default)) (uuid "577362ce-0b98-52e9-be11-aa4452b42643"))
+	(global_label "FAN_EN" (shape passive) (at 63.5 45.72 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "6d348d61-4be1-507f-8494-d35ebf8a72a5") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 63.5 45.72 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 58.42 48.26) (xy 63.5 48.26)) (stroke (width 0) (type default)) (uuid "83cd9b49-4136-576a-ad91-f1137dcfef2e"))
+	(global_label "I2C_SCL" (shape passive) (at 63.5 48.26 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "1e4bdb0b-9d51-5e6f-8825-b5a6fbb68cf7") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 63.5 48.26 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 58.42 50.8) (xy 63.5 50.8)) (stroke (width 0) (type default)) (uuid "1725411b-cd03-5048-9fa0-226a4fcc8288"))
+	(global_label "I2C_SDA" (shape passive) (at 63.5 50.8 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "eee837a6-f093-5710-bb6b-08f6fc12a54f") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 63.5 50.8 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 58.42 53.34) (xy 66.04 53.34)) (stroke (width 0) (type default)) (uuid "b3ad3bfb-2fa2-539e-bec3-77e82b84ec85"))
+	(wire (pts (xy 66.04 53.34) (xy 66.04 76.2)) (stroke (width 0) (type default)) (uuid "8762caf1-daae-5a06-885a-0dbd41b7a42f"))
+	(wire (pts (xy 58.42 55.88) (xy 66.04 55.88)) (stroke (width 0) (type default)) (uuid "2d2dafbf-cd79-59df-a698-fadc92e51371"))
+	(wire (pts (xy 58.42 58.42) (xy 66.04 58.42)) (stroke (width 0) (type default)) (uuid "5e3dda10-9423-5ab8-acaa-2d4be6034a42"))
+	(symbol (lib_id "power:GND") (at 66.04 76.2 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "0b999ccd-af60-5e24-b129-46adf3ce7444") (property "Reference" "#PWR001" (at 66.04 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "GND" (at 66.04 80.6 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 66.04 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 66.04 76.2 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "02dbc517-5994-556a-ad73-263d05e02c73")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#PWR001") (unit 1)))))
+	(no_connect (at 58.42 60.96) (uuid "4493db1d-4d0a-5b7f-bc71-87a1a8a9d787"))
+	(no_connect (at 58.42 63.5) (uuid "0acbe663-20d1-5afd-bf6e-044d142bb774"))
+	(no_connect (at 58.42 66.04) (uuid "4bcafe0d-32a1-5f5c-aaf6-aaf3214c0105"))
+	(no_connect (at 58.42 68.58) (uuid "efc7d264-36a8-549d-8ff8-ff6b1c4d1cac"))
+	(text "NC は、留めるためだけのパッド。\nI2C を引き上げる 4.7kΩ は、メイン基板にある。" (exclude_from_sim no) (at 15.24 86.36 0) (effects (font (size 1.27 1.27)) (justify left top)) (uuid "0697cecf-d2eb-53d3-b166-5ded116b5ba1"))
+	(rectangle (start 96.52 17.78) (end 284.48 121.92) (stroke (width 0.15) (type dash)) (fill (type none)) (uuid "427444e2-73cd-550a-bb6d-e75d5a749165"))
+	(text "ファンの電圧を作る（1〜20V）" (exclude_from_sim no) (at 98.02 19.28 0) (effects (font (size 1.9 1.9)) (justify left top)) (uuid "ad350260-dffb-57fb-8ba4-ff4f2a001786"))
+	(symbol (lib_id "TORANEKO.Mk4_FanPower:MP8859") (at 190.5 68.58 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "c452d7a8-8502-58dc-b0ad-c965fef093f1") (property "Reference" "U1" (at 177.8 53.34 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "MP8859GQ-0000-Z" (at 187.96 53.34 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:MP8859_QFN-16_3x3mm" (at 190.5 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 190.5 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "U1" (at 190.5 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C5439043" (at 190.5 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "MP8859GQ-0000-Z" (at 190.5 68.58 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "cc2c26b6-55fc-5a6d-add1-3d7b828b23da")) (pin "3" (uuid "f8544534-54af-512c-8fe6-d310708d36b7")) (pin "5" (uuid "f97054f9-805a-5960-8ec4-c3d2d1d061ef")) (pin "6" (uuid "3b384c49-1fb1-5832-8297-05027f8e5302")) (pin "4" (uuid "2d4c4b0a-e75a-5343-a55e-53cec0f974c0")) (pin "7" (uuid "b824f19b-a91d-5e7c-a61d-673efd780829")) (pin "12" (uuid "a53978a8-71bf-57bf-8f56-91df08c8116b")) (pin "13" (uuid "3294d216-e51b-5a57-afbc-b0e95959cbd6")) (pin "14" (uuid "6ad3b8b7-446a-5842-b413-c66eab24ee29")) (pin "15" (uuid "7d90dc12-edc0-5137-896e-a97d3f594425")) (pin "16" (uuid "0baa5906-6122-5d98-b609-50e24528907d")) (pin "9" (uuid "c61e9127-24ac-5fcb-bfd6-e55f1c47a483")) (pin "8" (uuid "5b48d215-70ae-5920-8489-a045c92b42d4")) (pin "2" (uuid "79814f76-3c79-5e8a-bd0a-9cda7142f1c1")) (pin "11" (uuid "341a48ea-f4a9-50bd-af93-06eef5a93554")) (pin "10" (uuid "b7c36e67-51b6-5485-a19a-fccd39c164df")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "U1") (unit 1)))))
+	(wire (pts (xy 175.26 63.5) (xy 167.64 63.5)) (stroke (width 0) (type default)) (uuid "f6d65d7d-d3f9-5373-b2c1-3401aaa47d19"))
+	(global_label "FAN_EN" (shape passive) (at 167.64 63.5 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "2082870a-230a-570f-b97a-e283fce0afdd") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 167.64 63.5 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 175.26 66.04) (xy 167.64 66.04)) (stroke (width 0) (type default)) (uuid "677abff0-21b5-5e47-8e20-f431e9a0cfdc"))
+	(global_label "I2C_SCL" (shape passive) (at 167.64 66.04 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "172fd326-7be9-5d89-b3d2-c2aaf922a5d3") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 167.64 66.04 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 175.26 68.58) (xy 167.64 68.58)) (stroke (width 0) (type default)) (uuid "12e86d8f-564b-5864-a60d-8e529f4532e7"))
+	(global_label "I2C_SDA" (shape passive) (at 167.64 68.58 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "5857dca8-c1fd-5718-874f-128f9127b772") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 167.64 68.58 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 205.74 73.66) (xy 213.36 73.66)) (stroke (width 0) (type default)) (uuid "598e947c-1788-521c-b10d-1bbbd0bd640f"))
+	(label "FAN_VCC" (at 213.36 73.66 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "0ed0c6ba-e25c-53ca-9ae6-09b4f6e055bd"))
+	(wire (pts (xy 175.26 73.66) (xy 167.64 73.66)) (stroke (width 0) (type default)) (uuid "1febd1c8-cb76-55cc-a382-ca8d8ff864b9"))
+	(label "FAN_OC" (at 167.64 73.66 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "fac0ec64-7501-5117-be2e-e250bc68fecf"))
+	(no_connect (at 205.74 76.2) (uuid "6c31c3d9-cec1-51cb-827e-40a056c4b6e8"))
+	(wire (pts (xy 175.26 71.12) (xy 172.72 71.12)) (stroke (width 0) (type default)) (uuid "8a998b10-92f8-56b2-ba50-6b5a5c63d1a0"))
+	(symbol (lib_id "power:GND") (at 172.72 71.12 270) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "d02e6e18-e27d-5bd0-854f-c92ba2871c93") (property "Reference" "#PWR002" (at 172.72 71.12 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(property "Value" "GND" (at 169.52 71.12 90) (effects (font (size 1.27 1.27)) (justify right)))(property "Footprint" "" (at 172.72 71.12 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(property "Datasheet" "" (at 172.72 71.12 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(pin "1" (uuid "3d8d62f5-0aec-5804-9dcf-0f72d46989ac")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#PWR002") (unit 1)))))
+	(wire (pts (xy 190.5 83.82) (xy 190.5 86.36)) (stroke (width 0) (type default)) (uuid "d38ff88a-3544-5e31-bcaa-c5cef4f81ed2"))
+	(symbol (lib_id "power:GND") (at 190.5 86.36 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "fadf081a-4842-5a14-9e67-f9737539d9eb") (property "Reference" "#PWR003" (at 190.5 86.36 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "GND" (at 190.5 90.76 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 190.5 86.36 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 190.5 86.36 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "74c67974-7a0e-5c15-9985-bc804481d164")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#PWR003") (unit 1)))))
+	(wire (pts (xy 195.58 83.82) (xy 195.58 86.36)) (stroke (width 0) (type default)) (uuid "e694c381-77cb-5f0e-84f5-31d641c454f3"))
+	(symbol (lib_id "power:GND") (at 195.58 86.36 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "8d4f5fab-1cdc-520c-a088-b76313136996") (property "Reference" "#PWR004" (at 195.58 86.36 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "GND" (at 195.58 90.76 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 195.58 86.36 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 195.58 86.36 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "bf66f8e6-7e0a-5f16-a6bc-72849e627f23")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#PWR004") (unit 1)))))
+	(wire (pts (xy 109.22 60.96) (xy 175.26 60.96)) (stroke (width 0) (type default)) (uuid "40ac4383-b17f-5387-995f-5a1ee435192b"))
+	(global_label "VBAT" (shape passive) (at 109.22 60.96 180) (effects (font (size 1.27 1.27)) (justify right)) (uuid "dba659ad-40e6-551f-bf6c-16a32793b175") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 109.22 60.96 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(symbol (lib_id "Device:C") (at 114.3 71.12 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "f8d00959-96dd-52e5-91de-7c5190a6cf80") (property "Reference" "C3" (at 116.3 69.85 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22u 25V" (at 116.3 72.39 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:C_0805_TIGHT" (at 114.3 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 114.3 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C3" (at 114.3 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C602037" (at 114.3 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "CL21A226MAYNNNE" (at 114.3 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "efe2658a-fdf2-54e6-b9c8-ac99e1754810")) (pin "2" (uuid "a220ee08-d4b7-558b-bff6-f222c7f99fff")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "C3") (unit 1)))))
+	(wire (pts (xy 114.3 67.31) (xy 114.3 60.96)) (stroke (width 0) (type default)) (uuid "a5bd3505-fccb-5f4f-ae4c-3b13572d26b7"))
+	(wire (pts (xy 114.3 74.93) (xy 114.3 77.47)) (stroke (width 0) (type default)) (uuid "4c328994-7c1a-5911-aff3-eb08a4868fd6"))
+	(symbol (lib_id "power:GND") (at 114.3 77.47 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "2eaee8b5-9d63-58cb-99ab-bba12ce7571e") (property "Reference" "#PWR005" (at 114.3 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "GND" (at 114.3 81.87 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 114.3 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 114.3 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "4793b531-55b1-5bf2-af6f-fd024291f058")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#PWR005") (unit 1)))))
+	(symbol (lib_id "Device:C") (at 129.54 71.12 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "f7a47d2f-3112-59a3-85fa-cae9fac84fac") (property "Reference" "C2" (at 131.54 69.85 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22u 25V" (at 131.54 72.39 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:C_0805_TIGHT" (at 129.54 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 129.54 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C2" (at 129.54 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C602037" (at 129.54 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "CL21A226MAYNNNE" (at 129.54 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "96b49358-4808-5f6a-94c5-2c1dbd57d76b")) (pin "2" (uuid "34e52e22-3439-5fed-9f89-28417ec1ccc7")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "C2") (unit 1)))))
+	(wire (pts (xy 129.54 67.31) (xy 129.54 60.96)) (stroke (width 0) (type default)) (uuid "fca280d9-901c-5db2-b430-47401077ddf8"))
+	(wire (pts (xy 129.54 74.93) (xy 129.54 77.47)) (stroke (width 0) (type default)) (uuid "79197c9f-f8ca-5da8-8366-04372d0d09fc"))
+	(symbol (lib_id "power:GND") (at 129.54 77.47 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "c57bd74e-ac8f-561f-8c53-ac4928fc6a10") (property "Reference" "#PWR006" (at 129.54 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "GND" (at 129.54 81.87 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 129.54 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 129.54 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "9b0e1562-706a-5e41-b1bc-4e4aa2c74e57")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#PWR006") (unit 1)))))
+	(symbol (lib_id "Device:C") (at 144.78 71.12 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "9aee37b1-f81d-5afc-af10-329d3664ae6f") (property "Reference" "C1" (at 146.78 69.85 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "0.1u 25V" (at 146.78 72.39 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:C_0402_TIGHT" (at 144.78 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 144.78 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C1" (at 144.78 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C100072" (at 144.78 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "CL05A104KA5NNNC" (at 144.78 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "1ab29a58-3800-5adf-b630-5ba8dde1fad7")) (pin "2" (uuid "cc7fd074-a5bf-5d46-a939-92b0c8e63ef5")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "C1") (unit 1)))))
+	(wire (pts (xy 144.78 67.31) (xy 144.78 60.96)) (stroke (width 0) (type default)) (uuid "4cf0ae0d-f084-50b0-95ba-f001e40dc292"))
+	(wire (pts (xy 144.78 74.93) (xy 144.78 77.47)) (stroke (width 0) (type default)) (uuid "52961981-4415-58a0-9173-1e9ae381f1de"))
+	(symbol (lib_id "power:GND") (at 144.78 77.47 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "0963870f-e6fb-5018-a182-071c633570bd") (property "Reference" "#PWR007" (at 144.78 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "GND" (at 144.78 81.87 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 144.78 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 144.78 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "610efd17-6822-581a-8c39-2d331c066c35")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#PWR007") (unit 1)))))
+	(wire (pts (xy 205.74 60.96) (xy 256.54 60.96)) (stroke (width 0) (type default)) (uuid "e9b83f87-1db1-5f3b-93bf-29493b655eee"))
+	(global_label "FAN_PLUS" (shape passive) (at 256.54 60.96 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "cd0efa42-1701-5049-8a1c-c77b4e9ded1a") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 256.54 60.96 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 205.74 63.5) (xy 218.44 63.5)) (stroke (width 0) (type default)) (uuid "981fd60b-3ef8-577b-a1bf-40d1248581cb"))
+	(label "FAN_BST2" (at 218.44 63.5 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "481f5d60-5c10-533c-a162-efcde246c1e9"))
+	(wire (pts (xy 205.74 66.04) (xy 218.44 66.04)) (stroke (width 0) (type default)) (uuid "9ea21042-c69d-5075-b43a-c2f6ed878b9d"))
+	(label "FAN_SW2" (at 218.44 66.04 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "c82bbece-a62c-5c8a-9c5e-7b800e8d738d"))
+	(wire (pts (xy 205.74 68.58) (xy 218.44 68.58)) (stroke (width 0) (type default)) (uuid "5fb9fd0e-4d9e-5455-adea-9ed4f4496af6"))
+	(label "FAN_SW1" (at 218.44 68.58 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "0208be6f-bb90-55c5-9d84-98e62c5ab01b"))
+	(wire (pts (xy 205.74 71.12) (xy 218.44 71.12)) (stroke (width 0) (type default)) (uuid "509a177d-7739-5226-8b56-38bd522c6bb3"))
+	(label "FAN_BST1" (at 218.44 71.12 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "44799660-6062-55fc-9821-3bbbbcfcc29b"))
+	(rectangle (start 96.52 124.46) (end 284.48 185.42) (stroke (width 0.15) (type dash)) (fill (type none)) (uuid "d5a0b0f8-ab38-52ec-bd47-f997ce4a1a62"))
+	(text "まわりの部品" (exclude_from_sim no) (at 98.02 125.96 0) (effects (font (size 1.9 1.9)) (justify left top)) (uuid "d57862f3-6498-5369-9728-ceae3c68c3e2"))
+	(symbol (lib_id "Device:C") (at 111.76 149.86 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "10b941c1-4628-5a32-8f16-4e02aa84b7bc") (property "Reference" "C10" (at 113.76 148.59 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "0.1u 25V" (at 113.76 151.13 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:C_0402_TIGHT" (at 111.76 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 111.76 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C10" (at 111.76 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C100072" (at 111.76 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "CL05A104KA5NNNC" (at 111.76 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "9ac55185-f148-5c5e-b2e8-285f2ac47970")) (pin "2" (uuid "84e4daf1-b02a-5808-bb96-b7db9894c5b4")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "C10") (unit 1)))))
+	(wire (pts (xy 111.76 146.05) (xy 111.76 142.24)) (stroke (width 0) (type default)) (uuid "e68f9dfc-1edd-5c67-b639-2e35e78aba33"))
+	(label "FAN_SW1" (at 111.76 142.24 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "d577465e-7918-51a2-8cd6-937badfb216c"))
+	(wire (pts (xy 111.76 153.67) (xy 111.76 157.48)) (stroke (width 0) (type default)) (uuid "427a330e-e948-5ab4-b9fb-d083209c6d2a"))
+	(label "FAN_BST1" (at 111.76 157.48 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "d0403cc4-7f8f-527b-863f-f60063d8cd4a"))
+	(symbol (lib_id "Device:C") (at 134.62 149.86 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "cc2a86d8-ed9a-5c21-8117-75b20ead2b33") (property "Reference" "C11" (at 136.62 148.59 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "0.1u 25V" (at 136.62 151.13 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:C_0402_TIGHT" (at 134.62 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 134.62 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C11" (at 134.62 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C100072" (at 134.62 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "CL05A104KA5NNNC" (at 134.62 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "fa3639b9-364b-52e8-8681-222d5812d64e")) (pin "2" (uuid "b10029e7-6729-5c0e-97be-b08bf41202b3")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "C11") (unit 1)))))
+	(wire (pts (xy 134.62 146.05) (xy 134.62 142.24)) (stroke (width 0) (type default)) (uuid "47f9f1bc-6512-5dc5-9ef8-80a06c48979c"))
+	(label "FAN_SW2" (at 134.62 142.24 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "ca655397-8041-518f-a657-5f42e2b44ee4"))
+	(wire (pts (xy 134.62 153.67) (xy 134.62 157.48)) (stroke (width 0) (type default)) (uuid "a6ddb41b-dbf9-571a-bde6-87292edc1e48"))
+	(label "FAN_BST2" (at 134.62 157.48 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "6cf4538d-a906-54ed-8e2a-4308fd7e9c50"))
+	(symbol (lib_id "Device:C") (at 157.48 149.86 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "a11e4b3a-ffe6-577b-8973-a5e499357026") (property "Reference" "C12" (at 159.48 148.59 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "1u" (at 159.48 151.13 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:C_0402_TIGHT" (at 157.48 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 157.48 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C12" (at 157.48 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C52923" (at 157.48 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "CL05A105KA5NQNC" (at 157.48 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "2002e248-9090-5959-8caa-736205bb2a7f")) (pin "2" (uuid "ff3fa121-b039-5332-a2a5-938bd05d04ff")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "C12") (unit 1)))))
+	(wire (pts (xy 157.48 146.05) (xy 157.48 142.24)) (stroke (width 0) (type default)) (uuid "64e700d5-4c14-5deb-a64f-fe293b0a659c"))
+	(label "FAN_VCC" (at 157.48 142.24 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9b64cd83-8deb-5ad8-a0d3-abdd17e638ec"))
+	(wire (pts (xy 157.48 153.67) (xy 157.48 157.48)) (stroke (width 0) (type default)) (uuid "97960d9e-5fec-573d-b1f9-38b9dd5560a6"))
+	(symbol (lib_id "power:GND") (at 157.48 157.48 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "ce7373e4-7966-5a27-97ff-0a9b3a143f78") (property "Reference" "#PWR008" (at 157.48 157.48 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "GND" (at 157.48 161.88 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 157.48 157.48 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 157.48 157.48 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "02fab854-74f4-5d68-816f-b0964513ccac")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#PWR008") (unit 1)))))
+	(symbol (lib_id "Device:C") (at 180.34 149.86 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "3f558d38-7a3c-5d2f-b7f2-9ccbb7fab86e") (property "Reference" "C13" (at 182.34 148.59 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22n" (at 182.34 151.13 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:C_0402_TIGHT" (at 180.34 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 180.34 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C13" (at 180.34 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C1532" (at 180.34 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "0402B223K500NT" (at 180.34 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "4d6b90c3-e43b-5b38-8a44-28f085563f70")) (pin "2" (uuid "bc607c43-84e8-5ddb-8d97-050dab377284")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "C13") (unit 1)))))
+	(wire (pts (xy 180.34 146.05) (xy 180.34 142.24)) (stroke (width 0) (type default)) (uuid "e1b24bc9-05bb-5c03-af9e-7a969ae1e982"))
+	(label "FAN_OC" (at 180.34 142.24 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "0cf136eb-7f56-5cfe-aa5f-16d0601cd51f"))
+	(wire (pts (xy 180.34 153.67) (xy 180.34 157.48)) (stroke (width 0) (type default)) (uuid "c956133b-8acc-581a-89bb-be78d3022b8c"))
+	(symbol (lib_id "power:GND") (at 180.34 157.48 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "843150d4-27a3-5469-a3b4-6c4c09c08179") (property "Reference" "#PWR009" (at 180.34 157.48 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "GND" (at 180.34 161.88 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 180.34 157.48 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 180.34 157.48 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "db32f5e3-d415-51c1-94a8-540b5ea41221")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#PWR009") (unit 1)))))
+	(symbol (lib_id "Device:R") (at 203.2 149.86 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "958816cc-347a-52cc-bbf8-455870e6322f") (property "Reference" "R1" (at 205.74 148.59 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "21.5k 1%" (at 205.74 151.13 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:R_0402_TIGHT" (at 203.2 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 203.2 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "R1" (at 203.2 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C25872" (at 203.2 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "0402WGF2152TCE" (at 203.2 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "7f9d72c4-de85-58d8-afd0-a8aa90d831ea")) (pin "2" (uuid "97e5d318-0701-5c6d-bd70-52eb30036bd9")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "R1") (unit 1)))))
+	(wire (pts (xy 203.2 146.05) (xy 203.2 142.24)) (stroke (width 0) (type default)) (uuid "7c6122a3-d46a-5204-a982-a3bc0fb02f44"))
+	(label "FAN_OC" (at 203.2 142.24 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "9d462004-83b2-516e-a6aa-29b43a96d282"))
+	(wire (pts (xy 203.2 153.67) (xy 203.2 157.48)) (stroke (width 0) (type default)) (uuid "c8bb61db-479c-5eb0-ad27-c4f23853190d"))
+	(symbol (lib_id "power:GND") (at 203.2 157.48 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "0f3271ef-0b44-527d-b997-5afc4c46dda6") (property "Reference" "#PWR010" (at 203.2 157.48 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "GND" (at 203.2 161.88 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 203.2 157.48 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 203.2 157.48 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "f2f1e1d2-1910-5832-a4c7-8537a68bd4e6")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#PWR010") (unit 1)))))
+	(symbol (lib_id "Device:L") (at 228.6 149.86 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "917012a9-60b5-5ac7-ac39-7d96f66e5268") (property "Reference" "L1" (at 230.6 148.59 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "4.7u MWSA0503S" (at 230.6 151.13 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:MWSA0503S" (at 228.6 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 228.6 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "L1" (at 228.6 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C408410" (at 228.6 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "MWSA0503S-4R7MT" (at 228.6 149.86 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "d4eae034-85fd-5eb3-8fe1-e83cbd011fc0")) (pin "2" (uuid "cc2d8662-d236-5bfa-8f8e-0d074998fd92")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "L1") (unit 1)))))
+	(wire (pts (xy 228.6 146.05) (xy 228.6 142.24)) (stroke (width 0) (type default)) (uuid "f825b5d4-3027-5fe7-acc7-c244723ef68e"))
+	(label "FAN_SW1" (at 228.6 142.24 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "bd3cc913-11c1-5af3-afe5-b90daa37d9a6"))
+	(wire (pts (xy 228.6 153.67) (xy 228.6 157.48)) (stroke (width 0) (type default)) (uuid "cbe1a5b1-26fd-53af-8d94-f87614aaf57f"))
+	(label "FAN_SW2" (at 228.6 157.48 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid "d69cbb39-669f-59d6-a552-e401531de125"))
+	(text "コイルは IC の真後ろ（裏の面）。\nC10・C11 は、中のスイッチを動かす電圧をためる。\nR1・C13 は、流れる電流の上限を決める。" (exclude_from_sim no) (at 99.06 170.18 0) (effects (font (size 1.27 1.27)) (justify left top)) (uuid "fe1ef93a-8226-55ad-80f3-d30a8a58d12f"))
+	(symbol (lib_id "Device:C") (at 243.84 71.12 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "abcc9b9e-fbe6-524d-b899-c4f3b2c2bef1") (property "Reference" "C4" (at 245.84 69.85 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "0.1u 25V" (at 245.84 72.39 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:C_0402_TIGHT" (at 243.84 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 243.84 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C4" (at 243.84 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C100072" (at 243.84 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "CL05A104KA5NNNC" (at 243.84 71.12 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "9e446a35-53a6-51a7-8ed7-12c63a9843a6")) (pin "2" (uuid "13a74286-a468-5bdf-9590-31540b5a7dba")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "C4") (unit 1)))))
+	(wire (pts (xy 243.84 67.31) (xy 243.84 60.96)) (stroke (width 0) (type default)) (uuid "302c6228-cfa8-5a38-b729-b226dbce630b"))
+	(wire (pts (xy 243.84 74.93) (xy 243.84 77.47)) (stroke (width 0) (type default)) (uuid "6122897f-d52c-5609-ac4c-7706fa450efc"))
+	(symbol (lib_id "power:GND") (at 243.84 77.47 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "d089c2ca-90d3-5940-be6b-909589e3b0ff") (property "Reference" "#PWR011" (at 243.84 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "GND" (at 243.84 81.87 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 243.84 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 243.84 77.47 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "a8bfaa47-93fa-56db-aa84-6176972513a8")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#PWR011") (unit 1)))))
+	(rectangle (start 12.7 99.06) (end 93.98 185.42) (stroke (width 0.15) (type dash)) (fill (type none)) (uuid "826aff82-5a18-50ee-9032-3ca9b02c17f7"))
+	(text "出口のコンデンサと、ファンの線" (exclude_from_sim no) (at 14.2 100.56 0) (effects (font (size 1.9 1.9)) (justify left top)) (uuid "3704486b-7f22-565e-b99e-50aae87e96bf"))
+	(symbol (lib_id "Device:C") (at 22.86 124.46 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "e10c1fbd-4914-50fa-8e6f-ea4c0bb0179b") (property "Reference" "C5" (at 24.36 122.56 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22u" (at 24.36 126.36 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:C_0805_TIGHT" (at 22.86 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 22.86 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C5" (at 22.86 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C602037" (at 22.86 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "CL21A226MAYNNNE" (at 22.86 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "91000e81-61a6-5094-9232-af4ffef8eefb")) (pin "2" (uuid "071e30a3-70a1-5c57-b777-c430be0cca20")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "C5") (unit 1)))))
+	(wire (pts (xy 22.86 120.65) (xy 22.86 114.3)) (stroke (width 0) (type default)) (uuid "d173ec4c-25d8-58ee-a658-cd04afeee4f9"))
+	(wire (pts (xy 22.86 128.27) (xy 22.86 134.62)) (stroke (width 0) (type default)) (uuid "82ca32d8-9bba-5b54-a2bf-44a2d0b5bf85"))
+	(symbol (lib_id "Device:C") (at 36.83 124.46 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "ffdd7f10-1fe2-568c-9682-4c16df95096c") (property "Reference" "C6" (at 38.33 122.56 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22u" (at 38.33 126.36 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:C_0805_TIGHT" (at 36.83 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 36.83 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C6" (at 36.83 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C602037" (at 36.83 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "CL21A226MAYNNNE" (at 36.83 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "81cf3791-b72b-53d1-bcb9-5f8aae00261f")) (pin "2" (uuid "d43c9b3f-a0d7-5f67-81ea-129762a43caa")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "C6") (unit 1)))))
+	(wire (pts (xy 36.83 120.65) (xy 36.83 114.3)) (stroke (width 0) (type default)) (uuid "c8b1edd3-ab43-5194-ae8e-6471ab629211"))
+	(wire (pts (xy 36.83 128.27) (xy 36.83 134.62)) (stroke (width 0) (type default)) (uuid "5963c357-ba15-5431-bb33-5c1a9a91f9f1"))
+	(symbol (lib_id "Device:C") (at 50.8 124.46 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "5acf5fea-8532-5500-813e-54a07a9fc3e3") (property "Reference" "C7" (at 52.3 122.56 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22u" (at 52.3 126.36 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:C_0805_TIGHT" (at 50.8 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 50.8 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C7" (at 50.8 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C602037" (at 50.8 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "CL21A226MAYNNNE" (at 50.8 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "0dd69737-eee9-58ca-9ab6-cf9c1850acf8")) (pin "2" (uuid "e3c86af7-2a16-50d4-8499-833f8f86b7be")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "C7") (unit 1)))))
+	(wire (pts (xy 50.8 120.65) (xy 50.8 114.3)) (stroke (width 0) (type default)) (uuid "bdf55920-81b6-56eb-bce5-988fda4d61cf"))
+	(wire (pts (xy 50.8 128.27) (xy 50.8 134.62)) (stroke (width 0) (type default)) (uuid "bdba2eed-53f8-5de9-9fa2-b249e1fbc149"))
+	(symbol (lib_id "Device:C") (at 64.77 124.46 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "b2803298-f3ec-5f86-86ce-5c2091c4762b") (property "Reference" "C8" (at 66.27 122.56 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22u" (at 66.27 126.36 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:C_0805_TIGHT" (at 64.77 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 64.77 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C8" (at 64.77 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C602037" (at 64.77 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "CL21A226MAYNNNE" (at 64.77 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "6222ba66-674f-5e93-9cb9-ce5621034a4d")) (pin "2" (uuid "ae4f3c4a-9a15-581a-b63b-27e9031abff3")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "C8") (unit 1)))))
+	(wire (pts (xy 64.77 120.65) (xy 64.77 114.3)) (stroke (width 0) (type default)) (uuid "96de70d7-759d-50e3-ad98-8e5f68bc2d76"))
+	(wire (pts (xy 64.77 128.27) (xy 64.77 134.62)) (stroke (width 0) (type default)) (uuid "3a7953ba-de8e-5d63-8727-8b4dd096f8a9"))
+	(symbol (lib_id "Device:C") (at 78.74 124.46 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "b806e2a8-97e7-5468-9f63-608a4f528722") (property "Reference" "C9" (at 80.24 122.56 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "22u" (at 80.24 126.36 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:C_0805_TIGHT" (at 78.74 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 78.74 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "C9" (at 78.74 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "LCSC" "C602037" (at 78.74 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "型番" "CL21A226MAYNNNE" (at 78.74 124.46 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "2ce74edc-1f03-585f-82d0-a2367c1440fb")) (pin "2" (uuid "8d4e438d-8fdf-5f62-9b72-b6c6e56c8b23")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "C9") (unit 1)))))
+	(wire (pts (xy 78.74 120.65) (xy 78.74 114.3)) (stroke (width 0) (type default)) (uuid "1112c997-f862-5bde-a3f0-783b58fa5ecb"))
+	(wire (pts (xy 78.74 128.27) (xy 78.74 134.62)) (stroke (width 0) (type default)) (uuid "7f6f7e7f-5804-5aa3-96e8-b9e6804e2944"))
+	(wire (pts (xy 22.86 114.3) (xy 78.74 114.3)) (stroke (width 0) (type default)) (uuid "7f2a62d7-4702-528e-b241-3b783103e709"))
+	(global_label "FAN_PLUS" (shape passive) (at 78.74 114.3 90) (effects (font (size 1.27 1.27)) (justify left)) (uuid "9896a3ce-cf86-5627-92c1-4fe89fe9bada") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 78.74 114.3 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(wire (pts (xy 22.86 134.62) (xy 78.74 134.62)) (stroke (width 0) (type default)) (uuid "410ea488-27b9-531e-9fd8-6b06c17f0b1e"))
+	(symbol (lib_id "power:GND") (at 50.8 137.16 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "7ff702af-d7bf-56b7-b5f3-cc2b92349ade") (property "Reference" "#PWR012" (at 50.8 137.16 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "GND" (at 50.8 141.56 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 50.8 137.16 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 50.8 137.16 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "f1ae1d76-63b2-576d-8989-3314c269caab")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#PWR012") (unit 1)))))
+	(wire (pts (xy 50.8 134.62) (xy 50.8 137.16)) (stroke (width 0) (type default)) (uuid "814f4280-f171-546b-b7d2-b99e61db5d61"))
+	(symbol (lib_id "TORANEKO.Mk4_FanPower:WIRE_PAD") (at 45.72 152.4 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "fe332dc9-1f5c-512d-bcca-a9407302c2d4") (property "Reference" "J2" (at 38.1 148.59 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "ファン ＋" (at 43.22 148.59 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:WIRE_PAD_1.65x1.4mm" (at 45.72 152.4 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 45.72 152.4 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "＋線" (at 45.72 152.4 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "dc2bd386-94ca-55de-be11-477a2dd97c74")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "J2") (unit 1)))))
+	(wire (pts (xy 49.53 152.4) (xy 54.61 152.4)) (stroke (width 0) (type default)) (uuid "2647ed86-1089-5073-bd40-5a2a47993497"))
+	(global_label "FAN_PLUS" (shape passive) (at 54.61 152.4 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "fc91f159-6864-50b9-8ce7-1c25b3634e0e") (property "Intersheetrefs" "${INTERSHEET_REFS}" (at 54.61 152.4 0) (effects (font (size 1.27 1.27)) (hide yes))))
+	(symbol (lib_id "TORANEKO.Mk4_FanPower:WIRE_PAD") (at 45.72 167.64 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "e455011f-85d0-5b9f-a03e-f61604b5f242") (property "Reference" "J3" (at 38.1 163.83 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Value" "ファン −" (at 43.22 163.83 0) (effects (font (size 1.27 1.27)) (justify left)))(property "Footprint" "TORANEKO.Mk4_FanPower:WIRE_PAD_1.65x1.3mm" (at 45.72 167.64 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "Datasheet" "" (at 45.72 167.64 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(property "試し図" "−線" (at 45.72 167.64 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))(pin "1" (uuid "6244e7ae-8a51-50af-8f23-27f101a9044e")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "J3") (unit 1)))))
+	(wire (pts (xy 49.53 167.64) (xy 54.61 167.64)) (stroke (width 0) (type default)) (uuid "944a1b0f-3b68-57ec-aad5-2a54bc50a3ba"))
+	(symbol (lib_id "power:GND") (at 54.61 167.64 90) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "a78e85f5-50d9-57b9-b0b2-576835bf0080") (property "Reference" "#PWR013" (at 54.61 167.64 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(property "Value" "GND" (at 57.81 167.64 90) (effects (font (size 1.27 1.27)) (justify right)))(property "Footprint" "" (at 54.61 167.64 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(property "Datasheet" "" (at 54.61 167.64 90) (effects (font (size 1.27 1.27)) (justify right) (hide yes)))(pin "1" (uuid "92e24340-46a8-5023-90fd-2577ee994386")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#PWR013") (unit 1)))))
+	(text "コンデンサは 5 個とも 22µF 25V。" (exclude_from_sim no) (at 15.24 179.07 0) (effects (font (size 1.27 1.27)) (justify left top)) (uuid "54f8187f-7ee7-5341-960c-12fad24cb6cf"))
+	(symbol (lib_id "power:PWR_FLAG") (at 160.02 60.96 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "00d276dc-e799-53df-be0d-4fc28969e5ea") (property "Reference" "#FLG014" (at 160.02 60.96 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "PWR_FLAG" (at 160.02 57.16 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 160.02 60.96 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 160.02 60.96 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "3ffaa243-5732-5234-990d-21426a0ea586")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#FLG014") (unit 1)))))
+	(symbol (lib_id "power:PWR_FLAG") (at 78.74 134.62 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board yes) (dnp no) (uuid "de570d7b-c369-550a-b664-7cc7d752a2cf") (property "Reference" "#FLG015" (at 78.74 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Value" "PWR_FLAG" (at 78.74 130.82 0) (effects (font (size 1.27 1.27))))(property "Footprint" "" (at 78.74 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))(property "Datasheet" "" (at 78.74 134.62 0) (effects (font (size 1.27 1.27)) (hide yes)))(pin "1" (uuid "0eededd9-4441-5406-98d7-0350802627b1")) (instances (project "TORANEKO.Mk4_FanPower" (path "/5570dca3-f43b-5792-b519-e8a6edc3b55b" (reference "#FLG015") (unit 1)))))
+	(junction (at 36.83 134.62) (diameter 0) (color 0 0 0 0) (uuid "5b5aac37-d897-51c3-9565-a821427364ac"))
+	(junction (at 64.77 114.3) (diameter 0) (color 0 0 0 0) (uuid "94e5f13d-e610-5d0d-b049-f3e1cf0a5a46"))
+	(junction (at 50.8 114.3) (diameter 0) (color 0 0 0 0) (uuid "10fe72ae-6e68-5a7a-841c-05ee2e9a9682"))
+	(junction (at 144.78 60.96) (diameter 0) (color 0 0 0 0) (uuid "9508bfea-9150-519a-aa79-6083c44cc20d"))
+	(junction (at 66.04 55.88) (diameter 0) (color 0 0 0 0) (uuid "05fee9d4-2cf5-5172-ba72-b1d59bbd56dd"))
+	(junction (at 129.54 60.96) (diameter 0) (color 0 0 0 0) (uuid "e38e8869-6069-5342-960e-7459241aa7e2"))
+	(junction (at 243.84 60.96) (diameter 0) (color 0 0 0 0) (uuid "d9b92f63-4061-5747-bdca-60e1dbd882b5"))
+	(junction (at 114.3 60.96) (diameter 0) (color 0 0 0 0) (uuid "82e4d101-47b1-5786-8440-086a315417ca"))
+	(junction (at 36.83 114.3) (diameter 0) (color 0 0 0 0) (uuid "e8368afd-89cd-5b32-b9dd-c8005ff374fb"))
+	(junction (at 66.04 58.42) (diameter 0) (color 0 0 0 0) (uuid "1df0c32a-5ddc-5b5e-a9fd-4184440c97c9"))
+	(junction (at 78.74 134.62) (diameter 0) (color 0 0 0 0) (uuid "98b7e130-f25b-5e53-a4cf-f21d80fe47b4"))
+	(junction (at 64.77 134.62) (diameter 0) (color 0 0 0 0) (uuid "fb818b94-0fe7-594d-abb5-c90d7b76e022"))
+	(junction (at 50.8 134.62) (diameter 0) (color 0 0 0 0) (uuid "cea402e4-0397-5672-9bb0-a7dcd29d4b27"))
+	(junction (at 160.02 60.96) (diameter 0) (color 0 0 0 0) (uuid "34ea21d6-4868-5aa1-a08d-3fa85a2f5fe3"))
+	(sheet_instances (path "/" (page "1")))
+	(embedded_fonts no)
+)
