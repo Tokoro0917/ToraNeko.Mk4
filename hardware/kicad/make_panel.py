@@ -23,7 +23,7 @@ SOURCE_ORIGIN_MM = 100.0
 
 PANEL_MM = 70.0          # シートの縦と横。JLCPCB の実装（Standard）は 70mm 以上が要る
 GAP_MM = 2.0             # 基板のまわりにあける溝の幅
-TAB_MM = 2.0             # 橋の幅
+TAB_MM = 3.0             # 橋の幅。穴 3 つのあいだと両わきに、合わせて 1.5mm の板が残る（2.0mm では 0.5mm しか残らず弱い）
 BITE_HOLE_MM = 0.5       # 折りやすくするための穴（ミシン目）
 BITE_PITCH_MM = 0.75
 CORNER_STEP_DEG = 9      # 角の丸みを、短い線に分けるときの細かさ
@@ -37,7 +37,7 @@ FAN = {"folder": "TORANEKO.Mk4_FanPower", "mark": "A", "x": 27.6, "y": 20.0,
        "tabs": [("左", 4.5), ("右", 4.5)]}
 BLE = {"folder": "TORANEKO.Mk4_BLE", "mark": "B", "x": 29.25, "y": 42.0,
        "width": 11.5, "height": 5.35, "top_radius": 0.2, "bottom_radius": 0.9, "edge": 0.2,
-       "tabs": [("左", 3.0), ("右", 3.0)]}
+       "tabs": [("左", 2.9), ("右", 2.9)]}
 TOF = {"folder": "TORANEKO.Mk4_ToF", "mark": "A", "x": 31.9, "y": 20.0,
        "width": 6.2, "height": 3.0, "top_radius": 0.2, "bottom_radius": 1.2, "edge": 0.2,
        "tabs": [("下", 3.1)]}

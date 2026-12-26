@@ -3,7 +3,7 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "横向きのフォトトランジスタ。レンズは −y の向き。C コレクタ、E エミッタ、NC は留めるためだけ。左右は実物で確かめる")
+	(descr "横向きのフォトトランジスタ。レンズは −y の向き。C コレクタ、E エミッタ、NC は留めるためだけ。どちらの向きにも置けるので、コレクタの端を C のパッドに合わせる")
 	(property "Reference" "REF**" (at 0 -1.6 0) (layer "F.SilkS") (hide yes) (effects (font (size 0.6 0.6) (thickness 0.1))))
 	(property "Value" "HST9-B400" (at 0 1.6 0) (layer "F.Fab") (hide yes) (effects (font (size 0.5 0.5) (thickness 0.08))))
 	(attr smd)

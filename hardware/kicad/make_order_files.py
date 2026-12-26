@@ -34,6 +34,18 @@ BOARDS = [
 # NCR321PASX は JLCPCB の在庫が 0。2026-12-26 に作者が決めた：「自分で買う」
 BUY_BY_MYSELF = {"C3190647": "自分で買う（JLCPCB の在庫が 0）"}
 
+# JLCPCB の部品の図と KiCad の足の形で、「0 度」の向きがちがう部品（LCSC の番号: KiCad の角度に足す角度）
+# 2026-12-26 に、JLCPCB の部品データ（EasyEDA）の足の位置と重ねて、いちばん合う角度を求めた。ここにない部品は、足さなくてよい
+ROTATION_OFFSET_DEG = {
+    "C2867884": 270,   # TLV9062（オペアンプ）
+    "C6051860": 270,   # INA241A3（電流センサ）
+    "C784817": 180,    # LSM6DSR（IMU）
+    "C2900304": 180,   # SFH 4045N（赤外 LED）
+    "C5439043": 270,   # MP8859（ファンの電源）
+    "C3178291": 90,    # VL53L4CD（ToF）
+    "C962063": 270,    # AS5047P（エンコーダ）
+}
+
 COPPER_LAYERS = {2: "F.Cu,B.Cu", 4: "F.Cu,In1.Cu,In2.Cu,B.Cu"}
 OTHER_LAYERS = "F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
 
@@ -90,6 +102,19 @@ def why_by_hand(footprint):
     return ""
 
 
+def jlc_rotation(footprint):
+    """JLCPCB に渡す部品の角度（0 以上 360 未満）。向きの決まりがちがう部品は、その分を足す。"""
+    angle_deg = footprint.GetOrientationDegrees()
+    lcsc = field(footprint, "LCSC")
+    if lcsc in ROTATION_OFFSET_DEG:
+        angle_deg = angle_deg + ROTATION_OFFSET_DEG[lcsc]
+    if angle_deg < 0:
+        angle_deg = angle_deg + 360
+    if angle_deg >= 360:
+        angle_deg = angle_deg - 360
+    return angle_deg
+
+
 def make_parts_files(name, board_path):
     """部品の表と、部品の位置の表を作る。自分ではんだ付けする部品の一覧を返す。"""
     board = pcbnew.LoadBoard(str(board_path))
@@ -117,8 +142,7 @@ def make_parts_files(name, board_path):
         position = footprint.GetPosition()
         x_mm = pcbnew.ToMM(position.x)
         y_mm = -pcbnew.ToMM(position.y)
-        positions.append([reference, f"{x_mm:.4f}mm", f"{y_mm:.4f}mm", "Top",
-                          f"{footprint.GetOrientationDegrees():.0f}"])
+        positions.append([reference, f"{x_mm:.4f}mm", f"{y_mm:.4f}mm", "Top", f"{jlc_rotation(footprint):.0f}"])
 
     with open(ORDER / (name + "_bom.csv"), "w", newline="", encoding="utf-8-sig") as file:
         writer = csv.writer(file)
