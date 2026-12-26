@@ -1,21 +1,22 @@
 name: firmware-build
 
-# メイン基板のファームウェア（CubeMX が生成した CMake プロジェクト）が ARM 向けにビルドできることと、
+# メイン基板のファームウェア（CMake プロジェクト）が ARM 向けにビルドできることと、
 # App/ の PC 上のテスト（test/ の make：test_mode・test_output・test_flash・test_maze・test_trajectory・test_wall_dist・test_turn・test_control・test_wall_ctrl）が通ることを確認する。
-# ジョブの名前 maze-test は、PR のチェックの名前として使われているので変えない（中身は 8 つのテスト全部）。
+# ジョブの名前 maze-test は、PR のチェックの名前として使われているので変えない（中身は 9 つのテスト全部）。
 on:
   push:
     branches: [main]
-    paths: ['software/main-controller/TORANEKO.Mk3/**', 'software/main-controller/test/**', '.github/workflows/firmware-build.yml']
+    paths: ['software/main-controller/TORANEKO.Mk4/**', 'software/main-controller/test/**', '.github/workflows/firmware-build.yml']
   pull_request:
-    paths: ['software/main-controller/TORANEKO.Mk3/**', 'software/main-controller/test/**', '.github/workflows/firmware-build.yml']
+    paths: ['software/main-controller/TORANEKO.Mk4/**', 'software/main-controller/test/**', '.github/workflows/firmware-build.yml']
 
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30  # 止まらなくなったときに、6 時間待たずに止める（2026-12-13）
     defaults:
       run:
-        working-directory: software/main-controller/TORANEKO.Mk3
+        working-directory: software/main-controller/TORANEKO.Mk4
     steps:
       - uses: actions/checkout@v4
 
@@ -35,19 +36,12 @@ jobs:
             exit 1
           fi
 
-      - name: サイズ（プログラムは Flash の前の 256KB に収める。後ろの 256KB は迷路とゴールの保存場所。MODES.md の 5）
-        shell: bash
-        run: |
-          arm-none-eabi-size build/Debug/TORANEKO.Mk3.elf
-          # Flash に入る大きさ = text（プログラムと定数）+ data（変数の初めの値）
-          flash_bytes=$(arm-none-eabi-size build/Debug/TORANEKO.Mk3.elf | awk 'NR == 2 { print $1 + $2 }')
-          if [ "$flash_bytes" -gt 262144 ]; then
-            echo "プログラムが 256KB を超えた（${flash_bytes} バイト）。保存場所（セクタ6・7）と重なるので、保存したときにプログラムが消える"
-            exit 1
-          fi
+      - name: サイズ（プログラムはバンク 1 の 512KB に収める。超えたら、上のビルドでリンクが失敗する）
+        run: arm-none-eabi-size build/Debug/TORANEKO.Mk4.elf
 
   maze-test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30  # 止まらなくなったときに、6 時間待たずに止める（2026-12-13）
     defaults:
       run:
         working-directory: software/main-controller/test

@@ -63,8 +63,10 @@ BATTERY_G = 2.8          # 電池 1 本（ヤシの木 100mAh、12 × 25 × 6mm�
 ENCODER_BOARD_G = 0.2    # エンコーダの基板 1 枚（AS5047P・コンデンサ・線を含む）
 BOARD_PARTS_G = 1.9      # メイン基板に載せる部品（マイコン・ジャイロ・モーターのドライバ・ファンの昇圧・
                          # コネクタ・はんだ）。壁センサは下の SENSORS_G に分けた
-SENSORS_G = 0.25         # 壁センサ 8 個と OPV 基板 2 枚。LED（SFH 4045N）はデータシートで 1 個 14mg、受光（前の 2 つは HST9-B400、横の 2 つは VEMD2023SLX01）は載っていないので同じくらいとした。
-                         # OPV322 は重さが載っていないので 1 個 30mg（金属のピル形）と仮に置いた。OPV 基板は 3.6 × 3.6 × 1.6mm で 1 枚 約 0.04g
+SENSORS_G = 0.17         # 壁センサ 8 個。LED（SFH 4045N）はデータシートで 1 個 14mg、受光（前の 2 つは HST9-B400、横の 2 つは VEMD2023SLX01）は載っていないので同じくらいとした。
+                         # OPV322 は重さが載っていないので 1 個 30mg（金属のピル形）と仮に置いた
+FAN_BOARD_G = 0.17       # ファンの電源の立てる基板（板だけ。14.8 × 7.5 × 0.8mm × 1.87g/cm³）。部品は BOARD_PARTS_G に入っている
+BLE_G = 0.2              # BLE の立てる基板（板 約 0.09g ＋ HY0020 約 0.08g ＋ ダイオードなど）
 TOF_G = 0.3              # ToF（VL53L4CD）の小さな基板と線
 SCREW_G = 0.07           # M1.4 × 3 のねじ 1 本（鉄。体積 約 9.5mm³ × 7.8）
 SCREW_COUNT = 9          # モーターマウント 8（下から 4・上から 4）＋ ファンの台の耳 1（左右の耳は 2026-12-11 にやめた）
@@ -178,6 +180,7 @@ def drive_parts_one_side(side_name, wheel_shape, mount, drive_shapes):
                             MOTOR_G, "データシート（NFP）"))
     # エンコーダは IC と基板を 1 つの形にまとめる（重さは 1 枚ぶんで決めた値）
     encoder = drive_shapes["エンコーダの IC"].union(drive_shapes["エンコーダの基板"])
+    encoder = encoder.union(drive_shapes["エンコーダのコンデンサ"])
     parts.append(fixed_part(f"エンコーダの基板（{side_name}）", "基板", encoder,
                             ENCODER_BOARD_G, "仮（部品・線を含む）"))
     return parts
@@ -205,6 +208,10 @@ def fan_parts():
     parts.append(cad_part("ファンの台", "ファン", load_step("mk4_fan", "fan_stand.step"),
                           RESIN_DENSITY, f"CAD（樹脂 {RESIN_DENSITY}）"))
     parts.append(fixed_part("ファンのモーター", "モーター", fan.motor(), FAN_MOTOR_G, "データシート（Chaoli）"))
+    parts.append(fixed_part("BLE の基板", "基板", main_board.ble_board_shape(), BLE_G, "仮（板とモジュール）"))
+    parts.append(fixed_part("ファンの電源の基板", "基板", main_board.fan_board_shape(), FAN_BOARD_G,
+                            "CAD（板だけ。部品は「メイン基板の部品」に入れてある）"))
+    parts.append(fixed_part("ファンの線", "基板", main_board.fan_wires(), 0.0, "重さは「線」に入れてある。太さ 0.8mm は仮"))
     return parts
 
 
@@ -221,7 +228,7 @@ def parts_without_shape():
 
 
 def sensor_parts():
-    """壁センサ（発光 4・受光 4・OPV 基板 2）と ToF。位置と形は ../mk4_board/main_board.py で決めている。
+    """壁センサ（発光 4・受光 4）と ToF。位置と形は ../mk4_board/main_board.py で決めている。
     壁センサの 8 個は、表が長くならないように、1 つの部品にまとめる"""
     wall_sensors = None
     tof = None
@@ -234,7 +241,7 @@ def sensor_parts():
         else:
             wall_sensors = wall_sensors.union(shape)
     parts = []
-    parts.append(fixed_part("壁センサ（発光 4・受光 4・OPV 基板 2）", "センサ", wall_sensors, SENSORS_G, "データシート・仮"))
+    parts.append(fixed_part("壁センサ（発光 4・受光 4）", "センサ", wall_sensors, SENSORS_G, "データシート・仮"))
     parts.append(fixed_part("ToF の基板", "センサ", tof, TOF_G, "仮（小さな基板と線）"))
     return parts
 

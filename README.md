@@ -7,10 +7,11 @@
 
 ## 今どこまで決まっているか
 
+- 全体を 1 枚で：[docs/overall-design.md](docs/overall-design.md)（形・回路・進める順。まずこれを読む）
 - 何をやりたいか・何を決めたか：[docs/next-machine.md](docs/next-machine.md)（いちばん大きな設計メモ）
 - 回路のまとめ・ピンの割り当て：[docs/mk4-circuit.md](docs/mk4-circuit.md)
   - マイコンは **STM32H562RGV6**（2026-12-23 に決めた）。モーターの電流は INA241A3 で測る
-- 壁センサの試し基板 V1：[docs/mk4-test-board-v1.md](docs/mk4-test-board-v1.md)（基板のスケッチは [hardware/mk4/board_sketch/](hardware/mk4/board_sketch/)）
+- 壁センサの試し基板 V1（作らないことにした。2026-12-24。回路の説明として残す）：[docs/mk4-test-board-v1.md](docs/mk4-test-board-v1.md)（基板のスケッチは [hardware/mk4/board_sketch/](hardware/mk4/board_sketch/)）
 - 機体の形（3D）：[docs/mk4/mk4_concept.html](docs/mk4/mk4_concept.html)、CAD のスクリプトは `mechanical/mk4_*`
 
 ## ディレクトリ
@@ -19,6 +20,7 @@
 .
 ├── docs/                    # 設計メモ（next-machine.md）・回路のまとめ・試し基板・3D の見本
 ├── hardware/
+│   ├── kicad/               # KiCad のデータ（メイン基板の回路図と基板の図）
 │   ├── mk4/                 # ピンの確かめ（check_pins.py）・基板のスケッチ（board_sketch/）
 │   └── datasheets/          # 部品のデータシート
 ├── mechanical/
@@ -26,10 +28,11 @@
 │   ├── mk4_frame/           # 下フレーム
 │   ├── mk4_drive/           # モーターマウント・ホイール・ギア
 │   ├── mk4_fan/             # 吸引ファン
+│   ├── mk4_solder_jig/      # エンコーダの基板を直角にはんだ付けする治具
 │   ├── mk4_assembly/        # 全部を組んだ確かめ（重さ・重心・ぶつかり）
-│   └── jigs/opv_solder_jig/ # OPV 基板をはんだ付けする治具
+│   └── jigs/opv_solder_jig/ # レーザー（OPV322）をはんだ付けする治具
 └── software/
-    ├── main-controller/     # ファームウェア。今は Mk3（STM32F411）のもの。これを H562 に移して Mk4 のものにする
+    ├── main-controller/     # ファームウェア（STM32H562。Mk3 のものを 2026-12-26 に移した。実機ではまだ動かしていない）
     └── reference/           # 参考にするコード（KOGUMA）。編集しない
 ```
 

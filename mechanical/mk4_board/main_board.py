@@ -13,11 +13,12 @@
   KiCad の Mk3 の基板では、DXF の座標に (96.5, 61.05) を足した所にある（向きはそのまま）。
 
 【形】KOGUMA Mk4 の基板の形にならう（2026-12-01 に作者が決めた。docs/next-machine.md の 3 つ目）。
-  - 縦 56mm（y −24〜32）、前の幅 38mm、後ろの幅 34mm（2026-12-11 に作者が「もっと小さくしたい」で、62mm から短くした。
+  - 縦 49.3mm（y −22.5〜26.8）、前の幅 37.7mm、後ろの幅 34mm → 端で 22.4mm（2026-12-24 に作者が「もうちょいコンパクトにしたい」で、
+    案ウを選び、前も「できるだけ削りたい」で詰めた。2026-12-11 には「もっと小さくしたい」で、62mm から 56mm に短くした。
     下フレームは 64mm のまま：「下のフレームは変えないで，基板だけ」。前の支柱のねじの穴は、2026-12-11 に作者が「消して」で消した）
   - 壁にぶつかったとき下フレームが先に当たるように、上から見て下フレームの縁より 1mm 以上内側
-  - 前と後ろの真ん中を、円でえぐる。タイヤの所を切り欠く（切り欠きの縁はモーターマウントの外の面 x = 0 にそろえる）
-  形は、暫定の 3D（docs/mk4/mk4_concept.html）のメイン基板と同じになるように、数で作り直した。
+  - 前の真ん中を、円でえぐる。後ろの端は斜めに細くする。タイヤの所を切り欠く（切り欠きの縁はモーターマウントの外の面 x = 0 にそろえる）
+  後ろの端のほかは、暫定の 3D（docs/mk4/mk4_concept.html）のメイン基板と同じ形。
 """
 import math
 from pathlib import Path
@@ -30,6 +31,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, Rectangle, Polygon
 from shapely.geometry import Point, box
 from shapely.geometry import Polygon as ShapelyPolygon
+from shapely.ops import polygonize
 
 OUT = Path(__file__).resolve().parent
 sys.path.append(str(OUT.parent / "mk4_frame"))
@@ -41,26 +43,28 @@ AXLE_Y = 5.0             # タイヤの軸の y
 BOARD_BOTTOM_Z = 11.44   # 基板の下の面（モーターマウントの上の面）。車高を 2.36 → 1.5 にしたので、12.3 から 0.86 下げた
 BOARD_T = 0.8            # 基板の厚さ（JLCPCB の 4 層でいちばん薄い。2026-12-10 に作者が決めた）
 
-FRONT_Y = -24.0          # 前の端（下フレームの前の端 −27 より 3mm 内側）
-REAR_Y = 32.0            # 後ろの端（下フレームの後ろの端 37 より 5mm 内側）
-FRONT_WIDTH = 38.0       # 前の幅（タイヤより前の所）
-REAR_WIDTH = 34.0        # 後ろの幅（タイヤより後ろの所）
+FRONT_Y = -22.5          # 前の端（2026-12-24 に作者が「前のほうもできるだけ削りたい」で、−24 から詰めた。横の受光の足から 0.4mm）
+REAR_Y = 26.8            # 後ろの端（2026-12-24 に作者が案ウを選んで、32 から短くした。下フレームの後ろの端 37 より約 10mm 内側）
+FRONT_WIDTH = 37.7       # 前の幅（タイヤより前の、いちばん広い所）
+FRONT_TAPER_Y = -9.9     # ここから前の端へ向けて、斜めに細くする（前の壁センサの足のすぐ前）
+FRONT_END_WIDTH = 25.2   # 前の端の幅（角を丸める前。えぐりも入れた幅）
+REAR_WIDTH = 34.0        # 後ろの幅（タイヤより後ろの、いちばん広い所）
+REAR_TAPER_Y = 19.98     # ここから後ろの端へ向けて、斜めに細くする
+REAR_END_WIDTH = 23.17   # 後ろの端の幅（角を丸める前）。2026-12-24 に斜めの縁を 0.3mm 外へ出した（裏の電源スイッチの穴から縁まで 0.5mm とるため）
 FRAME_MARGIN = 1.0       # 下フレームの縁から内へ、これだけ下げる
 
 # タイヤの所の切り欠き。切り欠きの縁は、モーターマウントの外の面（左は x = 0、右は x = 26.8）にそろえる
 CUT_X_LEFT = 0.0
 CUT_X_RIGHT = 26.8
-CUT_FRONT_Y = -3.0       # 切り欠きの前（基板の下の面の高さで、タイヤの前の端 −1.82 から 1.2mm）。
-                         # 車高を下げて基板がタイヤに近づいたので、−2.5 から前へ広げた
+CUT_FRONT_Y = -3.9       # 切り欠きの前（基板の下の面の高さで、タイヤの前の端 −1.82 から 2.1mm）。
+                         # 2026-12-24 に、小さくするため −3.0 から前へ広げた
 CUT_REAR_Y = 12.0        # 切り欠きの後ろの、マウントの縁の所。ここから斜めに、後ろの幅へ広がる
 FLARE_REAR_Y = 14.0      # 斜めの辺が、後ろの幅になる所
 
-# 前と後ろの真ん中をえぐる円（中心は中心線の上）。暫定の 3D と同じ大きさ：前は幅 18.8mm・深さ 7mm、後ろは幅 14mm・深さ 5mm。
-# 端を短くしたので、円も端といっしょに動かす（端から円の中心までの距離は変えない）
-FRONT_SCOOP_CENTER_Y = FRONT_Y - 2.81
+# 前の真ん中をえぐる円（中心は中心線の上）。暫定の 3D と同じ大きさ：幅 18.8mm・深さ 7mm。
+# 横の壁センサのレンズの先が縁に来るように、円の場所は変えない（端を詰めても動かさない）。後ろのえぐりは 2026-12-24 になくした
+FRONT_SCOOP_CENTER_Y = -26.81
 FRONT_SCOOP_R = 9.81
-REAR_SCOOP_CENTER_Y = REAR_Y + 2.4
-REAR_SCOOP_R = 7.4
 
 CORNER_R = 1.0           # 角の丸み（下フレームと同じ。えぐりの端・切り欠きの奥も同じ）
 
@@ -70,6 +74,14 @@ FAN_X = 13.4             # ファンのモーターの中心（../mk4_fan/fan.py
 FAN_Y = -8.0
 FAN_MOTOR_D = 6.0        # ファンのモーター（CL-0614）の直径
 FAN_HOLE_D = 6.8         # ファンのモーターを通す穴（まわりに 0.4mm のすき間。暫定の 3D と同じ）
+# ファンのモーターの線を裏へ通す切り欠き。ファンの穴の後ろの縁を、四角く広げる（2026-12-24。作者：「仮の太さで作る」）
+FAN_WIRE_D = 0.8         # 線 1 本の外の太さ（仮。モーターの実物で測ったら直す）
+FAN_WIRE_PITCH = 0.9     # ＋の線と − の線の、中心どうしの間隔
+FAN_SLOT_W = 2.0         # 切り欠きの幅（x）。線 2 本が横に並んで 1.7mm なので、左右に 0.15mm ずつあまる
+FAN_SLOT_REAR_Y = -3.6   # 切り欠きの後ろの端（穴の後ろの端 y −4.6 から 1.0mm）
+FAN_SLOT_R = 0.5         # 切り欠きの奥の角の丸み（基板を削る刃が 1.0mm なので、これより小さくできない）
+FAN_WIRE_Y = -4.1        # 線が基板をつらぬく所の y
+FAN_WIRE_Z = 10.99       # 基板の裏を通る線の中心の高さ。基板の下の面から 0.05mm 下。走るモーターの上の端（10.45）との間は 0.14mm
 FAN_MOTOR_Z = (6.20, 18.20)   # ファンのモーターの下と上の高さ（../mk4_fan/fan.py の値）
 
 EDGE_MIN = 1.0           # 穴の縁から基板の縁まで、これより近いと知らせる [mm]
@@ -81,41 +93,42 @@ TIRE_X = [(-6.3, -2.8), (29.6, 33.1)]
 GEAR_X = [(-2.8, -0.8), (27.6, 29.6)]
 GEAR_TIP_R = 6.75       # 43T の歯先の半径（m0.3 × 45 ÷ 2。2026-12-11 に 41T から 43T にした）
 BATTERIES = [(1.4, 13.2, -2.78, 22.22), (13.6, 25.4, -2.78, 22.22)]   # 電池 x0, x1, y0, y1（暫定の 3D と同じ。基板の上）
-ENCODER_BOARDS = [(0.0, 0.6, 2.0, 8.0), (26.2, 26.8, 2.0, 8.0)]      # エンコーダの基板（../mk4_drive/drive.py。基板の裏に立てる）
+ENCODER_BOARDS = [(0.3, 0.9, 2.0, 8.0), (25.9, 26.5, 2.0, 8.0)]      # エンコーダの基板（../mk4_drive/drive.py。基板の裏に立てる）
 # 壁センサの LED（SFH 4045N。横向きに光る）の、光が出る点と光の向き
 #   向き：真っすぐ前を 0° として、機体の右へ回すとプラス [deg]
 #   Mk3 と同じ並び方（Mk3 の STEP の LED の位置と向きから。2026-12-11 に確かめ直した）
 #   - 前の壁を見る 2 つ：縁（左は x −3.6、右は x 30.4、y −10.9）に置き、前へ向けて 10° 外へ開く
-#   - 横の壁を見る 2 つ：前の角（えぐりの縁）に置き、反対側の壁へ向けて前へ 20° 傾ける（内へ 70°）。
+#   - 横の壁を見る 2 つ：前の角（えぐりの縁）に置き、反対側の壁へ向けて前へ 24.3° 傾ける（内へ 65.7°）。
+#     区画の中心にいるとき、光のまん中が柱の中心より 3mm 前（柱の前の角）に当たる向き。20° から変えた
+#     （2026-12-24 に作者：「柱のもう少し前側を見たい、2㎜」→「柱中心より1.5mm前」→「3mm前にして」。図は pillar_view.py）
 #     左右の光は、機体の前（中心線の上で y 約 −25）で交差する
 WALL_SENSORS = [
     (-3.6, -10.9, -10.0, "左前向き（前の壁）"),
     (30.4, -10.9, 10.0, "右前向き（前の壁）"),
-    (5.5, -20.5, 70.0, "右向き（右の壁。左の角に付ける）"),
-    (21.3, -20.5, -70.0, "左向き（左の壁。右の角に付ける）"),
+    (5.5, -20.5, 65.7, "右向き（右の壁。左の角に付ける）"),
+    (21.3, -20.5, -65.7, "左向き（左の壁。右の角に付ける）"),
 ]
 LED_HALF_ANGLE_DEG = 9.0   # SFH 4045N の光の広がり（明るさが半分になる角度）
 SIDE_SENSOR_COUNT = 2      # WALL_SENSORS の最後の 2 つ（横の壁を見るもの）は、発光が OPV322（下）
 
 # 横の壁を見る 2 つの発光：OPV322（レンズ付きのレーザー。2026-12-23 に作者が決めた：「OPV322を使おう」）
 #   壁切れをくっきり見るため（docs/next-machine.md の「壁切れがくっきり見えない」）。前の 2 つは SFH 4045N のまま
-#   ピル形（円柱）で、光は円柱の軸の向きに出る。OPV322 だけを載せた小さな基板（OPV 基板）の穴に差し、
-#   つばを OPV 基板の前の面（壁の側）に当てて、はんだ付けする。OPV 基板は、メイン基板の上の面に直角に立てて、
-#   エンコーダの基板と同じく、下の縁をはんだ付けする（2026-12-23 に作者が決めた：「最低限のOPV用の基板を作ってそれをエンコーダのように立てる」）。
-#   光の向き（前へ 20°）は、OPV 基板の向きで決まる
+#   ピル形（円柱）で、光は円柱の軸の向きに出る。左右に小さな耳が 2 つ出ている（アノード）。耳よりうしろの筒はカソード
+#   メイン基板の上の面に、直に寝かせてはんだ付けする（2026-12-24 に作者が決めた：「なるべく低くしたほうがいいのでは？」→「寝かせる案で進める」）。
+#   小さな基板（OPV 基板）を立てるのはやめた。出っぱりが低いので、ぶつけても倒れにくい
+#   筒が平らな基板に乗るので、上下の向きは基板で決まる。上から見た向き（前へ 24.3°）は、はんだ付けの治具
+#   （../jigs/opv_solder_jig/）で決める
 OPV_HALF_ANGLE_DEG = 3.0   # OPV322 の光の広がり 6° の半分
 OPV_BODY_D = 1.57          # 本体の直径（データシートの大きいほう）
-OPV_BODY_L = 2.26          # うしろの端から、つばのうしろの面まで（データシートの大きいほう）
-OPV_FLANGE_D = 2.34        # つば（耳を入れた幅）
-OPV_FLANGE_T = 0.25        # つばの厚さ
-OPV_LENS_D = 1.4           # レンズ（ドーム）の直径（図から読んだ、だいたいの値）
-OPV_LENS_L = 0.94          # つばの前の面から、レンズの先まで（全体の長さ 3.45 − 2.26 − 0.25）
-OPV_BOARD = (3.6, 3.6, 1.6)   # OPV 基板の幅（光軸に直角・横）・高さ・厚さ。
-                              # 厚さ 1.6mm は、本体のうしろの端（カソード）が、OPV 基板のうしろの面から 0.66mm だけ出るようにするため
-                              # （そこに、うしろの面のパッドから、はんだを盛ってつなぐ）
-                              # 4 層基板にする（2026-12-23 に作者が決めた：「基板は４層基板を使うことにする」）。JLCPCB の 4 層は 1.6mm も作れる。
-                              # メイン基板と同じ注文（0.8mm）にまとめると、うしろの端が約 1.5mm 出て、カソードのつなぎ方を考え直すことになる
-OPV_AXIS_ABOVE = 1.8       # 光軸の高さ：メイン基板の上の面から（OPV 基板の穴の中心。つばの半分 1.17mm ＋ 0.63mm）
+OPV_BODY_D_MIN = 1.47      # 本体の直径（データシートの小さいほう。治具で使う）
+OPV_BODY_L = 2.26          # うしろの端から、耳のうしろの面まで（データシートの大きいほう）
+OPV_EAR_SPAN = 2.34        # 左右の耳の、端から端まで
+OPV_EAR_W = 0.61           # 耳の幅（寝かせると、上下の幅になる）
+OPV_EAR_T = 0.25           # 耳の厚さ（光軸の向き）
+OPV_LENS_L = 0.94          # 耳の前の面から、レンズの先まで（全体の長さ 3.45 − 2.26 − 0.25）
+OPV_DOME_L = 0.34          # そのうち、レンズの丸い所の長さ（図から読んだ、だいたいの値）
+OPV_DOME_D = 1.14          # 光の出る窓の直径（データシートの大きいほう）
+OPV_AXIS_ABOVE = OPV_BODY_D / 2   # 光軸の高さ：メイン基板の上の面から（寝かせるので、本体の半分）
 
 # 壁センサの受光（HST9-B400。横向き）の、レンズの先の点と向き。LED と同じ向きに向ける（2026-12-11 に置いた）
 #   基板の上の面に付ける部品なので、レンズの前に基板があると、光（見る範囲）の下半分が基板に当たる。
@@ -126,8 +139,8 @@ OPV_AXIS_ABOVE = 1.8       # 光軸の高さ：メイン基板の上の面から
 WALL_RECEIVERS = [
     (-3.6, -10.9, -10.0, "左前向きの受光（前の壁）"),
     (30.4, -10.9, 10.0, "右前向きの受光（前の壁）"),
-    (5.5, -20.5, 70.0, "右向きの受光（右の壁）"),
-    (21.3, -20.5, -70.0, "左向きの受光（左の壁）"),
+    (5.5, -20.5, 65.7, "右向きの受光（右の壁）"),
+    (21.3, -20.5, -65.7, "左向きの受光（左の壁）"),
 ]
 RECEIVER_HALF_ANGLE_DEG = 20.0   # HST9-B400 の見る範囲（感度が半分になる角度）。前の 2 つ
 PD_HALF_ANGLE_DEG = 35.0         # VEMD2023SLX01 の見る範囲。横の 2 つ（2026-12-23 に作者が決めた：「横2つだけPD」）
@@ -143,10 +156,45 @@ PD_SIZE = (2.3, 1.6, 1.8, 0.85, 2.3, 1.15)          # VEMD2023SLX01（全体の�
 
 # ToF（VL53L4CD）：小さな基板を、前のえぐりの奥（中心線の上）に立てて、前へ向ける（docs/next-machine.md の 4 つ目）。
 # 小さな基板は、メイン基板の裏から下へつり下げる（2026-12-11 に作者が決めた：「レーザセンサは裏側」）
-TOF_BOARD = (7.0, 5.0, 0.6)    # 小さな基板の幅（x）・高さ（z）・厚さ（y）
+TOF_BOARD = (6.2, 3.0, 0.6)    # 小さな基板の幅（x）・高さ（z）・厚さ（y）。2026-12-24 に 7 × 5mm から小さくした（作者：「できるだけ小さくして」）
+TOF_CORNER_R = (0.2, 1.2)      # 小さな基板の角の丸み（上の角、下の角）。作者：「角ばっているのは嫌」
 TOF_CHIP = (4.4, 2.4, 1.0)     # VL53L4CD の幅（x）・高さ（z）・厚さ（y）
 TOF_CENTER_Z = 10.04           # センサの中心の、床からの高さ（基板の下の面から 1.4mm 下。上の面に立てていたときは 13.64）
 TOF_BOARD_FRONT_Y = -16.6      # 小さな基板の前の面の y（メイン基板の縁は、中心線の上で y −17.0）
+TOF_CAPS = [(1.4, 2.12), (-1.2, 2.12)]   # 小さな基板の裏のコンデンサ 2 個の中心（中心線から右へ、上の縁から下へ）。tof_board.py と同じ
+TOF_CAP_SIZE = (1.0, 0.65, 0.5)          # コンデンサ（0402）の幅（x）・厚さ（y）・高さ（z）
+# ファンの電源の立てる基板（2026-12-24 に作者が決めた：「この形で進める」）。メイン基板の裏の後ろに立てる。
+# 部品の位置は ../../hardware/mk4/board_sketch/fan_power_layout.py と同じ（この基板の x ＝ 20.8 − あちらの x、下向きは同じ）
+FAN_BOARD = (14.8, 7.5, 0.8)      # 幅（x）・高さ（z）・厚さ（y）
+FAN_BOARD_CORNER_R = (0.2, 0.9)   # 角の丸み（上の角、下の角）
+FAN_BOARD_FRONT_Y = 22.0          # 前の面の y（モーターマウントの後ろの端は y 20.0）
+FAN_BOARD_X0 = 20.8               # スケッチの x = 0 の、機体での x
+# 前の面の部品：(スケッチの x0, x1, 下向き y0, y1, 出っぱる厚さ)。コンデンサの厚さはいちばん厚い 1.45mm とした
+FAN_BOARD_FRONT_PARTS = [
+    (0.6, 5.2, 1.1, 7.05, 1.45),      # 出口のコンデンサ 5 個（ファンの線のパッドの所も入れて、大きめ）
+    (5.4, 11.7, 0.45, 6.5, 1.0),      # MP8859 と小さい部品
+    (11.85, 13.25, 1.1, 7.05, 1.45),  # 入口のコンデンサ 2 個
+]
+FAN_WIRE_PAD_X = 1.13             # ファンの線のパッドの中心の、スケッチの x
+FAN_WIRE_PAD_DOWN = (1.75, 3.3)   # ファンの線のパッド（−、＋）の中心の、上の縁からの下向きの距離
+FAN_WIRE_TOP_Z = 18.2             # ファンのモーターの上の端
+FAN_WIRE_SIDE_X = (20.2, 21.1)    # 基板の裏を後ろへ通る所の x（−、＋）。真ん中の BLE の基板（右の端 x 19.15）をよける
+FAN_WIRE_LEAVE_Y = (-3.7, -4.1)   # 基板の裏へ出たあと、右ななめ後ろへ曲がりはじめる y（−、＋）。2 本がぶつからないようにずらす
+FAN_WIRE_TURN_Y = 18.0            # 走るモーターの後ろ（y 17.1）を過ぎて、立てる基板のパッドへ向かう所
+FAN_WIRE_END_Y = 20.1             # 線の端。立てる基板の部品の手前まで
+FAN_BOARD_COIL = (5.9, 11.3, 1.26, 6.46, 3.0)   # 後ろの面のコイル MWSA0503S（同じ並び）
+# BLE（無線）の立てる基板（hardware/mk4/board_sketch/ble_board.py と同じ値）。メイン基板の裏の真ん中、ファンの台と走るモーターのあいだ
+BLE_BOARD = (11.5, 5.35, 0.8)     # 幅（x）・高さ（z）・厚さ（y）
+BLE_BOARD_CORNER_R = (0.2, 0.9)   # 角の丸み（上の角、下の角）
+BLE_BOARD_FRONT_Y = 6.2           # 前の面の y
+BLE_MODULE = (10.0, 3.5, 1.05)    # HY0020 の幅（x）・高さ（z）・厚さ（y）
+BLE_MODULE_DOWN = 3.4             # モジュールの中心（上の縁から下へ）
+# 裏の部品：（中心線から機体の右へ, 上の縁から下へ, 幅, 高さ, 厚さ）
+BLE_REAR_PARTS = [
+    (3.3, 2.35, 1.6, 0.65, 0.55),    # C92
+    (0.4, 2.35, 2.7, 1.35, 1.1),     # D99
+    (-3.3, 2.35, 2.7, 1.35, 1.1),    # D101
+]
 TOF_HALF_ANGLE_DEG = 9.0       # VL53L4CD の視野 18° の半分
 BEAM_LENGTH = 40.0             # 光のぶつかりを確かめる長さ [mm]
 
@@ -180,12 +228,20 @@ def board_outline_points():
     2) 前・真ん中（タイヤの所）・後ろの 3 つの帯を足したものと、共通の所だけ残す（前の端・後ろの端・前の幅・後ろの幅・タイヤの切り欠き）
     buffer(d) は「形のまわりを d だけ太らせる（d がマイナスならやせさせる）」shapely の機能"""
     base = frame_outline_without_cut().buffer(-FRAME_MARGIN, join_style=2)   # join_style=2：角をとがらせたまま縮める
-    front_band = box(CENTER_X - FRONT_WIDTH / 2, FRONT_Y, CENTER_X + FRONT_WIDTH / 2, CUT_FRONT_Y)
+    front_left = CENTER_X - FRONT_WIDTH / 2
+    front_right = CENTER_X + FRONT_WIDTH / 2
+    front_end_left = CENTER_X - FRONT_END_WIDTH / 2
+    front_end_right = CENTER_X + FRONT_END_WIDTH / 2
+    front_band = ShapelyPolygon([(front_left, CUT_FRONT_Y), (front_left, FRONT_TAPER_Y), (front_end_left, FRONT_Y),
+                                 (front_end_right, FRONT_Y), (front_right, FRONT_TAPER_Y), (front_right, CUT_FRONT_Y)])
     middle_band = box(CUT_X_LEFT, CUT_FRONT_Y - 1, CUT_X_RIGHT, CUT_REAR_Y + 1)
     left = CENTER_X - REAR_WIDTH / 2
     right = CENTER_X + REAR_WIDTH / 2
-    rear_band = ShapelyPolygon([(CUT_X_LEFT, CUT_REAR_Y), (left, FLARE_REAR_Y), (left, REAR_Y),
-                                (right, REAR_Y), (right, FLARE_REAR_Y), (CUT_X_RIGHT, CUT_REAR_Y)])
+    end_left = CENTER_X - REAR_END_WIDTH / 2
+    end_right = CENTER_X + REAR_END_WIDTH / 2
+    rear_band = ShapelyPolygon([(CUT_X_LEFT, CUT_REAR_Y), (left, FLARE_REAR_Y), (left, REAR_TAPER_Y), (end_left, REAR_Y),
+                                (end_right, REAR_Y), (right, REAR_TAPER_Y), (right, FLARE_REAR_Y),
+                                (CUT_X_RIGHT, CUT_REAR_Y)])
     shape = base.intersection(front_band.union(middle_band).union(rear_band))
     shape = shape.simplify(0.001)   # 一直線に並んだ余分な点を除く
     return list(shape.exterior.coords)[:-1]   # 最後の点は最初の点と同じなので除く
@@ -201,27 +257,43 @@ def all_holes():
     return holes
 
 
+def fan_slot():
+    """ファンの線を通す切り欠き（くり抜く形）。ファンの穴の中心から後ろへのびる四角で、奥の 2 つの角を丸める。"""
+    length = FAN_SLOT_REAR_Y - FAN_Y
+    slot = cq.Workplane("XY").box(FAN_SLOT_W, length, BOARD_T + 2, centered=(True, False, False))
+    slot = slot.edges("|Z and >Y").fillet(FAN_SLOT_R)
+    return slot.translate((FAN_X, FAN_Y, BOARD_BOTTOM_Z - 1))
+
+
 def board_solid():
-    """基板の 3D：外形の板 → 前と後ろの真ん中を円でえぐる → 縦の角を丸める → 穴をあける。
+    """基板の 3D：外形の板 → 前の真ん中を円でえぐる → 縦の角を丸める → 穴をあける。
     えぐりと丸みは本当の円弧になる（DXF でも円弧の線で出る）"""
     plate = cq.Workplane("XY", origin=(0, 0, BOARD_BOTTOM_Z)).polyline(board_outline_points()).close().extrude(BOARD_T)
-    for center_y, radius in [(FRONT_SCOOP_CENTER_Y, FRONT_SCOOP_R), (REAR_SCOOP_CENTER_Y, REAR_SCOOP_R)]:
-        scoop = cq.Workplane("XY", origin=(CENTER_X, center_y, BOARD_BOTTOM_Z - 1)).circle(radius).extrude(BOARD_T + 2)
-        plate = plate.cut(scoop)
+    scoop = cq.Workplane("XY", origin=(CENTER_X, FRONT_SCOOP_CENTER_Y, BOARD_BOTTOM_Z - 1)).circle(FRONT_SCOOP_R)
+    plate = plate.cut(scoop.extrude(BOARD_T + 2))
     plate = plate.edges("|Z").fillet(CORNER_R)   # 縦の辺（上から見た角）を丸める。穴より先に丸める（穴の縁は丸めない）
     for x, y, diameter, _name in all_holes():
         hole = cq.Workplane("XY", origin=(x, y, BOARD_BOTTOM_Z - 1)).circle(diameter / 2).extrude(BOARD_T + 2)
         plate = plate.cut(hole)
+    plate = plate.cut(fan_slot())
     return plate
 
 
 def board_shape(board):
-    """3D の基板の下の面の外の輪郭を、細かい点の並びにして、shapely の多角形にする（確かめと図に使う）。"""
+    """3D の基板の下の面の外の輪郭を、細かい点の並びにして、shapely の多角形にする（確かめと図に使う）。
+    輪郭の線と円弧を 1 本ずつ点の並びにしてから、端どうしをつないで 1 周にする"""
     face = board.faces("<Z").val()
-    points = []
-    for point in face.outerWire().positions([i / 2000 for i in range(2000)]):
-        points.append((point.x, point.y))
-    return ShapelyPolygon(points)
+    lines = []
+    for edge in face.outerWire().Edges():
+        steps = 1                      # まっすぐな線は、両端の 2 点でよい
+        if edge.geomType() != "LINE":
+            steps = 40                 # 円弧は 40 に分ける
+        points = []
+        for i in range(steps + 1):
+            point = edge.positionAt(i / steps)
+            points.append((round(point.x, 5), round(point.y, 5)))
+        lines.append(points)
+    return list(polygonize(lines))[0]
 
 
 def check_frame_margin(shape):
@@ -311,28 +383,34 @@ def opv_axis_z():
 
 
 def opv_shape(tip_x, tip_y, angle_deg):
-    """OPV322 と OPV 基板の形。(tip_x, tip_y) はレンズの先の点。
+    """メイン基板の上に寝かせた OPV322 の形。(tip_x, tip_y) はレンズの先の点。
     side_looker() と同じく、前（-y）を向いた形を原点に作り、向きの角度だけ回して、レンズの先へ動かす。
-    前から順に：レンズ（y 0〜0.94）→ つば → OPV 基板（厚さ 1.6）→ うしろへ出る本体の端"""
-    board_w, board_h, board_t = OPV_BOARD
+    前から順に：レンズの丸い所 → 前の筒 → 左右の耳 → うしろの筒"""
     axis_z = OPV_AXIS_ABOVE
-    flange_y = OPV_LENS_L                       # つばの前の面
-    board_front_y = OPV_LENS_L + OPV_FLANGE_T    # OPV 基板の前の面（つばのうしろの面）
+    ear_front_y = OPV_LENS_L               # 耳の前の面
+    rear_y = opv_rear_y()                  # うしろの端
     # 円柱は、XZ 面に円を描いて +y の向きにのばす（cadquery の XZ 面は、のばす向きが -y なので、長さにマイナスを付ける）
-    lens = cq.Workplane("XZ", origin=(0, 0, axis_z)).circle(OPV_LENS_D / 2).extrude(-OPV_LENS_L - 0.01)
-    flange = cq.Workplane("XZ", origin=(0, flange_y, axis_z)).circle(OPV_FLANGE_D / 2).extrude(-OPV_FLANGE_T)
-    body = cq.Workplane("XZ", origin=(0, board_front_y, axis_z)).circle(OPV_BODY_D / 2).extrude(-OPV_BODY_L)
-    small_board = cq.Workplane("XY").box(board_w, board_t, board_h, centered=(True, False, False)).translate((0, board_front_y, 0))
-    part = lens.union(flange).union(body).union(small_board)
+    dome = cq.Workplane("XZ", origin=(0, 0, axis_z)).circle(OPV_DOME_D / 2).extrude(-OPV_DOME_L - 0.01)
+    body = cq.Workplane("XZ", origin=(0, OPV_DOME_L, axis_z)).circle(OPV_BODY_D / 2).extrude(-(rear_y - OPV_DOME_L))
+    ears = cq.Workplane("XY").box(OPV_EAR_SPAN, OPV_EAR_T, OPV_EAR_W, centered=(True, False, True))
+    ears = ears.translate((0, ear_front_y, axis_z))
+    part = dome.union(body).union(ears)
     part = part.rotate((0, 0, 0), (0, 0, 1), angle_deg)
     return part.translate((tip_x, tip_y, BOARD_BOTTOM_Z + BOARD_T))
 
 
+def opv_rear_y():
+    """OPV322 の、レンズの先からうしろの端までの長さ。"""
+    return OPV_LENS_L + OPV_EAR_T + OPV_BODY_L
+
+
 def opv_footprint(tip_x, tip_y, angle_deg):
-    """OPV 基板がメイン基板に乗る所（上から見た長方形）を、shapely の形にする（メイン基板からはみ出さないかを見る）。"""
-    board_w, _board_h, board_t = OPV_BOARD
-    front_y = OPV_LENS_L + OPV_FLANGE_T
-    corners = [(-board_w / 2, front_y), (board_w / 2, front_y), (board_w / 2, front_y + board_t), (-board_w / 2, front_y + board_t)]
+    """OPV322 の筒がメイン基板に乗る所（上から見た長方形。レンズの丸い所は除く）を、shapely の形にする
+    （メイン基板からはみ出さないかを見る）。"""
+    front_y = OPV_DOME_L
+    rear_y = opv_rear_y()
+    half_w = OPV_BODY_D / 2
+    corners = [(-half_w, front_y), (half_w, front_y), (half_w, rear_y), (-half_w, rear_y)]
     angle_rad = math.radians(angle_deg)
     points = []
     for x, y in corners:
@@ -369,9 +447,9 @@ def emitter_half_angle(index):
     return LED_HALF_ANGLE_DEG
 
 
-def check_opv_boards(shape):
-    """OPV 基板が、メイン基板の上からはみ出さないかを出す。"""
-    print("OPV 基板（OPV322 を立てる小さな基板）がメイン基板に乗る所")
+def check_opv_seats(shape):
+    """寝かせた OPV322 の筒が、メイン基板の上からはみ出さないかを出す。"""
+    print("寝かせた OPV322 の筒がメイン基板に乗る所")
     for index in range(len(WALL_SENSORS)):
         if not is_side_sensor(index):
             continue
@@ -383,18 +461,99 @@ def check_opv_boards(shape):
 
 
 def tof_shape():
-    """ToF の小さな基板（メイン基板の裏からつり下げる）と、その前の面に付けた VL53L4CD。"""
+    """ToF の小さな基板（メイン基板の裏からつり下げる）と、その前の面に付けた VL53L4CD、裏の面のコンデンサ 2 個。"""
     board_w, board_h, board_t = TOF_BOARD
     chip_w, chip_h, chip_t = TOF_CHIP
     small_board = cq.Workplane("XY").box(board_w, board_t, board_h, centered=(True, False, False))
+    small_board = small_board.edges("|Y and >Z").fillet(TOF_CORNER_R[0]).edges("|Y and <Z").fillet(TOF_CORNER_R[1])
     small_board = small_board.translate((CENTER_X, TOF_BOARD_FRONT_Y, BOARD_BOTTOM_Z - board_h))
     chip = cq.Workplane("XY").box(chip_w, chip_t, chip_h, centered=(True, False, True))
     chip = chip.translate((CENTER_X, TOF_BOARD_FRONT_Y - chip_t, TOF_CENTER_Z))
-    return small_board.union(chip)
+    shape = small_board.union(chip)
+    cap_w, cap_t, cap_h = TOF_CAP_SIZE
+    for right_mm, down_mm in TOF_CAPS:
+        cap = cq.Workplane("XY").box(cap_w, cap_t, cap_h, centered=(True, False, True))
+        cap = cap.translate((CENTER_X + right_mm, TOF_BOARD_FRONT_Y + board_t, BOARD_BOTTOM_Z - down_mm))
+        shape = shape.union(cap)
+    return shape
+
+
+def ble_box(right_mm, down_mm, width, height, y0, y1):
+    """BLE の基板の上の箱 1 つ。中心線から機体の右へ right_mm、上の縁から下へ down_mm の所を中心にする。"""
+    box = cq.Workplane("XY").box(width, y1 - y0, height, centered=(True, False, True))
+    return box.translate((CENTER_X + right_mm, y0, BOARD_BOTTOM_Z - down_mm))
+
+
+def ble_board_shape():
+    """BLE の立てる基板。前の面に HY0020、後ろの面にコンデンサとダイオード 2 個。"""
+    board_w, board_h, board_t = BLE_BOARD
+    front_y = BLE_BOARD_FRONT_Y
+    rear_y = front_y + board_t
+    shape = ble_box(0.0, board_h / 2, board_w, board_h, front_y, rear_y)
+    shape = shape.edges("|Y and >Z").fillet(BLE_BOARD_CORNER_R[0]).edges("|Y and <Z").fillet(BLE_BOARD_CORNER_R[1])
+    module_w, module_h, module_t = BLE_MODULE
+    shape = shape.union(ble_box(0.0, BLE_MODULE_DOWN, module_w, module_h, front_y - module_t, front_y))
+    for right_mm, down_mm, width, height, thickness in BLE_REAR_PARTS:
+        shape = shape.union(ble_box(right_mm, down_mm, width, height, rear_y, rear_y + thickness))
+    return shape
+
+
+def fan_board_part(sketch_x0, sketch_x1, down0, down1, y0, y1):
+    """立てる基板の上の部品 1 つ（箱）。スケッチの座標を、機体の座標に直して作る。"""
+    width = sketch_x1 - sketch_x0
+    height = down1 - down0
+    box = cq.Workplane("XY").box(width, y1 - y0, height, centered=(False, False, False))
+    return box.translate((FAN_BOARD_X0 - sketch_x1, y0, BOARD_BOTTOM_Z - down1))
+
+
+def fan_board_shape():
+    """ファンの電源の立てる基板と、前の面の部品、後ろの面のコイル。"""
+    board_w, board_h, board_t = FAN_BOARD
+    rear_y = FAN_BOARD_FRONT_Y + board_t
+    shape = fan_board_part(0.0, board_w, 0.0, board_h, FAN_BOARD_FRONT_Y, rear_y)
+    shape = shape.edges("|Y and >Z").fillet(FAN_BOARD_CORNER_R[0]).edges("|Y and <Z").fillet(FAN_BOARD_CORNER_R[1])
+    for x0, x1, down0, down1, thickness in FAN_BOARD_FRONT_PARTS:
+        shape = shape.union(fan_board_part(x0, x1, down0, down1, FAN_BOARD_FRONT_Y - thickness, FAN_BOARD_FRONT_Y))
+    x0, x1, down0, down1, thickness = FAN_BOARD_COIL
+    shape = shape.union(fan_board_part(x0, x1, down0, down1, rear_y, rear_y + thickness))
+    return shape
+
+
+def fan_wire(offset_x, leave_y, side_x, end_z):
+    """ファンの線 1 本。モーターの上 → 切り欠き → 基板の裏を右へよけて後ろへ → 立てる基板の前の面のパッドの手前まで、丸い棒をつないで作る。"""
+    x = FAN_X + offset_x
+    pad_x = FAN_BOARD_X0 - FAN_WIRE_PAD_X
+    points = [(x, FAN_WIRE_Y, FAN_WIRE_TOP_Z), (x, FAN_WIRE_Y, FAN_WIRE_Z)]
+    if leave_y > FAN_WIRE_Y:
+        points.append((x, leave_y, FAN_WIRE_Z))
+    points = points + [
+        (side_x, leave_y + side_x - x, FAN_WIRE_Z),    # 45° で右ななめ後ろへ
+        (side_x, FAN_WIRE_TURN_Y, FAN_WIRE_Z),
+        (pad_x, FAN_WIRE_END_Y, end_z),
+    ]
+    wire = None
+    for i in range(len(points) - 1):
+        start = cq.Vector(points[i])
+        direction = cq.Vector(points[i + 1]) - start
+        rod = cq.Workplane(cq.Solid.makeCylinder(FAN_WIRE_D / 2, direction.Length, start, direction))
+        ball = cq.Workplane("XY").sphere(FAN_WIRE_D / 2).translate(points[i + 1])   # 折れ目を丸くつなぐ
+        if wire is None:
+            wire = rod
+        else:
+            wire = wire.union(rod)
+        wire = wire.union(ball)
+    return wire
+
+
+def fan_wires():
+    """ファンの線 2 本（− が左、＋ が右）。"""
+    minus = fan_wire(-FAN_WIRE_PITCH / 2, FAN_WIRE_LEAVE_Y[0], FAN_WIRE_SIDE_X[0], BOARD_BOTTOM_Z - FAN_WIRE_PAD_DOWN[0])
+    plus = fan_wire(FAN_WIRE_PITCH / 2, FAN_WIRE_LEAVE_Y[1], FAN_WIRE_SIDE_X[1], BOARD_BOTTOM_Z - FAN_WIRE_PAD_DOWN[1])
+    return minus.union(plus)
 
 
 def sensor_parts():
-    """壁センサ（発光 4・受光 4）と ToF の、名前・形・光の円すいの一覧。発光は、前の 2 つが SFH 4045N、横の 2 つが OPV322（OPV 基板ごと）。
+    """壁センサ（発光 4・受光 4）と ToF の、名前・形・光の円すいの一覧。発光は、前の 2 つが SFH 4045N、横の 2 つが OPV322（寝かせて付ける）。
     受光の円すいは ±20° ではなく LED と同じ ±9° にする（受光が見たいのは、壁の上の LED の光が当たる所なので）"""
     parts = []
     for index in range(len(WALL_SENSORS)):
@@ -490,6 +649,12 @@ def draw_preview(shape):
     ax.add_patch(Polygon(list(shape.exterior.coords), closed=True, facecolor="#1f6f4a", edgecolor="black", alpha=0.85))
     for x, y, diameter, _name in all_holes():
         ax.add_patch(Circle((x, y), diameter / 2, facecolor="white", edgecolor="black", linewidth=0.6))
+    # ファンの線を通す切り欠き（穴の後ろの縁から）と、そこを通る線 2 本
+    slot_x0 = FAN_X - FAN_SLOT_W / 2
+    slot_y0 = FAN_Y + 3.0
+    ax.add_patch(Rectangle((slot_x0, slot_y0), FAN_SLOT_W, FAN_SLOT_REAR_Y - slot_y0, facecolor="white"))
+    for wire_x in (FAN_X - FAN_WIRE_PITCH / 2, FAN_X + FAN_WIRE_PITCH / 2):
+        ax.add_patch(Circle((wire_x, FAN_WIRE_Y), FAN_WIRE_D / 2, facecolor="#d1495b", edgecolor="black", linewidth=0.4))
     for x0, x1 in TIRE_X:
         ax.add_patch(Rectangle((x0, AXLE_Y - TIRE_R), x1 - x0, 2 * TIRE_R, fill=False, edgecolor="#d1495b", linewidth=1.2))
     for x0, x1 in GEAR_X:
@@ -534,7 +699,7 @@ def draw_preview(shape):
         # 基板の裏に付ける部品（受光・ToF）は、白っぽく塗って点線で囲む
         ax.add_patch(Polygon(outline, closed=True, facecolor="#f5f5ff", edgecolor="#3c78d8", linewidth=0.7, linestyle=":"))
     for outline in top_outlines:
-        # 基板の上の部品（LED・OPV 基板）は桃色。OPV 基板は、下の面（メイン基板に乗る所）の長方形で描く
+        # 基板の上の部品（LED・OPV322）は桃色
         ax.add_patch(Polygon(outline, closed=True, facecolor="#ffd6e7", edgecolor="#b0306a", linewidth=0.5))
     ax.add_patch(Circle((FAN_X, FAN_Y), FAN_MOTOR_D / 2, facecolor="#555555", edgecolor="black", linewidth=0.6))
     ax.add_patch(Circle((FAN_X, FAN_Y), lower_frame.FAN_RING_R, fill=False, edgecolor="#f0a202", linewidth=1.0))
@@ -550,7 +715,7 @@ def draw_preview(shape):
             "黄の破線：電池（基板の上）　桃：エンコーダの基板（裏に立てる）　灰の丸：ファンのモーター　橙：ファンの台の輪\n"
             "×と線：壁センサの発光と光（実線が光軸、点線が明るさ半分の広がり。40mm 先まで）\n"
             "　前の 2 つは LED（±9°）、横の 2 つは OPV322（±3°）　青の点と破線：受光（基板の裏。前の 2 つは HST9-B400、横の 2 つは VEMD2023SLX01）と、その向き\n"
-            "桃の形：LED・OPV 基板（基板の上）　白い点線の形：受光・ToF（基板の裏）")
+            "桃の形：LED・OPV322（基板の上）　白い点線の形：受光・ToF（基板の裏）")
     fig.text(0.5, 0.01, note, ha="center", fontsize=7)
     fig.tight_layout(rect=(0, 0.09, 1, 1))
     fig.savefig(OUT / "preview.png")
@@ -567,7 +732,7 @@ if __name__ == "__main__":
     check_hole_edges(shape)
     check_clearance(shape)
     check_light_and_fan()
-    check_opv_boards(shape)
+    check_opv_seats(shape)
     print_cross_point()
     check_overlaps(board)
     print_weight(board, shape)

@@ -4,7 +4,7 @@
          先に ../mk4_frame/lower_frame.py と ../mk4_fan/fan.py を動かしておく（ぶつかりの確かめに使う）
 出力:    同じディレクトリに
          wheel.step / wheel.stl                     … ホイール（DMM.make の高精細アクリル）。左右で同じ部品
-         motor_mount_left.step / motor_mount_right.step / motor_mount.stl … モーターマウント（軸受を入れるカップつき）
+         motor_mount_left / motor_mount_right（.step と .stl） … モーターマウント（軸受を入れるカップつき）
          drive_parts.step                           … 確かめ用の部品（タイヤ・歯車・軸受・モーター・磁石・エンコーダ。左右）
          preview.png                                … ホイールの中心を通る断面
          ターミナルには、部品どうしのぶつかりと、重さを出す
@@ -91,7 +91,8 @@ CUP_GAP = 0.2            # カップの外の面と、ホイールの出っ張�
 CUP_STEP_D = 7.0         # カップの奥の段の穴（外輪だけを止める。内輪にはさわらない。内輪の外径は 6.6 くらい、外輪の内径は 7.4 くらい）
 CUP_STEP_T = 0.5         # 段の厚さ
 SLOT_CLEARANCE = 0.2     # エンコーダの基板と、すき間の後ろの面のあいだ
-ENCODER_SLOT_W = 6.4     # エンコーダの基板を差しこむすき間の幅（y の向き。高さの向きも同じだけ下まで）
+ENCODER_SLOT_W = 6.4     # エンコーダの基板を差しこむすき間の幅（y の向き）
+ENCODER_SLOT_DOWN = 3.7  # すき間の下の端（ホイールの中心から下へ）。基板の下の端 3.6mm ＋ 0.1mm
 MOTOR_LIP_HOLE_D = 4.5   # モーターの前の出っ張りを通す穴（Mk3 と同じ）
 MOTOR_BORE_D = 8.1       # モーターを差す穴（Mk3 と同じ。きつめ）
 MOTOR_SLOT_W = 6.0       # モーターの穴の下を、この幅で下まで抜く（下フレームとのあいだが 0.25mm しかないため）
@@ -112,13 +113,13 @@ SCREW_BOSS = (3.0, 3.8, 0.2, 1.8)        # 前のねじのまわりを厚くす�
 CUP_ROOT_R = 5.5
 CUP_ROOT_X0 = -0.6
 # 軽くするくぼみ（2026-12-11 に作者が選んだ「軽くする」）。壁の内側の面から掘る。エンコーダのすき間の後ろ
-POCKET = (1.6, 2.2, 7.6, 2.74, 9.34)     # x0（ここから壁の内の面まで掘る）, y0, y1, z0, z1。
-                                         # 高さは、下フレームの上の面から 0.64mm 上〜メイン基板の下の面から 2.1mm 下（車高を下げたとき、いっしょに 0.86 下げた）
+POCKET = (1.7, 2.2, 7.6, 2.74, 8.74)     # x0（ここから壁の内の面まで掘る）, y0, y1, z0, z1。
+                                         # 高さは、下フレームの上の面から 0.64mm 上〜メイン基板の下の面から 2.7mm 下（車高を下げたとき、いっしょに 0.86 下げた）
 # エンコーダの基板とメイン基板を、直角にはんだ付けする所（Mk3 と同じやり方。2026-12-11 に作者が決めた）。
 # メイン基板の縁は x = 0 で終わるので、パッドは 6 個とも、エンコーダの基板の内側の面（IC のない面）に並べる。
 # メイン基板の裏のパッドは、エンコーダの基板の面から内へ 1.0mm。そこにはんだが盛れるように、マウントの壁の上の端をくぼませる
-SOLDER_RELIEF_W = 1.2    # くぼみの幅（すき間の内側の面から、内へ）。パッドの 1.0mm ＋ 0.2mm
-SOLDER_RELIEF_H = 1.5    # くぼみの深さ（メイン基板の裏から下へ）。エンコーダの基板のパッドは上の端から 0.2〜1.2mm
+SOLDER_RELIEF_W = 0.9    # くぼみの幅（すき間の内側の面から、内へ）。メイン基板のパッドの端（x 1.6）の 0.4mm 先まで
+SOLDER_RELIEF_H = 2.1    # くぼみの深さ（メイン基板の裏から下へ）。エンコーダの基板の、パッド（上から 1.0mm）と、その下のコンデンサ（1.8mm まで）が入る
 
 # ホイール
 RIM_T = 0.6              # タイヤを付ける輪の厚さ（DMM の「支えられていない壁」0.6mm）
@@ -131,10 +132,16 @@ MAGNET_L = 1.0           # 磁石の厚さ（仮。買う磁石が決まった�
 ENCODER_GAP = 0.5        # 磁石とエンコーダの IC のすき間（Mk3 と同じ）
 ACRYLIC_DENSITY = 1.18   # DMM の高精細アクリルの密度 [g/cm³]（ページに値がないので、アクリル系の樹脂のふつうの値。仮）
 
-# エンコーダ（確かめ用。AS5047P、TSSOP14 くらいの大きさ）
-ENCODER_IC = (1.0, 4.0, 5.0)   # IC の厚さ（x）・幅（y）・高さ（z）
+# エンコーダ（確かめ用。AS5047P、TSSOP14）。足は上下に出る
+# 2026-12-25 に直した：前は 1.0 × 4.0 × 5.0 と小さく書いていて、足の先（上下 6.4mm）と、いちばん厚いときの 1.2mm が入っていなかった
+ENCODER_IC = (1.2, 5.0, 4.4)   # IC の本体の厚さ（x。いちばん厚いとき）・幅（y）・高さ（z）
+ENCODER_LEADS_H = 6.4          # 足の先から足の先まで（z）
+ENCODER_LEADS_W = 4.2          # 足が並ぶ幅（y）
+ENCODER_LEADS_T = 0.65         # 足の高さ（基板の面から。x）
 ENCODER_BOARD_T = 0.6
-ENCODER_BOARD_W = 6.0          # 基板の幅（y）。下の端は、ホイールの中心から 3mm 下
+ENCODER_BOARD_W = 6.0          # 基板の幅（y）
+ENCODER_BOARD_DOWN = 3.6       # 基板の下の端（ホイールの中心から下へ）。足のパッドの先が 3.4mm
+ENCODER_IC_GAP = 0.1           # いちばん厚い IC と、カップの奥の段のすき間（差しこむときにこすらないように）
 
 
 # ---- ここから下は、上の値から決まる -------------------------------------------
@@ -155,7 +162,7 @@ HUB_END_X = BEARINGS_INNER_X                                 # ハブの先（�
 MAGNET_X1 = HUB_END_X
 MAGNET_X0 = HUB_END_X - MAGNET_L
 SLOT_X0 = BEARINGS_INNER_X + CUP_STEP_T                      # エンコーダを差しこむすき間の外側の面 -1.0
-ENCODER_X0 = MAGNET_X1 + ENCODER_GAP                         # IC の磁石側の面（すき間の外側の面と同じ）
+ENCODER_X0 = MAGNET_X1 + ENCODER_GAP + ENCODER_IC_GAP        # IC の磁石側の面 -0.9（いちばん厚いとき。ふつうは -0.8 くらい）
 SLOT_X1 = ENCODER_X0 + ENCODER_IC[0] + ENCODER_BOARD_T + SLOT_CLEARANCE   # すき間の内側の面
 # モーターの軸の位置：ホイールの中心から CENTER_DISTANCE はなれた所で、高さが MOTOR_Z
 MOTOR_Y = AXLE_Y + math.sqrt(CENTER_DISTANCE ** 2 - (AXLE_Z - MOTOR_Z) ** 2)
@@ -233,7 +240,7 @@ def motor_mount():
     # エンコーダの基板を上から差しこむすき間（カップの奥。IC が磁石のすぐ後ろに来る）。
     # カップの上の部分は、このすき間で切れる。カップは、下と横の残りと、段の輪で壁につながる
     body = body.cut(box(SLOT_X0, SLOT_X1, AXLE_Y - ENCODER_SLOT_W / 2, AXLE_Y + ENCODER_SLOT_W / 2,
-                        AXLE_Z - ENCODER_SLOT_W / 2, BOARD_BOTTOM_Z + 1))
+                        AXLE_Z - ENCODER_SLOT_DOWN, BOARD_BOTTOM_Z + 1))
     # はんだを盛るくぼみ（すき間の内側の面から内へ、上の端を下げる）。y はエンコーダの基板の幅だけ
     body = body.cut(box(SLOT_X1 - 0.1, SLOT_X1 + SOLDER_RELIEF_W, AXLE_Y - ENCODER_BOARD_W / 2, AXLE_Y + ENCODER_BOARD_W / 2,
                         BOARD_BOTTOM_Z - SOLDER_RELIEF_H, BOARD_BOTTOM_Z + 1))
@@ -276,9 +283,15 @@ def drive_parts():
     parts["エンコーダの IC"] = box(ENCODER_X0, ENCODER_X0 + ic_t, AXLE_Y - ic_w / 2, AXLE_Y + ic_w / 2,
                                    AXLE_Z - ic_h / 2, AXLE_Z + ic_h / 2)
     board_x0 = ENCODER_X0 + ic_t
+    leads = box(board_x0 - ENCODER_LEADS_T, board_x0, AXLE_Y - ENCODER_LEADS_W / 2, AXLE_Y + ENCODER_LEADS_W / 2,
+                AXLE_Z - ENCODER_LEADS_H / 2, AXLE_Z + ENCODER_LEADS_H / 2)
+    parts["エンコーダの IC"] = parts["エンコーダの IC"].union(leads)
+    # 0.1µF のコンデンサ（1005。後ろ寄りのパッド 2 個の下、内側の面）
+    parts["エンコーダのコンデンサ"] = box(board_x0 + ENCODER_BOARD_T, board_x0 + ENCODER_BOARD_T + 0.55,
+                                          AXLE_Y + 1.5, AXLE_Y + 2.5, BOARD_BOTTOM_Z - 1.75, BOARD_BOTTOM_Z - 1.2)
     parts["エンコーダの基板"] = box(board_x0, board_x0 + ENCODER_BOARD_T,
                                     AXLE_Y - ENCODER_BOARD_W / 2, AXLE_Y + ENCODER_BOARD_W / 2,
-                                    AXLE_Z - 3.0, BOARD_BOTTOM_Z)
+                                    AXLE_Z - ENCODER_BOARD_DOWN, BOARD_BOTTOM_Z)
     return parts
 
 
@@ -349,7 +362,7 @@ def print_numbers():
           f"同じ計算で Mk3 の φ11.5 は {mk3_outer_d:.2f}（Mk3 で合わせた値 14.65）")
     half = math.sqrt((TIRE_D / 2) ** 2 - (AXLE_Z - FRAME_TOP_Z) ** 2)
     print(f"タイヤ：下フレームの上の面の高さで、前後 ±{half:.2f}mm（下フレームの切り欠きは ±6.50mm）")
-    print(f"磁石 x {MAGNET_X0:.2f}〜{MAGNET_X1:.2f}、エンコーダの IC は x {ENCODER_X0:.2f} から（すき間 {ENCODER_GAP}mm）")
+    print(f"磁石 x {MAGNET_X0:.2f}〜{MAGNET_X1:.2f}、エンコーダの IC は x {ENCODER_X0:.2f} から（すき間 {ENCODER_X0 - MAGNET_X1:.1f}mm）")
     # はんだを盛るくぼみの角と、前のねじの下穴の縁のあいだ（壁がどれだけ残るか）
     front_screw_x, front_screw_y = SCREWS[0]
     relief_corner_x = SLOT_X1 + SOLDER_RELIEF_W
@@ -368,7 +381,8 @@ def draw_section(ax, wheel_shape, mount, parts):
     """ホイールの中心を通る y の面（y = AXLE_Y）で切った断面を描く。
     部品を薄い板と重ねて（intersect）、切り口の面の輪郭を、点の並びにして塗る"""
     colors = {"タイヤ": "#1b1c1e", "43T": "#c8a55a", "軸受 1": "#d9a0e8", "軸受 2": "#d9a0e8", "磁石": "#9b7fd4",
-              "ピニオン": "#c8a55a", "モーター": "#e3e6ea", "エンコーダの IC": "#f4b6c2", "エンコーダの基板": "#2a8a5f"}
+              "ピニオン": "#c8a55a", "モーター": "#e3e6ea", "エンコーダの IC": "#f4b6c2", "エンコーダの基板": "#2a8a5f",
+              "エンコーダのコンデンサ": "#b08d57"}
     shapes = [("ホイール", wheel_shape, "#f5d488"), ("マウント", mount, "#b6e3c6")]
     for part_name, part in parts.items():
         shapes.append((part_name, part, colors[part_name]))
@@ -432,7 +446,8 @@ if __name__ == "__main__":
     cq.exporters.export(mount, str(OUT / "motor_mount_left.step"))
     cq.exporters.export(mount.mirror("YZ", (CENTER_X, 0, 0)), str(OUT / "motor_mount_right.step"))
     export_stl(wheel_shape, "wheel")
-    export_stl(mount, "motor_mount")
+    export_stl(mount, "motor_mount_left")
+    export_stl(mount.mirror("YZ", (CENTER_X, 0, 0)), "motor_mount_right")
     export_parts(parts)
     draw_preview(wheel_shape, mount, parts)
     print_numbers()

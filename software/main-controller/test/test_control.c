@@ -17,6 +17,9 @@
  *      斜めの直進では、柱や壁が見えていないときに、45° ずらした向き（45°・135° …）へ戻す。
  *      壁を見ないで戻すとき（ターンの調整）は、補正を切っていても戻す。基準の向きを 45° 回すと、置いた向きが斜めになる
  *   8. 目標の向き：スタートを 0° として持ち続ける。ターンで回り足りなかった分は、次の直進でも角度のずれとして残り、戻す
+ *   9. 45° ごとの迷路の向きからのずれ（大回り・斜めのターンで、曲がる角度を直すのに使う）
+ *   10. 電圧を決めたまま進む（モーターの定数を測るテスト。2026-12-15）：目標の速さ 0 のまま進んでも止めない。
+ *       今の速さから止まる直進に切り替えたとき、急ブレーキの電圧にならない。control_start() で元に戻る
  */
 #include <math.h>
 #include <stdbool.h>
@@ -27,6 +30,7 @@
 #include "config/robot_params.h"
 #include "ctrl/control.h"
 #include "ctrl/odometry.h"
+#include "ctrl/pillar_pass.h"
 #include "ctrl/side_edge.h"
 #include "ctrl/trajectory.h"
 #include "ctrl/wall_ctrl.h"
@@ -36,6 +40,16 @@
 #include "drv/wall.h"
 #include "sys/failsafe.h"
 #include "sys/log.h"
+#include "drv/irq.h"
+
+/* 割り込みを止める・戻す（drv/irq.h）。PC では割り込みがないので、何もしない */
+void irq_disable(void)
+{
+}
+
+void irq_enable(void)
+{
+}
 
 static int s_fail_count = 0;
 
@@ -66,6 +80,17 @@ float odometry_get_distance_mm(void)
   return s_fake_distance_mm;
 }
 
+/* 左右のタイヤの速さ（走行ログに残すだけなので、テストでは測った速さと同じ） */
+float odometry_get_left_speed_mm_s(void)
+{
+  return s_fake_speed_mm_s;
+}
+
+float odometry_get_right_speed_mm_s(void)
+{
+  return s_fake_speed_mm_s;
+}
+
 static float s_fake_angle_deg = 0.0f;  /* 仮のジャイロが答える角度（テストで決める） */
 float imu_get_angle_deg(void)
 {
@@ -80,6 +105,12 @@ float imu_get_gyro_z_dps(void)
 
 /* 前後の加速度（走行ログに残すだけなので、テストでは 0） */
 float imu_get_accel_y_mps2(void)
+{
+  return 0.0f;
+}
+
+/* 横の加速度（ターン中の走行ログに残すだけなので、テストでは 0） */
+float imu_get_accel_x_mps2(void)
 {
   return 0.0f;
 }
@@ -137,6 +168,16 @@ float wall_ctrl_get_front_right_mm(void)
   return 42.0f;
 }
 
+float wall_ctrl_get_align_front_left_mm(void)
+{
+  return 42.0f;
+}
+
+float wall_ctrl_get_align_front_right_mm(void)
+{
+  return 42.0f;
+}
+
 float wall_ctrl_get_side_error(void)
 {
   return 0.0f;
@@ -171,6 +212,19 @@ void side_edge_update(float distance_mm, int32_t left_value, int32_t right_value
   (void)is_straight;
 }
 
+/* 柱の横を通りすぎたところを見つける（ctrl/pillar_pass.c）。このテストでは使わないので、何もしない */
+void pillar_pass_reset(void)
+{
+}
+
+void pillar_pass_update(float distance_mm, int32_t left_value, int32_t right_value, bool is_turning)
+{
+  (void)distance_mm;
+  (void)left_value;
+  (void)right_value;
+  (void)is_turning;
+}
+
 int32_t wall_ctrl_get_front_left(void)
 {
   return 0;
@@ -199,9 +253,10 @@ int wall_ctrl_get_diag_used(void)
   return 0;
 }
 
+static float s_fake_front_distance_error_mm = 0.0f;  /* 仮の、前の壁との距離のずれ [mm]（+ なら近すぎる。前壁合わせのテスト） */
 float wall_ctrl_get_front_distance_error(void)
 {
-  return 0.0f;
+  return s_fake_front_distance_error_mm;
 }
 
 float wall_ctrl_get_front_angle_error(void)
@@ -209,9 +264,10 @@ float wall_ctrl_get_front_angle_error(void)
   return 0.0f;
 }
 
+static float s_logged_target_speed_mm_s = 0.0f;  /* 最後にログに渡された、目標の速さ [mm/s]（前壁合わせのテストで、目標どおりに動かすため） */
 void log_record(log_values_t values)
 {
-  (void)values;
+  s_logged_target_speed_mm_s = values.speed_target_mm_s;
 }
 
 bool failsafe_is_stopped(void)
@@ -377,17 +433,19 @@ static void test_diag_control(void)
   check(fabsf(big_v - bigger_v) < 0.0001f, "大きなずれでは、上限 DIAG_OMEGA_LIMIT_DEG_S で止まる");
 }
 
-/* 速さ speed_mm_s で縦横に走っていて、ジャイロの角度が angle_deg のときに、向きを戻すために足す角速度 [deg/s]（+ なら左へ）。
- * hold は向きを戻すのを入れるか、walls_used は使える横の壁。制御は 0° で始める */
+/* 速さ speed_mm_s で縦横に走っていて、目標の向きが（迷路の向きの基準から）angle_deg のときに、向きを戻すために足す
+ * 角速度 [deg/s]（+ なら左へ）。hold は向きを戻すのを入れるか、walls_used は使える横の壁。制御は 0° で始める。
+ * 目標の向きは直接は変えられないので、基準の向きを −angle_deg 回して、目標の向き（0°）が基準から angle_deg になるようにする。
+ * 向きを戻すのは、速くし終わってから入れる（速くするあいだに、目標の向きを動かしてしまわないように） */
 static float hold_omega(float speed_mm_s, float angle_deg, bool hold, int walls_used)
 {
   s_fake_angle_deg = 0.0f;
   s_fake_walls_used = walls_used;
   reset();
   control_set_wall_control(true);
-  control_set_heading_hold(hold);
   run_up_to(speed_mm_s, 6000.0f);
-  s_fake_angle_deg = angle_deg;
+  control_set_heading_hold(hold);
+  control_turn_heading_reference(-angle_deg);
   tick(trajectory_get_speed_mm_s());
   control_set_wall_control(false);
   s_fake_angle_deg = 0.0f;
@@ -395,17 +453,18 @@ static float hold_omega(float speed_mm_s, float angle_deg, bool hold, int walls_
   return control_get_heading_hold_omega_deg_s();
 }
 
-/* 速さ speed_mm_s で斜めに走っていて、ジャイロの角度が angle_deg のときに、向きを戻すために足す角速度 [deg/s]（+ なら左へ）。
- * use_correction は斜めの補正を入れるか、diag_error は斜めの補正のずれ（0 でなければ、柱や壁が見えている）。制御は 0° で始める */
+/* 速さ speed_mm_s で斜めに走っていて、目標の向きが angle_deg のときに、向きを戻すために足す角速度 [deg/s]（+ なら左へ）。
+ * use_correction は斜めの補正を入れるか、diag_error は斜めの補正のずれ（0 でなければ、柱や壁が見えている）。
+ * 制御は 0° で始める（目標の向きのずらし方は hold_omega() と同じ） */
 static float diag_hold_omega(float speed_mm_s, float angle_deg, bool use_correction, float diag_error)
 {
   s_fake_angle_deg = 0.0f;
   reset();
-  control_set_heading_hold(true);
   control_set_on_diagonal(true);
   control_set_diag_control(use_correction);
   run_up_to(speed_mm_s, 6000.0f);
-  s_fake_angle_deg = angle_deg;
+  control_set_heading_hold(true);
+  control_turn_heading_reference(-angle_deg);
   s_fake_diag_error = diag_error;
   tick(trajectory_get_speed_mm_s());
   s_fake_diag_error = 0.0f;
@@ -415,19 +474,20 @@ static float diag_hold_omega(float speed_mm_s, float angle_deg, bool use_correct
   return control_get_heading_hold_omega_deg_s();
 }
 
-/* 横の壁の補正も斜めの補正も切って、800mm/s で走っていて、ジャイロの角度が angle_deg のときに、向きを戻すために足す
+/* 横の壁の補正も斜めの補正も切って、800mm/s で走っていて、目標の向きが angle_deg のときに、向きを戻すために足す
  * 角速度 [deg/s]（ターンの調整の直進）。on_diagonal は斜めの直進か、without_walls は壁を見ないで戻すか、
- * reference_turn_deg は始めたあとに基準の向きを回す角度。制御は 0° で始める */
+ * reference_turn_deg は始めたあとに基準の向きを回す角度（斜めに置いたとき）。制御は 0° で始める
+ * （目標の向きのずらし方は hold_omega() と同じ） */
 static float open_hold_omega(float angle_deg, bool on_diagonal, bool without_walls, float reference_turn_deg)
 {
   s_fake_angle_deg = 0.0f;
   reset();
-  control_set_heading_hold(true);
   control_set_heading_hold_without_walls(without_walls);
   control_turn_heading_reference(reference_turn_deg);
   control_set_on_diagonal(on_diagonal);
   run_up_to(800.0f, 6000.0f);
-  s_fake_angle_deg = angle_deg;
+  control_set_heading_hold(true);
+  control_turn_heading_reference(-angle_deg);
   tick(trajectory_get_speed_mm_s());
   s_fake_angle_deg = 0.0f;
   control_set_on_diagonal(false);
@@ -466,15 +526,31 @@ static void test_heading_hold(void)
   check(nearly_equal(slow, -one_deg_omega / 2.0f), "半分の速さなら、曲げる量も半分");
   check(nearly_equal(big, -HEADING_HOLD_LIMIT_DEG_S), "大きなずれでは、上限 HEADING_HOLD_LIMIT_DEG_S で止まる");
 
-  /* 斜めの直進：45° ずらした向きへ戻す */
+  /* ジャイロの角度だけがずれていても（目標の向きは迷路の向き）、向きは戻さない。その差は角度のフィードバック（ANGLE_KI）が直す */
+  s_fake_angle_deg = 0.0f;
+  s_fake_walls_used = 0;
+  reset();
+  control_set_wall_control(true);
+  control_set_heading_hold(true);
+  run_up_to(800.0f, 6000.0f);
+  s_fake_angle_deg = 1.0f;
+  tick(trajectory_get_speed_mm_s());
+  float gyro_only = control_get_heading_hold_omega_deg_s();
+  s_fake_angle_deg = 0.0f;
+  control_set_wall_control(false);
+  printf("  ジャイロだけ 1° ずれている %.2f\n", gyro_only);
+  check(nearly_equal(gyro_only, 0.0f), "ジャイロだけがずれていても（目標の向きは 0°）、向きは戻さない（2 か所で直さない）");
+
+  /* 斜めの直進：斜めの補正を入れているあいだは、向きを戻さない（2026-12-19 から。ctrl/control.c の should_hold_heading()。
+   * 前は 45° ずらした向きへ戻していたが、補正で向けた向きを柱と柱のあいだで打ち消していた） */
   float diag_46 = diag_hold_omega(800.0f, 46.0f, true, 0.0f);
   float diag_minus_134 = diag_hold_omega(800.0f, -134.0f, true, 0.0f);
   float diag_pillar = diag_hold_omega(800.0f, 46.0f, true, 200.0f);
   float diag_off = diag_hold_omega(800.0f, 46.0f, false, 0.0f);
   printf("  斜めの直進 [deg/s]：46° %.2f、−134° %.2f、柱が見えている %.2f、斜めの補正を切ってある %.2f\n",
          diag_46, diag_minus_134, diag_pillar, diag_off);
-  check(nearly_equal(diag_46, -one_deg_omega), "斜めで 46° なら、斜めの向き 45° から +1° として右へ曲げる");
-  check(nearly_equal(diag_minus_134, -one_deg_omega), "斜めで −134° なら、斜めの向き −135° から +1° として右へ曲げる");
+  check(nearly_equal(diag_46, 0.0f), "斜めで 46° でも、斜めの補正を入れているあいだは向きを戻さない（2026-12-19 から）");
+  check(nearly_equal(diag_minus_134, 0.0f), "斜めで −134° でも、斜めの補正を入れているあいだは向きを戻さない");
   check(nearly_equal(diag_pillar, 0.0f), "柱や壁が見えているときは、向きを戻さない（斜めの補正だけ）");
   check(nearly_equal(diag_off, 0.0f), "斜めの補正を切ってあるとき（ターンの調整など）は、向きも戻さない");
 
@@ -491,25 +567,26 @@ static void test_heading_hold(void)
   check(nearly_equal(open_diag, -one_deg_omega), "壁を見ないで戻すときは、斜めの補正を切っていても、斜めの向きへ戻す");
   check(nearly_equal(placed_diag, -one_deg_omega), "基準を 45° 回すと、置いた向き（0°）が斜めの向きになる");
 
-  /* 基準の向きのリセット：3° 向いているところでリセットすると、そこが迷路の向きになり、曲げなくなる */
+  /* 基準の向きのリセット：ジャイロが 1° 向いているところでリセットすると、そこ（ジャイロの向き）が迷路の向きになる。
+   * 目標の向きは 0° のままなので、迷路の向きから −1°（右を向いている）として、左へ戻す */
   s_fake_angle_deg = 0.0f;
   s_fake_walls_used = 0;
   reset();
   control_set_wall_control(true);
   control_set_heading_hold(true);
   run_up_to(800.0f, 6000.0f);
-  s_fake_angle_deg = 3.0f;
+  s_fake_angle_deg = 1.0f;
   control_reset_heading_reference();
   tick(trajectory_get_speed_mm_s());
   float after_reset = control_get_heading_hold_omega_deg_s();
-  /* 始め直し（control_restart）では、基準の向きも、向きを戻すかどうかも、そのまま（速くするあいだは 3° のまま） */
+  /* 始め直し（control_restart）では、基準の向きも、向きを戻すかどうかも、そのまま。始め直すと、目標の向きは
+   * そのときのジャイロの角度（2°）になる。基準 1° から +1° なので、右へ戻す */
+  s_fake_angle_deg = 2.0f;
   control_restart();
   run_up_to(800.0f, 6000.0f);
-  s_fake_angle_deg = 4.0f;
-  tick(trajectory_get_speed_mm_s());
   float after_restart = control_get_heading_hold_omega_deg_s();
-  check(nearly_equal(after_reset, 0.0f), "リセットした向き（3°）を、迷路の向きとみなす");
-  check(nearly_equal(after_restart, -one_deg_omega), "始め直しても基準（3°）が残り、4° なら +1° として右へ曲げる");
+  check(nearly_equal(after_reset, one_deg_omega), "リセットしたジャイロの向き（1°）を迷路の向きとみなし、目標の向き（0°）を左へ戻す");
+  check(after_restart < -0.1f, "始め直しても基準（1°）が残り、目標の向き 2° を右へ戻す");
 
   /* 両側の壁が続いたら、基準の向きをリセットする（入れたときだけ） */
   s_fake_angle_deg = 0.0f;
@@ -526,7 +603,8 @@ static void test_heading_hold(void)
   s_fake_walls_used = 0;
   tick(trajectory_get_speed_mm_s());
   float auto_reset = control_get_heading_hold_omega_deg_s();
-  check(nearly_equal(auto_reset, 0.0f), "両側の壁で 90mm より長く走ったら、そのときの向き（2°）を迷路の向きとみなす");
+  /* このテストでは、ジャイロだけ 2° にしてあり、目標の向きは 0° のまま。基準が 2° になったので、目標の向きを左へ 2° 戻す */
+  check(nearly_equal(auto_reset, 2.0f * one_deg_omega), "両側の壁で 90mm より長く走ったら、そのときのジャイロの向き（2°）を迷路の向きとみなす");
   s_fake_angle_deg = 0.0f;
   control_set_wall_control(false);
 }
@@ -570,6 +648,113 @@ static void test_target_heading(void)
   s_fake_angle_deg = 0.0f;
 }
 
+/* 9. 45° ごとの迷路の向きからのずれ（目標の向きで見る） */
+static void test_heading_error_45(void)
+{
+  printf("[9] 目標の向きの、45° ごとの迷路の向きからのずれ（大回り・斜めのターンで、曲がる角度を直すのに使う）\n");
+  /* 制御を 0° で始めると、目標の向きも迷路の向きの基準も 0°。基準を回して、目標の向きをずらしたのと同じにする */
+  s_fake_angle_deg = 0.0f;
+  reset();
+  control_turn_heading_reference(-1.5f);  /* 基準が −1.5° → 目標の向き 0° は、北から +1.5° */
+  float straight_left = control_get_heading_error_45_deg();
+  reset();
+  control_turn_heading_reference(-43.0f);  /* 目標の向き 0° は、基準から 43°（斜め 45° から −2°） */
+  float diagonal_right = control_get_heading_error_45_deg();
+  reset();
+  control_turn_heading_reference(91.0f);  /* 目標の向き 0° は、基準から −91°（東 −90° から −1°） */
+  float west_right = control_get_heading_error_45_deg();
+  /* ジャイロの角度は見ない（ジャイロと目標の差は、角度のフィードバックが直すため） */
+  reset();
+  s_fake_angle_deg = 2.0f;
+  float gyro_only = control_get_heading_error_45_deg();
+  s_fake_angle_deg = 0.0f;
+  printf("  +1.5° → %.2f、43° → %.2f、−91° → %.2f、ジャイロだけ 2° → %.2f\n", straight_left, diagonal_right, west_right, gyro_only);
+  check(nearly_equal(straight_left, 1.5f), "目標の向きが北から +1.5° なら、+1.5（左を向いている）");
+  check(nearly_equal(diagonal_right, -2.0f), "目標の向きが 43° なら、斜め（45°）から −2°（右を向いている）");
+  check(nearly_equal(west_right, -1.0f), "目標の向きが −91° なら、東（−90°）から −1°");
+  check(nearly_equal(gyro_only, 0.0f), "ジャイロだけがずれていても（目標の向きは 0°）、ずれは 0");
+}
+
+/* 10. 電圧を決めたまま進む（2026-12-15。モーターの定数を測るテスト） */
+static void test_open_loop_forward(void)
+{
+  printf("[10] 電圧を決めたまま進む\n");
+  reset();
+  control_set_open_loop_forward(true, 0.8f);
+  /* 0 から 600mm/s まで、0.3 秒かけて速くなったことにする（目標の軌道は動かしていないので、目標の速さは 0 のまま） */
+  bool always_set_voltage = true;
+  for (int i = 1; i <= 600; i++) {
+    tick(i * 1.0f);
+    if (fabsf(s_last_left_v - 0.8f) > 0.001f || fabsf(s_last_right_v - 0.8f) > 0.001f) {
+      always_set_voltage = false;
+    }
+  }
+  check(always_set_voltage, "左右とも、決めた電圧 0.8V のまま（曲がっていないので、曲がる分は 0）");
+  check(!s_failsafe, "目標の速さ 0 のまま 600mm/s で進んでも、フェイルセーフにならない");
+  check(control_get_position_error_mm() == 0.0f, "位置のずれは 0 のまま");
+
+  /* 今の速さから止まる直進に切り替える（先に目標の速さを合わせてから、制御に戻す。sys/adjust.c と同じ順番） */
+  trajectory_start_stop_from_speed(600.0f, 6000.0f);
+  control_set_open_loop_forward(false, 0.0f);
+  tick(trajectory_get_speed_mm_s());
+  printf("  切り替えた直後の電圧 %.3f V\n", s_last_left_v);
+  /* 目標どおりに止まるなら、600mm/s × FF_SPEED − 6000mm/s² × FF_ACCEL + 摩擦 くらい（約 0.06V）。
+   * 目標の速さ 0 のまま制御に戻すと、速さのずれ 600mm/s で −1.8V になる */
+  check(s_last_left_v > -0.2f && s_last_left_v < 0.3f, "切り替えた直後に、急ブレーキの電圧にならない");
+  for (int i = 0; i < 1000 && !trajectory_is_done(); i++) {
+    tick(trajectory_get_speed_mm_s());
+  }
+  check(trajectory_is_done() && !s_failsafe, "そのまま止まりきる（フェイルセーフにならない）");
+
+  /* control_start() で、電圧を決めたままの設定は消える */
+  control_set_open_loop_forward(true, 0.8f);
+  reset();
+  tick(0.0f);
+  check(fabsf(s_last_left_v) < 0.001f, "始め直すと、決めた電圧は使わない（目標の速さ 0 なので 0V）");
+}
+
+/* 11. 前壁合わせで、動いてよい距離の端で止めているかを答える（2026-12-18。ctrl/run.c が、端であきらめるのに使う） */
+static void test_front_align_limit(void)
+{
+  printf("[11] 前壁合わせの、動いてよい距離の端\n");
+  reset();
+  s_fake_front_distance_error_mm = 20.0f;  /* 前の壁に 20mm 近すぎる（後ろへ 5mm より多く下がりたい） */
+  control_set_front_align(true);
+  check(!control_is_front_align_at_limit(), "始めたときは、端で止めていない");
+  /* 1 つ前の周期の目標の速さ（ログに渡された値）どおりに動いたことにして、1 秒まわす */
+  bool at_limit_before_5mm = false;
+  for (int i = 0; i < 2000; i++) {
+    tick(s_logged_target_speed_mm_s);
+    if (control_is_front_align_at_limit() && s_fake_distance_mm > -ALIGN_BACKWARD_LIMIT_MM) {
+      at_limit_before_5mm = true;
+    }
+  }
+  printf("  下がった距離 %.2f mm\n", s_fake_distance_mm);
+  check(s_fake_distance_mm <= -ALIGN_BACKWARD_LIMIT_MM && s_fake_distance_mm > -ALIGN_BACKWARD_LIMIT_MM - 2.0f,
+        "後ろへ ALIGN_BACKWARD_LIMIT_MM（から 2mm 以内）で止まる");
+  check(control_is_front_align_at_limit(), "そこで「端で止めている」になる");
+  check(!at_limit_before_5mm, "端に来る前は「端で止めている」にならない");
+
+  /* ずれが逆（遠すぎる）になれば、前へは動けるので、端で止めていない */
+  s_fake_front_distance_error_mm = -1.0f;
+  tick(s_logged_target_speed_mm_s);
+  check(!control_is_front_align_at_limit(), "前へ動きたいときは、端で止めていない");
+
+  /* ずれが 0 なら、動きたい速さがないので、端で止めていない */
+  s_fake_front_distance_error_mm = 0.0f;
+  tick(s_logged_target_speed_mm_s);
+  check(!control_is_front_align_at_limit(), "ずれが 0 なら、端で止めていない");
+
+  /* やめて始め直すと、端の印は消える */
+  s_fake_front_distance_error_mm = 20.0f;
+  tick(s_logged_target_speed_mm_s);
+  control_set_front_align(false);
+  control_set_front_align(true);
+  check(!control_is_front_align_at_limit(), "始め直すと、端で止めていない（始めた位置から数え直す）");
+  control_set_front_align(false);
+  s_fake_front_distance_error_mm = 0.0f;
+}
+
 int main(void)
 {
   test_normal();
@@ -580,6 +765,9 @@ int main(void)
   test_diag_control();
   test_heading_hold();
   test_target_heading();
+  test_heading_error_45();
+  test_open_loop_forward();
+  test_front_align_limit();
 
   if (s_fail_count == 0) {
     printf("すべて成功\n");

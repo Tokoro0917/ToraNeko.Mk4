@@ -9,11 +9,11 @@ F5 は「書き込み ＋ デバッグ」なので、書き込んだあともデ
 
 ### 入れ方（1 回だけ）
 
-1. VS Code で `software/main-controller/TORANEKO.Mk3` フォルダを開いていることを確かめる
+1. VS Code で `software/main-controller/TORANEKO.Mk4` フォルダを開いていることを確かめる
    （左のエクスプローラーのいちばん上が `TORANEKO.MK3`。その中に `.vscode` フォルダと `CMakePresets.json` がある）
-2. `TORANEKO.Mk3/.vscode/` の中に `tasks.json` が**ない**ことを確かめる
+2. `TORANEKO.Mk4/.vscode/` の中に `tasks.json` が**ない**ことを確かめる
    - もうあるときは上書きしない（中の設定が消える）。Claude に「tasks.json がもうある」と伝える
-3. このフォルダの `tasks.json` を、`TORANEKO.Mk3/.vscode/tasks.json` にコピーする
+3. このフォルダの `tasks.json` を、`TORANEKO.Mk4/.vscode/tasks.json` にコピーする
 
 ### 使い方
 
