@@ -11,7 +11,7 @@
 
 | 注文 | ファイル | 中身 | 層・厚さ | 実装 |
 |---|---|---|---|---|
-| メイン基板 | `main_gerber.zip`・`main_bom.csv`・`main_cpl.csv` | メイン基板 1 枚 | 4 層・0.8mm | 表の 38 種類 95 個 |
+| メイン基板 | `main_gerber.zip`・`main_bom.csv`・`main_cpl.csv` | メイン基板 1 枚 | 4 層・0.8mm | 表の 37 種類 91 個（NCR321PASX は入っていない） |
 | 小さい基板 A | `panel_08mm_gerber.zip`・`panel_08mm_bom.csv`・`panel_08mm_cpl.csv` | ファンの電源 1 枚 ＋ BLE 1 枚 | 2 層・0.8mm | ファンの電源の表だけ。6 種類 15 個 |
 | 小さい基板 B | `panel_06mm_gerber.zip`・`panel_06mm_bom.csv`・`panel_06mm_cpl.csv` | ToF 1 枚 ＋ エンコーダ 2 枚 | 2 層・0.6mm | ToF とエンコーダの IC。2 種類 3 個 |
 
@@ -24,9 +24,10 @@
 
 上から順に。**1〜3 が済むまで、メイン基板は頼まない**（部品がそろわないため）。
 
-1. **NCR321PASX（LED の定電流の IC、4 個）を手に入れる**。JLCPCB の在庫が 0 になった（2026-12-25。前の日は 68）。Digi-Key には約 3,100 個あると検索に出たが、「販売を終える」の印もあった。在庫は [Digi-Key の画面](https://www.digikey.com.au/en/products/detail/nexperia-usa-inc/NCR321PASX/12808791)で確かめる
-   - JLCPCB の画面で在庫がもどっていれば、そのまま頼める
-   - もどっていなければ、Digi-Key で OPV322 と一緒に 10 個ほど買い、自分ではんだ付けする（Mk3 と同じ部品）。そのときは、部品の表の画面で NCR321PASX の印を外す
+1. **NCR321PASX（LED の定電流の IC）を買う**。1 台で 4 個。付け直しの分も入れて 10 個ほど［案］
+   - JLCPCB の在庫が 0 になったので、作者が自分で買って、自分ではんだ付けする（2026-12-26 に作者が決めた：「自分で買う」）。JLCPCB に渡す部品の表からは外してある
+   - Digi-Key には約 3,100 個あると検索に出たが、「販売を終える」の印もあった。[Digi-Key の画面](https://www.digikey.com.au/en/products/detail/nexperia-usa-inc/NCR321PASX/12808791)で在庫を確かめる。OPV322 と一緒に買うと、送料が 1 回で済む
+   - 名前の近い NCR321ZX・BCR421UW6 は、形がちがってパッドに合わない
 2. **STM32H562RGV6（7 個）・MP6551（75 個）を先に買っておく**。JLCPCB の部品の画面（Parts Manager → Order Parts）で、`C24262461` と `C3681210` を買うと、自分の部品として取り置いてもらえる
 3. **裏と、JLCPCB にない部品をそろえる**。一覧は `order/hand_solder.csv`。`C3211050`（36 個）・`C97433`（14 個）は残りが少ない
 4. **部品の足の左右を現物で見る**：SFH 4045N と HST9-B400。基板の印と逆なら、頼む前に基板を直せる

@@ -30,6 +30,10 @@ BOARDS = [
     ("panel_06mm", ORDER / "panel_06mm.kicad_pcb", 2),
 ]
 
+# 表の面にあるが、自分で買ってはんだ付けする部品（LCSC の番号: わけ）
+# NCR321PASX は JLCPCB の在庫が 0。2026-12-26 に作者が決めた：「自分で買う」
+BUY_BY_MYSELF = {"C3190647": "自分で買う（JLCPCB の在庫が 0）"}
+
 COPPER_LAYERS = {2: "F.Cu,B.Cu", 4: "F.Cu,In1.Cu,In2.Cu,B.Cu"}
 OTHER_LAYERS = "F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
 
@@ -78,6 +82,8 @@ def why_by_hand(footprint):
         return "裏の面"
     if field(footprint, "LCSC") == "":
         return "JLCPCB にない"
+    if field(footprint, "LCSC") in BUY_BY_MYSELF:
+        return BUY_BY_MYSELF[field(footprint, "LCSC")]
     for pad in footprint.Pads():
         if pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
             return "穴に足を通す部品"
