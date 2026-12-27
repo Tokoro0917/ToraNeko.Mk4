@@ -61,6 +61,12 @@ COLORS.update({
     "シート": "#d9a441", "ねじ": "#9da3ab", "赤い線": "#c8372d", "黒い線": "#222222", "青い線": "#2f62b8",
 })
 
+# 走るモーターの線（NFP-D0812 のメーカーの図と写真から。2026-12-27）
+MOTOR_WIRE_R = 1.33        # 線が出る所の、軸からの距離（図で 2 本のあいだが約 2.7mm）
+MOTOR_WIRE_D = 0.6         # 線の外の太さ（図の線の太さから読んだ。実物で測ったら直す）
+MOTOR_WIRE_TURN_Y = -17.8  # モーターの後ろ（y -17.1）を過ぎて、左右へ開く所
+MOTOR_PAD_Y = -18.6        # メイン基板の裏のパッド（J3・J4）
+
 # わざと重ねてある組（名前の始まりが合えばよい）
 EXPECTED_OVERLAPS = [
     ("ねじ", "モーターマウント", "φ1.1 の下穴に M1.4 をねじ込む"),
@@ -357,6 +363,33 @@ def wire(points, diameter):
     return shape
 
 
+def motor_wires():
+    """走るモーターの線 4 本。左右のモーターのうしろ同士のすき間（1.0mm）を後ろへ抜けて、メイン基板の裏のパッドへ上がる。
+    線はモーターのうしろの端の、軸から MOTOR_WIRE_R の所から 2 本出る（メーカーの図）。モーターは丸い穴の中で回せるので、
+    左右を 90° ちがえて差すと、4 本の高さが 0.7mm ずつずれて、重ならずに通る"""
+    result = []
+    rear_left_x = drive.MOTOR_FACE_X + drive.MOTOR_L           # 左のモーターのうしろの端
+    center_x = main_board.FAN_X                                # 機体の中心線
+    pad_z = BOARD_BOTTOM_Z - 0.35                              # パッドの下（はんだの分だけ下げる）
+    # 線の名前、モーターのうしろの端での角度（0° が後ろ、90° が上）、パッドの x、色
+    left = [("上", 67.5, 10.2, "赤い線"), ("下", 247.5, 8.2, "青い線")]
+    right = [("上", 157.5, 16.6, "赤い線"), ("下", 337.5, 18.6, "青い線")]
+    for side, wires_of_side in [("左", left), ("右", right)]:
+        rear_x = rear_left_x
+        if side == "右":
+            rear_x = 2 * center_x - rear_left_x
+        for name, angle_deg, pad_x, color in wires_of_side:
+            angle = math.radians(angle_deg)
+            # CAD の y は後ろが＋、この 3D の y は前が＋なので、符号を逆にする
+            exit_y = -(drive.MOTOR_Y + MOTOR_WIRE_R * math.cos(angle))
+            exit_z = drive.MOTOR_Z + MOTOR_WIRE_R * math.sin(angle)
+            points = [(rear_x, exit_y, exit_z), (center_x, exit_y, exit_z),   # 端から出て、すき間の真ん中へ
+                      (center_x, MOTOR_WIRE_TURN_Y, exit_z),                   # すき間を後ろへ抜ける
+                      (pad_x, MOTOR_PAD_Y, pad_z - 1.0), (pad_x, MOTOR_PAD_Y, pad_z)]   # 左右へ開いて、パッドへ上がる
+            result.append(part(f"走るモーターの線（{side}・{name}）", "線", [(wire(points, MOTOR_WIRE_D), color)]))
+    return result
+
+
 def wires(battery_bottom_z):
     """線。通り道は、どれも仮（実物の線の出る所が決まったら直す）。"""
     result = []
@@ -374,6 +407,7 @@ def wires(battery_bottom_z):
                       (battery_x + shift, BATTERY_REAR_Y - 0.01, end_z)]
             pieces.append((wire(points, WIRE_D), color))
         result.append(part(f"電池の線（{side}。仮）", "線", pieces))
+    result = result + motor_wires()
     result.append(part("ファンの線（仮）", "線", [(to_real(main_board.fan_wires()), "青い線")]))
     return result
 
