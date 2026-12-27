@@ -12,7 +12,7 @@
 - 回路のまとめ・ピンの割り当て：[docs/mk4-circuit.md](docs/mk4-circuit.md)
   - マイコンは **STM32H562RGV6**（2026-12-23 に決めた）。モーターの電流は INA241A3 で測る
 - 壁センサの試し基板 V1（作らないことにした。2026-12-24。回路の説明として残す）：[docs/mk4-test-board-v1.md](docs/mk4-test-board-v1.md)（基板のスケッチは [hardware/mk4/board_sketch/](hardware/mk4/board_sketch/)）
-- 機体の形（3D）：[docs/mk4/mk4_concept.html](docs/mk4/mk4_concept.html)、CAD のスクリプトは `mechanical/mk4_*`
+- 機体の形（3D）：[mechanical/mk4_full/](mechanical/mk4_full/README.md)（部品 1 つずつまで入った、いちばん新しいもの）、前の見本は [docs/mk4/mk4_concept.html](docs/mk4/mk4_concept.html)、CAD のスクリプトは `mechanical/mk4_*`
 
 ## ディレクトリ
 
@@ -29,6 +29,7 @@
 │   ├── mk4_drive/           # モーターマウント・ホイール・ギア
 │   ├── mk4_fan/             # 吸引ファン
 │   ├── mk4_solder_jig/      # エンコーダの基板を直角にはんだ付けする治具
+│   ├── mk4_full/            # 機体まるごとの 3D（ブラウザで見るページと STEP）
 │   ├── mk4_assembly/        # 全部を組んだ確かめ（重さ・重心・ぶつかり）
 │   └── jigs/opv_solder_jig/ # レーザー（OPV322）をはんだ付けする治具
 └── software/

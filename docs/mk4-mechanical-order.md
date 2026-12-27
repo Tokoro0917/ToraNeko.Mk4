@@ -11,7 +11,7 @@
 | 下フレーム | 1 | `mechanical/mk4_frame/lower_frame.dxf` | カーボン板 **0.6mm**、切り出し | 外の大きさは約 41 × 64mm。DXF の単位は mm |
 | ホイール | 2 | `mechanical/mk4_drive/wheel.stl` | DMM.make の**高精細アクリル** | 左右で同じ形 |
 | モーターマウント（左） | 1 | `mechanical/mk4_drive/motor_mount_left.stl` | 同じ［案］ | いちばん薄い壁は 0.5mm（カップ） |
-| モーターマウント（右） | 1 | `mechanical/mk4_drive/motor_mount_right.stl` | 同じ［案］ | 左とは逆の形 |
+| モーターマウント（右） | 1 | `mechanical/mk4_drive/motor_mount_right.stl` | 同じ［案］ | 左とは逆の形。2026-12-27 より前の STL は、左右の名前が逆だった |
 | 羽根 | 1 | `mechanical/mk4_fan/impeller.stl` | 光造形 | 羽と壁が 0.6mm。予備も作ると安心 |
 | ファンの台 | 1 | `mechanical/mk4_fan/fan_stand.stl` | 光造形 | |
 | エンコーダの基板の治具 | 1 | `mechanical/mk4_solder_jig/encoder_solder_jig.stl` | 光造形 | 組み立てに使う道具。機体には載らない |

@@ -422,7 +422,10 @@ def draw_preview(wheel_shape, mount, parts):
 
 
 def export_stl(part, name):
-    """STL は、いちばん下が 0 になるようにずらして出す。"""
+    """STL は、本物と同じ向きに直して、いちばん下が 0 になるようにずらして出す。
+    この CAD は y が後ろの向きなので、そのまま出すと鏡に映した形になり、マウントの左右が入れかわる
+    （2026-12-27 に直した。STEP は、ほかの CAD と重ねるので、もとの座標のまま）"""
+    part = part.mirror("XZ")
     bounds = part.val().BoundingBox()
     moved = part.translate((-bounds.xmin, -bounds.ymin, -bounds.zmin))
     cq.exporters.export(moved, str(OUT / f"{name}.stl"), tolerance=0.01, angularTolerance=0.1)

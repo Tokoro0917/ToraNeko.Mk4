@@ -8,4 +8,4 @@
 - [mk4-order.md](./mk4-order.md) — 基板を JLCPCB に頼む手順と、頼む前にすること
 - [mk4-shopping.md](./mk4-shopping.md) — 基板の部品の買い物リスト（店ごと）
 - [mk4-test-board-v1.md](./mk4-test-board-v1.md) — 壁センサの試し基板 V1 の回路（作らないことにした。2026-12-24。回路の説明として残す）
-- [mk4/mk4_concept.html](./mk4/mk4_concept.html) — Mk4 の形を 3D で見る（ブラウザで開く）
+- [mk4/mk4_concept.html](./mk4/mk4_concept.html) — Mk4 の形の、前の見本（部品 1 つずつまで入った新しい 3D は [mechanical/mk4_full/](../mechanical/mk4_full/README.md)）
