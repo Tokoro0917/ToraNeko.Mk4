@@ -6,5 +6,6 @@
 - [mk4-parts.md](./mk4-parts.md) — 部品の一覧・在庫・選び直す部品の候補
 - [mk4-mechanical-order.md](./mk4-mechanical-order.md) — 機械の部品をそろえて、組み立てる手順（買う磁石の選び方も）
 - [mk4-order.md](./mk4-order.md) — 基板を JLCPCB に頼む手順と、頼む前にすること
+- [mk4-shopping.md](./mk4-shopping.md) — 基板の部品の買い物リスト（店ごと）
 - [mk4-test-board-v1.md](./mk4-test-board-v1.md) — 壁センサの試し基板 V1 の回路（作らないことにした。2026-12-24。回路の説明として残す）
 - [mk4/mk4_concept.html](./mk4/mk4_concept.html) — Mk4 の形を 3D で見る（ブラウザで開く）
