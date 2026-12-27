@@ -93,6 +93,10 @@ CUP_STEP_T = 0.5         # 段の厚さ
 SLOT_CLEARANCE = 0.2     # エンコーダの基板と、すき間の後ろの面のあいだ
 ENCODER_SLOT_W = 6.4     # エンコーダの基板を差しこむすき間の幅（y の向き）
 ENCODER_SLOT_DOWN = 3.7  # すき間の下の端（ホイールの中心から下へ）。基板の下の端 3.6mm ＋ 0.1mm
+# すき間のうち、IC が入る外の側は、IC の大きさに合わせて狭く・浅くする。カップの付け根が太く残り、割れにくい（2026-12-27）
+ENCODER_IC_SLOT_W = 5.6     # IC が入る所の幅。IC の幅 5.0mm ＋ 左右 0.3mm
+ENCODER_IC_SLOT_DOWN = 3.4  # IC が入る所の下の端（ホイールの中心から下へ）。IC の足の先 3.2mm ＋ 0.2mm
+ENCODER_IC_SLOT_GAP = 0.1   # 狭い所の終わりと、エンコーダの基板の IC の面のすき間
 MOTOR_LIP_HOLE_D = 4.5   # モーターの前の出っ張りを通す穴（Mk3 と同じ）
 MOTOR_BORE_D = 8.1       # モーターを差す穴（Mk3 と同じ。きつめ）
 MOTOR_SLOT_W = 6.0       # モーターの穴の下を、この幅で下まで抜く（下フレームとのあいだが 0.25mm しかないため）
@@ -112,9 +116,13 @@ SCREW_BOSS = (3.0, 3.8, 0.2, 1.8)        # 前のねじのまわりを厚くす�
 # 43T の内側の面（x -0.8）から 0.2mm あけた所から、壁までを埋める。半径はピニオンの歯先（ホイールの中心から 6.21mm）に当たらない大きさ
 CUP_ROOT_R = 5.5
 CUP_ROOT_X0 = -0.6
-# 軽くするくぼみ（2026-12-11 に作者が選んだ「軽くする」）。壁の内側の面から掘る。エンコーダのすき間の後ろ
-POCKET = (1.7, 2.2, 7.6, 2.74, 8.74)     # x0（ここから壁の内の面まで掘る）, y0, y1, z0, z1。
-                                         # 高さは、下フレームの上の面から 0.74mm 上〜メイン基板の下の面から 2.7mm 下（車高を下げたとき、いっしょに 0.86 下げた）
+# 角の丸み（2026-12-27。作者：「割れにくい形に直して」）。とがった内側の角には力が集まり、そこから割れるので丸める
+# （同じ日に、壁の内の面の「軽くするくぼみ」もやめて、壁を厚いままにした）
+IC_SLOT_ROUND_R = 0.4    # エンコーダのすき間の角（IC が入る外の側）
+SLOT_ROUND_R = 0.3       # エンコーダのすき間の角（基板が入る内の側）。0.4 だと基板の角が少し当たった
+CUP_ROUND_R = 0.2        # カップと付け根の輪のあいだ。ホイールの出っ張りの角と 0.2mm のすき間が残る、いちばん大きい丸み
+ROOT_ROUND_R = 0.3       # 付け根の輪と、壁のあいだ。ピニオンの歯先まで 0.41mm 残る
+FINGER_ROUND_R = 0.4     # モーターの爪の外の面と、壁のあいだ
 # エンコーダの基板とメイン基板を、直角にはんだ付けする所（Mk3 と同じやり方。2026-12-11 に作者が決めた）。
 # メイン基板の縁は x = 0 で終わるので、パッドは 6 個とも、エンコーダの基板の内側の面（IC のない面）に並べる。
 # メイン基板の裏のパッドは、エンコーダの基板の面から内へ 1.0mm。そこにはんだが盛れるように、マウントの壁の上の端をくぼませる
@@ -213,6 +221,17 @@ def sector_x(inner_r, outer_r, deg0, deg1, x0, x1, y, z):
     return cq.Workplane("YZ", origin=(x0, 0, 0)).polyline(points).close().extrude(x1 - x0)
 
 
+def round_collar(radius, face_x, round_r):
+    """x の向きの円柱（半径 radius）が、面 x = face_x から外（-x）へ出る所の、内側の角を埋める輪。
+    断面は、角の四角から、円（半径 round_r）の 4 分の 1 をくりぬいた形。部品に重なるように、0.05mm ずつ中へ広げておく"""
+    outer = cyl_x(radius + round_r, face_x - round_r, face_x + 0.05)
+    outer = outer.cut(cyl_x(radius - 0.05, face_x - round_r - 1, face_x + 1))
+    ball_ring = cq.Workplane("XZ", origin=(face_x - round_r, AXLE_Y, AXLE_Z + radius + round_r)).circle(round_r)
+    # 円を、ホイールの中心の線（x の向き）のまわりに 1 回転させて、ドーナツの形にする
+    ball_ring = ball_ring.revolve(360, (0, -(radius + round_r), 0), (1, -(radius + round_r), 0))
+    return outer.cut(ball_ring)
+
+
 def wheel():
     """ホイール：外の面の板 ＋ タイヤを付ける輪 ＋ 43T をはめる出っ張り ＋ 真ん中のハブ（先に磁石の穴）。
     部品どうしは 0.1mm 重ねてから足す（ぴったり接するだけだと、1 つの形にならないことがあるため）"""
@@ -226,6 +245,31 @@ def wheel():
     return body
 
 
+def finger_foot(deg0, deg1):
+    """爪の根元を太くする足。壁に近いほど外へ太くなるように、薄い扇形を 4 段重ねて、丸みに近い形にする。"""
+    foot = None
+    step_x = FINGER_ROUND_R / 4
+    for i in range(4):
+        # 壁からの距離（その段の真ん中）で、丸みの円の、外への広がりを出す
+        from_wall = step_x * (i + 0.5)
+        rest = FINGER_ROUND_R - from_wall
+        wide = FINGER_ROUND_R - math.sqrt(FINGER_ROUND_R ** 2 - rest ** 2)
+        step = sector_x(MOTOR_BORE_D / 2 - 0.1, MOTOR_BORE_D / 2 + FINGER_T + wide, deg0, deg1,
+                        WALL_X1 - 0.1, WALL_X1 + step_x * (i + 1), MOTOR_Y, MOTOR_Z)
+        if foot is None:
+            foot = step
+        else:
+            foot = foot.union(step)
+    return foot
+
+
+def slot_cutter(x0, x1, width, down, round_r):
+    """エンコーダのすき間をくりぬく箱。縦の辺（"|Z"）と底の辺（"<Z" の面の辺）を先に丸めておくと、すき間の角が丸くなる。"""
+    slot = box(x0, x1, AXLE_Y - width / 2, AXLE_Y + width / 2, AXLE_Z - down, BOARD_BOTTOM_Z + 1)
+    slot = slot.edges("|Z").fillet(round_r)
+    return slot.faces("<Z").edges().fillet(round_r - 0.01)   # 縦の丸みと同じ半径だと、形を作れないことがある
+
+
 def motor_mount():
     """モーターマウント（左）：壁 ＋ 軸受を入れるカップ ＋ エンコーダを差しこむすき間 ＋ はんだを盛るくぼみ ＋ モーターを差す穴 ＋ 爪 ＋ ねじの下穴。"""
     body = box(WALL_X0, WALL_X1, WALL_Y0, WALL_Y1, FRAME_TOP_Z, BOARD_BOTTOM_Z)
@@ -234,13 +278,20 @@ def motor_mount():
     body = body.union(cyl_x(CUP_OUT_R, CUP_MOUTH_X, WALL_X0 + 0.1))
     # カップの付け根の輪（下は下フレームの上の面、上はメイン基板の下の面で切る）
     root = cyl_x(CUP_ROOT_R, CUP_ROOT_X0, WALL_X0 + 0.1).intersect(box(CUP_ROOT_X0 - 1, WALL_X0 + 1, -10, 30, FRAME_TOP_Z, BOARD_BOTTOM_Z))
+    # 付け根の角を丸める輪（2 か所）。上と下は、付け根の輪と同じ高さで切る
+    limit = box(CUP_ROOT_X0 - 1, WALL_X0 + 1, -10, 30, FRAME_TOP_Z, BOARD_BOTTOM_Z)
     body = body.union(root)
+    body = body.union(round_collar(CUP_OUT_R, CUP_ROOT_X0, CUP_ROUND_R).intersect(limit))
+    body = body.union(round_collar(CUP_ROOT_R, WALL_X0, ROOT_ROUND_R).intersect(limit))
     body = body.cut(cyl_x(BEARING_OD / 2, CUP_MOUTH_X - 1, BEARINGS_INNER_X))
     body = body.cut(cyl_x(CUP_STEP_D / 2, BEARINGS_INNER_X - 0.1, SLOT_X0 + 0.1))     # 段の穴（ハブと磁石が通る）
     # エンコーダの基板を上から差しこむすき間（カップの奥。IC が磁石のすぐ後ろに来る）。
     # カップの上の部分は、このすき間で切れる。カップは、下と横の残りと、段の輪で壁につながる
-    body = body.cut(box(SLOT_X0, SLOT_X1, AXLE_Y - ENCODER_SLOT_W / 2, AXLE_Y + ENCODER_SLOT_W / 2,
-                        AXLE_Z - ENCODER_SLOT_DOWN, BOARD_BOTTOM_Z + 1))
+    # 外の側は IC の幅、内の側は基板の幅。段をつけて 2 回くりぬく
+    board_face_x = ENCODER_X0 + ENCODER_IC[0]     # 基板の IC の面
+    step_x = board_face_x - ENCODER_IC_SLOT_GAP   # ここから内は、基板の幅
+    body = body.cut(slot_cutter(SLOT_X0, step_x + 0.5, ENCODER_IC_SLOT_W, ENCODER_IC_SLOT_DOWN, IC_SLOT_ROUND_R))
+    body = body.cut(slot_cutter(step_x, SLOT_X1, ENCODER_SLOT_W, ENCODER_SLOT_DOWN, SLOT_ROUND_R))
     # はんだを盛るくぼみ（すき間の内側の面から内へ、上の端を下げる）。y はエンコーダの基板の幅だけ
     body = body.cut(box(SLOT_X1 - 0.1, SLOT_X1 + SOLDER_RELIEF_W, AXLE_Y - ENCODER_BOARD_W / 2, AXLE_Y + ENCODER_BOARD_W / 2,
                         BOARD_BOTTOM_Z - SOLDER_RELIEF_H, BOARD_BOTTOM_Z + 1))
@@ -251,12 +302,10 @@ def motor_mount():
     for deg0, deg1 in FINGER_ANGLES:
         body = body.union(sector_x(MOTOR_BORE_D / 2 - 0.1, MOTOR_BORE_D / 2 + FINGER_T, deg0, deg1,
                                    WALL_X1 - 0.1, FINGER_X1, MOTOR_Y, MOTOR_Z))
+        body = body.union(finger_foot(deg0, deg1))
     body = body.cut(cyl_x(MOTOR_BORE_D / 2, MOTOR_FACE_X, FINGER_X1 + 1, MOTOR_Y, MOTOR_Z))
     body = body.cut(box(MOTOR_FACE_X, WALL_X1 + 1, MOTOR_Y - MOTOR_SLOT_W / 2, MOTOR_Y + MOTOR_SLOT_W / 2,
                         FRAME_TOP_Z - 1, MOTOR_Z))
-    # 軽くするくぼみ（壁の内の面から掘る）
-    pocket_x0, pocket_y0, pocket_y1, pocket_z0, pocket_z1 = POCKET
-    body = body.cut(box(pocket_x0, WALL_X1 + 1, pocket_y0, pocket_y1, pocket_z0, pocket_z1))
     # ねじの下穴（下から・上から）
     for x, y in SCREWS:
         body = body.cut(cq.Workplane("XY", origin=(x, y, FRAME_TOP_Z - 1)).circle(TAP_D / 2).extrude(TAP_DEPTH + 1))
@@ -347,13 +396,6 @@ def print_numbers():
                 lowest_finger_z = z
     print(f"モーターの爪 {len(FINGER_ANGLES)} 本、x {WALL_X1}〜{FINGER_X1}。いちばん低い所は床から {lowest_finger_z:.2f}mm"
           f"（下フレームの上の面から {lowest_finger_z - FRAME_TOP_Z:.2f}mm）")
-    pocket_x0, pocket_y0, pocket_y1, pocket_z0, pocket_z1 = POCKET
-    pocket_to_bore = (MOTOR_Y - MOTOR_BORE_D / 2) - pocket_y1
-    pocket_to_screw = pocket_y0 - (SCREWS[0][1] + TAP_D / 2)
-    print(f"くぼみ：x {pocket_x0}〜{WALL_X1}・y {pocket_y0}〜{pocket_y1}・z {pocket_z0}〜{pocket_z1}。"
-          f"すき間の後ろの面まで {pocket_x0 - SLOT_X1:.2f}mm、モーターの穴まで {pocket_to_bore:.2f}mm、"
-          f"前のねじの下穴まで {pocket_to_screw:.2f}mm、はんだのくぼみの下まで {BOARD_BOTTOM_Z - SOLDER_RELIEF_H - pocket_z1:.2f}mm、"
-          f"下の面まで {pocket_z0 - FRAME_TOP_Z:.2f}mm")
     print(f"壁の後ろの端と、後ろのねじの下穴：{WALL_Y1 - SCREWS[1][1] - TAP_D / 2:.2f}mm")
     outer_d, thickness, width = stretched_tire(TIRE_INNER_D)
     mk3_outer_d, _mk3_thickness, _mk3_width = stretched_tire(11.5)
