@@ -4,7 +4,8 @@
 出力:    同じディレクトリに
          lower_frame.step  … Fusion 360 で読み込む 3D（床からの高さに置いてある）
          lower_frame.dxf   … 外形と穴の線（カーボンの切り出しを頼むときに使う）
-         preview.png       … 上から見た確認図（タイヤ・ファン・スカートの枠などを重ねて描く）
+         preview.png       … 上から見た確認図（タイヤ・ファン・スカートなどを重ねて描く）
+         skirt_film.pdf    … フィルムを切る型紙（A4 に、縮めないで印刷する）
          ターミナルには、穴がフレームの縁に近すぎないかの確かめと、窓の数・重さを出す
 
 【座標】Mk3 の配置ガイド DXF（KiCad）と同じ。docs/mk4/mk4_concept.html（暫定の 3D）とも同じ。
@@ -15,7 +16,7 @@
 
 【形】KOGUMA Mk4 の形にならう（2026-12-01 に作者が決めた。docs/next-machine.md の 3 つ目）。
   縦 64mm、タイヤの所の幅 41mm、前後の端の幅 28mm。前後の端を斜めに細くし、タイヤの所を切り欠く。
-  スカートは Mk3 と同じ長方形の枠（2026-12-11 に作者が決めた）。
+  一次スカートは、前後いっぱいまでの長方形（2026-12-27 に作者が決めた。その前は Mk3 と同じ長方形）。
   肉抜きの窓は、スカートの外にだけあける（2026-12-11 に作者が決めた）。スカートの内側と、ファンの台の輪の内側は、
   窓をあけると空気が漏れて吸う力が落ちるので、あけない。
   モーターマウントは ../mk4_drive/drive.py で作った（2026-12-11）。ねじの位置とマウントの壁は、それに合わせてある。
@@ -70,9 +71,13 @@ FAN_EAR_SCREWS = [
     (FAN_X, FAN_Y - 12.9, "ファンの台の耳（前、270°）"),
 ]
 
-# スカートの枠（Mk3 と同じ長方形の枠。mechanical/skirt_slider/ の長方形の版）の外側 x0, x1, y0, y1。
-# 内側は約 730mm²（壁 1.2mm）。フレームの裏に両面テープで貼る
-SKIRT = (3.15, 23.65, -14.1, 28.7)
+# 一次スカート（吸う所を囲む長方形）の外側 x0, x1, y0, y1。
+# 2026-12-27 に、Mk3 と同じ長方形 (3.15, 23.65, -14.1, 28.7) から、前後いっぱいまで長くした（作者：「なるべく広くしたい」「Dで」）。
+# 横は、前のマウントのねじの頭（x = 3.55 まで）に重ならないように、両側を 0.6mm ずつ内へ寄せた
+SKIRT = (3.75, 23.05, -23.7, 33.7)
+SKIRT_WALL = 1.2       # 一次スカートのふちの幅（フィルムを貼る所）[mm]
+FILM_FLAP = 3.0        # フィルムが、一次スカートの外へ広がる幅（仮。貼って吸う力を測って決める）[mm]
+SCREW_HEAD_D = 2.9     # 裏に出るねじの頭の直径（仮）[mm]
 FAN_RING_R = 10.9      # ファンの台の止まった輪の外の半径（フレームの上に載る。2026-12-11 に 12.3 から小さくした）
 # モーターマウントが下フレームに載る所 x0, x1, y0, y1（../mk4_drive/drive.py の壁と、前のねじのまわりの出っ張り）
 MOTOR_WALLS = [(0.0, 3.0, -0.5, 20.0), (23.8, 26.8, -0.5, 20.0), (3.0, 3.8, 0.2, 1.8), (23.0, 23.8, 0.2, 1.8)]
@@ -244,6 +249,67 @@ def check_tire_cut():
           f"切り欠きは ±{cut_half:.2f}mm（すき間 {cut_half - half:.2f}mm）")
 
 
+def skirt_inside():
+    """一次スカートの内側（吸う所）の x0, x1, y0, y1。"""
+    x0, x1, y0, y1 = SKIRT
+    return x0 + SKIRT_WALL, x1 - SKIRT_WALL, y0 + SKIRT_WALL, y1 - SKIRT_WALL
+
+
+def film_outside():
+    """フィルムの外のふちの x0, x1, y0, y1。"""
+    x0, x1, y0, y1 = SKIRT
+    return x0 - FILM_FLAP, x1 + FILM_FLAP, y0 - FILM_FLAP, y1 + FILM_FLAP
+
+
+def check_skirt():
+    """吸う所の広さと、スカートがねじの頭に重ならないか・フィルムが板からはみ出さないかを出す。"""
+    x0, x1, y0, y1 = skirt_inside()
+    print(f"一次スカート：内側 {x1 - x0:.1f} × {y1 - y0:.1f}mm ＝ {(x1 - x0) * (y1 - y0):.0f}mm²")
+    x0, x1, y0, y1 = SKIRT
+    skirt = box(x0, y0, x1, y1)
+    for x, y, name in MOUNT_SCREWS:
+        gap = skirt.distance(Point(x, y)) - SCREW_HEAD_D / 2
+        print(f"  {name}のねじの頭まで {gap:.2f}mm")
+    x0, x1, y0, y1 = film_outside()
+    outside = box(x0, y0, x1, y1).difference(ShapelyPolygon(outline_points()))
+    print(f"フィルム：外の大きさ {x1 - x0:.1f} × {y1 - y0:.1f}mm、板からはみ出す広さ {outside.area:.1f}mm²")
+
+
+def draw_film_template():
+    """フィルムを切る型紙を、A4 の本当の大きさで PDF に出す。"""
+    page_width_mm = 210.0
+    page_height_mm = 297.0
+    fig = plt.figure(figsize=(page_width_mm / 25.4, page_height_mm / 25.4))   # 1 インチ = 25.4mm
+    ax = fig.add_axes([0, 0, 1, 1])   # 紙いっぱいを、mm の目もりで使う
+    ax.set_xlim(0, page_width_mm)
+    ax.set_ylim(page_height_mm, 0)
+    ax.axis("off")
+    # 底板の中心（CENTER_X, AXLE_Y）を、紙の (105, 110) に置く
+    move_x = 105.0 - CENTER_X
+    move_y = 110.0 - AXLE_Y
+    frame_points = []
+    for x, y in outline_points():
+        frame_points.append((x + move_x, y + move_y))
+    ax.add_patch(Polygon(frame_points, closed=True, fill=False, edgecolor="#999999", linewidth=0.4, linestyle="--"))
+    x0, x1, y0, y1 = film_outside()
+    ax.add_patch(Rectangle((x0 + move_x, y0 + move_y), x1 - x0, y1 - y0, fill=False, edgecolor="black", linewidth=0.5))
+    x0, x1, y0, y1 = skirt_inside()
+    ax.add_patch(Rectangle((x0 + move_x, y0 + move_y), x1 - x0, y1 - y0, fill=False, edgecolor="black", linewidth=0.5))
+    x0, x1, y0, y1 = SKIRT
+    ax.add_patch(Rectangle((x0 + move_x, y0 + move_y), x1 - x0, y1 - y0, fill=False, edgecolor="#d1495b", linewidth=0.4))
+    ax.text(105, 35, "Mk4 スカートのフィルムの型紙", ha="center", fontsize=14)
+    ax.text(105, 45, "倍率 100% で印刷する。下の線が 50mm なら成功", ha="center", fontsize=10)
+    ax.text(105, 72, "前", ha="center", fontsize=10)
+    ax.plot([80, 130], [165, 165], color="black", linewidth=0.8)
+    ax.plot([80, 80], [163, 167], color="black", linewidth=0.8)
+    ax.plot([130, 130], [163, 167], color="black", linewidth=0.8)
+    ax.text(105, 172, "50mm", ha="center", fontsize=9)
+    ax.text(105, 185, "黒い線：切る（外のふちと、中の穴）　赤い線：ここから内側を底板に貼る　灰色の破線：底板", ha="center", fontsize=9)
+    ax.text(105, 193, f"外へ広がる幅は {FILM_FLAP:.0f}mm（仮）", ha="center", fontsize=9)
+    # 日付を入れない（中身が同じなら、同じファイルになるように）
+    fig.savefig(OUT / "skirt_film.pdf", metadata={"CreationDate": None})
+
+
 def print_weight(solid):
     """体積と密度から、重さの見積もりを出す（25g の目標の見積もりに使う）。"""
     volume_mm3 = solid.val().Volume()
@@ -272,7 +338,11 @@ def draw_preview(windows):
         ax.add_patch(Rectangle((x0, AXLE_Y - TIRE_RADIUS), x1 - x0, 2 * TIRE_RADIUS,
                                fill=False, edgecolor="#d1495b", linewidth=1.2))
     x0, x1, y0, y1 = SKIRT
-    ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, edgecolor="#3c8dbc", linewidth=1.2, linestyle="--"))
+    ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, edgecolor="#3c8dbc", linewidth=1.4))
+    x0, x1, y0, y1 = film_outside()
+    ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, edgecolor="#d070a0", linewidth=1.2, linestyle="--"))
+    for x, y, _name in MOUNT_SCREWS:
+        ax.add_patch(Circle((x, y), SCREW_HEAD_D / 2, fill=False, edgecolor="#d1495b", linewidth=0.8))
     ax.add_patch(Circle((FAN_X, FAN_Y), FAN_RING_R, fill=False, edgecolor="#f0a202", linewidth=1.2))
     for x0, x1, y0, y1 in MOTOR_WALLS:
         ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, edgecolor="#7a7f8c", linewidth=1.0, linestyle=":"))
@@ -285,7 +355,7 @@ def draw_preview(windows):
     ax.set_ylabel("y [mm]（- が前）")
     ax.set_title("Mk4 下フレーム（カーボン 0.6mm）", fontsize=11)
     note = ("黒：下フレーム（3D では角を 1mm 丸めてある）　白：穴と肉抜きの窓　赤：タイヤ　橙：ファンの台の輪\n"
-            "青の破線：スカートの枠（Mk3）　灰の点線：モーターマウントが載る所")
+            "青：一次スカート　桃の破線：フィルムの外のふち　赤い丸：ねじの頭　灰の点線：モーターマウントが載る所")
     fig.text(0.5, 0.01, note, ha="center", fontsize=8)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(OUT / "preview.png")
@@ -298,8 +368,10 @@ if __name__ == "__main__":
     cq.exporters.export(frame, str(OUT / "lower_frame.step"))
     export_dxf(frame)
     draw_preview(windows)
+    draw_film_template()
     check_hole_edges()
     check_tire_cut()
+    check_skirt()
     window_area = 0.0
     for window in windows:
         window_area += window.area
