@@ -37,7 +37,7 @@ FRAME_STEP = OUT.parent / "mk4_frame" / "lower_frame.step"
 # ---- 調整用パラメータ ------------------------------------------------------
 FAN_X = 13.4           # ファンの中心（下フレームの吸い込みの穴の中心と同じ）
 FAN_Y = -8.0
-FRAME_TOP_Z = 2.1      # 下フレームの上の面の、床からの高さ（車高 1.5 ＋ 厚さ 0.6。../mk4_frame/lower_frame.py）
+FRAME_TOP_Z = 2.0      # 下フレームの上の面の、床からの高さ（車高 1.5 ＋ 厚さ 0.5。2026-12-27 に板が薄くなり、ファンは全部 0.1mm 下がった。../mk4_frame/lower_frame.py）
 
 # ファンのモーター（CL-0614）。Mk3 の STEP（MK06-45）から読んだ値（作者が正しいと答えた。2026-12-11）
 MOTOR_D = 6.0          # 本体の直径
@@ -84,7 +84,7 @@ EAR_TAP_D = 1.1        # M1.4 のねじを、樹脂に直接ねじ込む下穴
 
 # 左右の当て（左）。右は機体の中心線 x = FAN_X で折り返す。
 # 輪の後ろの所は、左右のモーターマウントのあいだに入っている。そこから左右へ当てを出し、
-# マウントの前のねじのまわりの出っ張り（../mk4_drive/drive.py の SCREW_BOSS：x 3.0〜3.8・y 0.2〜1.8・床から 6.46 まで）の
+# マウントの前のねじのまわりの出っ張り（../mk4_drive/drive.py の SCREW_BOSS：x 3.0〜3.8・y 0.2〜1.8・床から 5.5 まで）の
 # 内の面に当てる。左右のマウントではさんで、台が左右・回る向きに動かないようにする
 # （2026-12-11。作者：「モータマウントふたつの間にはさまるようにすれば突起を作らなくてもいいのでは？」）
 PAD_X = (3.85, 9.0)    # 当ての x の範囲（出っ張りの内の面 x 3.8 に 0.05mm のすき間。輪の中まで伸ばして、輪の内の円で切る）
@@ -94,17 +94,17 @@ RESIN_DENSITY = 1.15   # 光造形の樹脂の密度 [g/cm³]（重さの見積�
 
 
 # ---- 高さ（上のパラメータから決まる。床から [mm]）-------------------------------
-IMPELLER_BOTTOM_Z = FRAME_TOP_Z + IMPELLER_GAP          # 羽の下の端 2.60
-BLADE_TOP_Z = IMPELLER_BOTTOM_Z + BLADE_H               # 羽の上の端 ＝ 上の板の下の面 4.60
-PLATE_TOP_Z = BLADE_TOP_Z + PLATE_T                     # 上の板の上の面 5.20
-HUB_TOP_Z = PLATE_TOP_Z + HUB_ABOVE_PLATE               # ハブの上の端 5.50
-FLOOR_BOTTOM_Z = HUB_TOP_Z + PLATE_TO_FLOOR             # モーターの下の床の下の面 5.90
-MOTOR_BOTTOM_Z = FLOOR_BOTTOM_Z + SOCKET_FLOOR_T        # モーターの本体の下の面 6.20
-BOSS_BOTTOM_Z = MOTOR_BOTTOM_Z - MOTOR_BOSS_H           # 出っ張りの下の面 5.70
-SHAFT_TIP_Z = BOSS_BOTTOM_Z - SHAFT_L                   # 軸の先 2.70
-MOTOR_TOP_Z = MOTOR_BOTTOM_Z + MOTOR_L                  # モーターの上の端 18.20
-RING_TOP_Z = PLATE_TOP_Z + SPOKE_GAP                    # 止まった輪の上の端 ＝ 腕の下の面 5.64
-SPOKE_TOP_Z = RING_TOP_Z + SPOKE_H                      # 腕の上の端 6.84
+IMPELLER_BOTTOM_Z = FRAME_TOP_Z + IMPELLER_GAP          # 羽の下の端 2.50
+BLADE_TOP_Z = IMPELLER_BOTTOM_Z + BLADE_H               # 羽の上の端 ＝ 上の板の下の面 4.50
+PLATE_TOP_Z = BLADE_TOP_Z + PLATE_T                     # 上の板の上の面 5.10
+HUB_TOP_Z = PLATE_TOP_Z + HUB_ABOVE_PLATE               # ハブの上の端 5.40
+FLOOR_BOTTOM_Z = HUB_TOP_Z + PLATE_TO_FLOOR             # モーターの下の床の下の面 5.80
+MOTOR_BOTTOM_Z = FLOOR_BOTTOM_Z + SOCKET_FLOOR_T        # モーターの本体の下の面 6.10
+BOSS_BOTTOM_Z = MOTOR_BOTTOM_Z - MOTOR_BOSS_H           # 出っ張りの下の面 5.60
+SHAFT_TIP_Z = BOSS_BOTTOM_Z - SHAFT_L                   # 軸の先 2.60
+MOTOR_TOP_Z = MOTOR_BOTTOM_Z + MOTOR_L                  # モーターの上の端 18.10
+RING_TOP_Z = PLATE_TOP_Z + SPOKE_GAP                    # 止まった輪の上の端 ＝ 腕の下の面 5.54
+SPOKE_TOP_Z = RING_TOP_Z + SPOKE_H                      # 腕の上の端 6.74
 SOCKET_TOP_Z = MOTOR_BOTTOM_Z + SOCKET_DEPTH            # モーターを差す穴の上の端
 RING_IN_R = BLADE_R + WALL_T + RING_GAP                 # 止まった輪の内の半径 10.1
 RING_OUT_R = RING_IN_R + RING_T                         # 止まった輪の外の半径 10.9
@@ -240,7 +240,7 @@ def draw_preview():
             x0 = sign * r0
             x1 = sign * r1
             side.add_patch(Rectangle((min(x0, x1), z0), abs(x1 - x0), z1 - z0, facecolor=color, edgecolor="black", linewidth=0.4))
-        rect(5.0, 16.0, FRAME_TOP_Z - 0.6, FRAME_TOP_Z, "#2b2e33")                           # 下フレーム（穴 φ10 の外）
+        rect(5.0, 16.0, FRAME_TOP_Z - 0.5, FRAME_TOP_Z, "#2b2e33")                           # 下フレーム（穴 φ10 の外）
         rect(BLADE_R, BLADE_R + WALL_T, IMPELLER_BOTTOM_Z, BLADE_TOP_Z, "#8fd0f0")            # 回る外の壁
         rect(SHAFT_HOLE_D / 2, BLADE_R + WALL_T, BLADE_TOP_Z, PLATE_TOP_Z, "#8fd0f0")         # 上の板
         rect(SHAFT_HOLE_D / 2, HUB_R, IMPELLER_BOTTOM_Z, HUB_TOP_Z, "#8fd0f0")                # ハブ

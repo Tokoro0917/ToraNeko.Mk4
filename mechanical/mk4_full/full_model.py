@@ -33,7 +33,7 @@ CENTER_X = 13.4
 BOARD_BOTTOM_Z = 11.44
 BOARD_TOP_Z = 12.24
 FRAME_BOTTOM_Z = 1.5
-FRAME_TOP_Z = 2.1
+FRAME_TOP_Z = 2.0
 
 # 電池（ヤシの木 100mAh、12 × 25 × 6mm）。部品の上に絶縁のシートをはさんで置く（専用の台は作らない。2026-12-27 作者：「いらない」）
 BATTERIES = [("左", 1.4, 13.2), ("右", 13.6, 25.4)]   # x の範囲
