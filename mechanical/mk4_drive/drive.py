@@ -134,8 +134,10 @@ SOLDER_RELIEF_W = 0.9    # くぼみの幅（すき間の内側の面から、�
 SOLDER_RELIEF_H = 2.1    # くぼみの深さ（メイン基板の裏から下へ）。エンコーダの基板の、パッド（上から 1.0mm）と、その下のコンデンサ（1.8mm まで）が入る
 
 # ホイール
-RIM_T = 0.6              # タイヤを付ける輪の厚さ（DMM の「支えられていない壁」0.6mm）
-DISC_T = 0.6             # 外の面の板の厚さ
+DISC_T = 0.6             # 外の面の板の厚さのうち、タイヤの外の面より内の分
+DISC_OUT_T = 0.4         # 板を、タイヤの外の面より外へ厚くする分（2026-12-27。横から押されたときに、板がいちばん弱かった）。
+                         # 外の面は x -6.7 で、下フレームのいちばん外（-7.1）より 0.4mm 内
+WHEEL_ROUND_R = 0.2      # 板の内の角の丸み。カップの口と軸受は板から 0.2mm はなれているので当たらない
 DISC_GAP = 0.2           # 外の面の板と、カップの口のすき間
 HUB_HOLE_D = 4.0         # ハブを外の面から中空にする穴（軽くするため。玄3 もハブは中空）。ハブの壁は 1mm
 MAGNET_FLOOR_T = 0.6     # 中空の穴と磁石の穴のあいだに残す床の厚さ
@@ -253,16 +255,25 @@ def cup_outside():
 
 
 def wheel():
-    """ホイール：外の面の板 ＋ タイヤを付ける輪 ＋ 43T をはめる出っ張り ＋ 真ん中のハブ（先に磁石の穴）。
-    部品どうしは 0.1mm 重ねてから足す（ぴったり接するだけだと、1 つの形にならないことがあるため）"""
+    """ホイール：外の面の板 ＋ タイヤと 43T を付ける輪 ＋ 真ん中のハブ（先に磁石の穴）。
+    半分の断面を 1 枚描いて、ホイールの中心の線のまわりに 1 回転させる。断面は、横が x、縦が中心からの距離"""
+    outer_x = TIRE_OUTER_X - DISC_OUT_T           # 外の板の外の面
     seat_r = TIRE_INNER_D / 2
-    body = cyl_x(seat_r, TIRE_OUTER_X, DISC_INNER_X)                                       # 外の面の板
-    body = body.union(tube_x(seat_r - RIM_T, seat_r, DISC_INNER_X - 0.1, TIRE_INNER_X))     # タイヤを付ける輪
-    body = body.union(tube_x(BOSS_IN_R, GEAR_BORE / 2, DISC_INNER_X - 0.1, GEAR_INNER_X))  # 43T をはめる出っ張り
-    body = body.union(cyl_x(BEARING_ID / 2, DISC_INNER_X - 0.1, HUB_END_X))                # ハブ（軸受の内輪に入る）
-    body = body.cut(cyl_x(MAGNET_D / 2, MAGNET_X0, HUB_END_X + 1))                         # 磁石を入れる穴
-    body = body.cut(cyl_x(HUB_HOLE_D / 2, TIRE_OUTER_X - 1, MAGNET_X0 - MAGNET_FLOOR_T))  # ハブの中空（外の面から）
-    return body
+    hub_r = BEARING_ID / 2
+    hole_end_x = MAGNET_X0 - MAGNET_FLOOR_T       # ハブの中空の穴の底
+    k = WHEEL_ROUND_R
+    near = k * (1 - math.sqrt(0.5))               # 丸みの真ん中の点が、角からどれだけ離れるか
+    section = cq.Workplane("XY").moveTo(hole_end_x, 0)
+    section = section.lineTo(hole_end_x, HUB_HOLE_D / 2).lineTo(outer_x, HUB_HOLE_D / 2)       # ハブの中空の穴
+    section = section.lineTo(outer_x, seat_r).lineTo(TIRE_INNER_X, seat_r)                     # 外の面と、タイヤを付ける所
+    section = section.lineTo(TIRE_INNER_X, GEAR_BORE / 2).lineTo(GEAR_INNER_X, GEAR_BORE / 2)  # 43T をはめる所
+    section = section.lineTo(GEAR_INNER_X, BOSS_IN_R).lineTo(DISC_INNER_X + k, BOSS_IN_R)      # 43T をはめる所の内側
+    section = section.threePointArc((DISC_INNER_X + near, BOSS_IN_R - near), (DISC_INNER_X, BOSS_IN_R - k))
+    section = section.lineTo(DISC_INNER_X, hub_r + k)                                          # 板の内の面
+    section = section.threePointArc((DISC_INNER_X + near, hub_r + near), (DISC_INNER_X + k, hub_r))
+    section = section.lineTo(HUB_END_X, hub_r).lineTo(HUB_END_X, MAGNET_D / 2)                 # ハブの外の面と先
+    section = section.lineTo(MAGNET_X0, MAGNET_D / 2).lineTo(MAGNET_X0, 0).close()             # 磁石を入れる穴
+    return section.revolve(360, (0, 0, 0), (1, 0, 0)).translate((0, AXLE_Y, AXLE_Z))
 
 
 def finger_foot(deg0, deg1):
