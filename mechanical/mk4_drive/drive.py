@@ -98,6 +98,10 @@ ENCODER_IC_SLOT_W = 5.6     # IC が入る所の幅。IC の幅 5.0mm ＋ 左右
 ENCODER_IC_SLOT_DOWN = 3.4  # IC が入る所の下の端（ホイールの中心から下へ）。IC の足の先 3.2mm ＋ 0.2mm
 ENCODER_IC_SLOT_GAP = 0.1   # 狭い所の終わりと、エンコーダの基板の IC の面のすき間
 MOTOR_LIP_HOLE_D = 4.5   # モーターの前の出っ張りを通す穴（Mk3 と同じ）
+# モーターの前の面が当たる壁は、x 0〜0.4 の 0.4mm しかなく、DMM の決まり（0.5mm 以上）より薄かった。
+# モーターのまわりだけ、壁を外へ厚くして 0.5mm にする（2026-12-27）。ピニオンまでは 0.3mm 残る
+MOTOR_PAD_T = 0.1        # 外へ厚くする量
+MOTOR_PAD_HALF = 4.65    # 厚くする所の、モーターの軸からの広がり（穴の半径 4.05 ＋ 0.6）
 MOTOR_BORE_D = 8.1       # モーターを差す穴（Mk3 と同じ。きつめ）
 MOTOR_SLOT_W = 6.0       # モーターの穴の下を、この幅で下まで抜く（下フレームとのあいだが 0.25mm しかないため）
 FINGER_X1 = 5.0          # モーターを上から押さえる爪の内側の端（Mk3 と同じ）
@@ -109,7 +113,7 @@ TAP_D = 1.1              # M1.4 のねじを樹脂に直接ねじ込む下穴（
 TAP_DEPTH = 3.0
 SCREWS = [(2.1, 0.8), (1.5, 18.75)]      # ねじの位置 (x, y)。下フレームの裏からと、メイン基板の上から、同じ位置に入れる
                                          # 前は Mk3 の (1.5, 1.25) だと下フレームの切り欠きの縁から 0.65mm しかないので、内へ寄せた
-SCREW_BOSS = (3.0, 3.8, 0.2, 1.8)        # 前のねじのまわりを厚くする出っ張り x0, x1, y0, y1（下から 3.5mm の高さまで）
+SCREW_BOSS = (3.0, 3.8, 0.2, 1.8)        # 前のねじのまわりを厚くする出っ張り x0, x1, y0, y1（下から上まで。2026-12-27。前は下の 3.5mm だけで、上のねじの下穴と壁の面が 0.35mm しかなかった）
                                          # 内の面（x 3.8）に、ファンの台の左右の当てが当たる（../mk4_fan/fan.py。左右のマウントで台をはさむ）
 # カップの付け根を太くする輪（2026-12-11 に作者が選んだ「カップのつながり」）。
 # カップの上は、エンコーダのすき間で切れているので、付け根（壁の外の面のすぐ外）を大きな輪にして、横と下を太くする。
@@ -138,7 +142,7 @@ MAGNET_FLOOR_T = 0.6     # 中空の穴と磁石の穴のあいだに残す床�
 MAGNET_D = 4.0           # 磁石 φ4（玄3 と同じ。2026-12-11 に作者が決めた）。ハブの先の穴に接着する（ハブの壁は 1mm 残る）
 MAGNET_L = 1.0           # 磁石の厚さ（仮。買う磁石が決まったら直す）
 ENCODER_GAP = 0.5        # 磁石とエンコーダの IC のすき間（Mk3 と同じ）
-ACRYLIC_DENSITY = 1.18   # DMM の高精細アクリルの密度 [g/cm³]（ページに値がないので、アクリル系の樹脂のふつうの値。仮）
+ACRYLIC_DENSITY = 1.19   # DMM の高精細アクリル（ProJet2500）の密度 [g/cm³]（DMM の物性表）
 
 # エンコーダ（確かめ用。AS5047P、TSSOP14）。足は上下に出る
 # 2026-12-25 に直した：前は 1.0 × 4.0 × 5.0 と小さく書いていて、足の先（上下 6.4mm）と、いちばん厚いときの 1.2mm が入っていなかった
@@ -221,15 +225,31 @@ def sector_x(inner_r, outer_r, deg0, deg1, x0, x1, y, z):
     return cq.Workplane("YZ", origin=(x0, 0, 0)).polyline(points).close().extrude(x1 - x0)
 
 
-def round_collar(radius, face_x, round_r):
-    """x の向きの円柱（半径 radius）が、面 x = face_x から外（-x）へ出る所の、内側の角を埋める輪。
-    断面は、角の四角から、円（半径 round_r）の 4 分の 1 をくりぬいた形。部品に重なるように、0.05mm ずつ中へ広げておく"""
-    outer = cyl_x(radius + round_r, face_x - round_r, face_x + 0.05)
-    outer = outer.cut(cyl_x(radius - 0.05, face_x - round_r - 1, face_x + 1))
-    ball_ring = cq.Workplane("XZ", origin=(face_x - round_r, AXLE_Y, AXLE_Z + radius + round_r)).circle(round_r)
-    # 円を、ホイールの中心の線（x の向き）のまわりに 1 回転させて、ドーナツの形にする
-    ball_ring = ball_ring.revolve(360, (0, -(radius + round_r), 0), (1, -(radius + round_r), 0))
-    return outer.cut(ball_ring)
+def cup_outside():
+    """カップの外の形（中はまだ詰まっている）。カップの筒・付け根の輪・2 か所の角の丸みを、1 つの断面で描いて、
+    ホイールの中心の線のまわりに 1 回転させる。
+    丸みを別の輪として足すと、エラーも出さずに消えることがあったので、はじめから 1 つの形にした（2026-12-27）"""
+    inside_x = WALL_X0 + 0.5        # 壁の中へ 0.5mm 入れて、しっかり重ねる
+    wall_x = WALL_X0
+    arc = math.sqrt(0.5)            # 円の 4 分の 1 の、真ん中の点を出すための値（cos 45°）
+    # 断面。横が x、縦がホイールの中心からの距離
+    section = cq.Workplane("XY").moveTo(CUP_MOUTH_X, 0).lineTo(CUP_MOUTH_X, CUP_OUT_R)
+    section = section.lineTo(CUP_ROOT_X0 - CUP_ROUND_R, CUP_OUT_R)
+    # カップと、付け根の輪のあいだの丸み
+    section = section.threePointArc((CUP_ROOT_X0 - CUP_ROUND_R + CUP_ROUND_R * arc, CUP_OUT_R + CUP_ROUND_R - CUP_ROUND_R * arc),
+                                    (CUP_ROOT_X0, CUP_OUT_R + CUP_ROUND_R))
+    section = section.lineTo(CUP_ROOT_X0, CUP_ROOT_R).lineTo(wall_x - ROOT_ROUND_R, CUP_ROOT_R)
+    # 付け根の輪と、壁のあいだの丸み
+    section = section.threePointArc((wall_x - ROOT_ROUND_R + ROOT_ROUND_R * arc, CUP_ROOT_R + ROOT_ROUND_R - ROOT_ROUND_R * arc),
+                                    (wall_x, CUP_ROOT_R + ROOT_ROUND_R))
+    section = section.lineTo(inside_x, CUP_ROOT_R + ROOT_ROUND_R).lineTo(inside_x, 0).close()
+    cup = section.revolve(360, (0, 0, 0), (1, 0, 0)).translate((0, AXLE_Y, AXLE_Z))
+    # 付け根の輪のはみ出しを切る：上（メイン基板の下の面）・下（下フレームの上の面）・前（壁の前の端）
+    # カップの筒はメイン基板の下の面より 0.8mm 高い（基板はタイヤの切り欠きでよけている）ので、筒は切らない
+    cut_x = CUP_ROOT_X0 - CUP_ROUND_R - 0.1     # 付け根の丸みの、すぐ外
+    cup = cup.cut(box(cut_x, inside_x + 1, -10, 30, BOARD_BOTTOM_Z, BOARD_BOTTOM_Z + 10))
+    cup = cup.cut(box(cut_x, inside_x + 1, -10, 30, FRAME_TOP_Z - 10, FRAME_TOP_Z))
+    return cup.cut(box(cut_x, inside_x + 1, -10, WALL_Y0, -10, 30))
 
 
 def wheel():
@@ -273,16 +293,12 @@ def slot_cutter(x0, x1, width, down, round_r):
 def motor_mount():
     """モーターマウント（左）：壁 ＋ 軸受を入れるカップ ＋ エンコーダを差しこむすき間 ＋ はんだを盛るくぼみ ＋ モーターを差す穴 ＋ 爪 ＋ ねじの下穴。"""
     body = box(WALL_X0, WALL_X1, WALL_Y0, WALL_Y1, FRAME_TOP_Z, BOARD_BOTTOM_Z)
-    body = body.union(box(SCREW_BOSS[0], SCREW_BOSS[1], SCREW_BOSS[2], SCREW_BOSS[3], FRAME_TOP_Z, FRAME_TOP_Z + 3.5))
+    # モーターの前の面が当たる壁を、外へ少し厚くする。
+    body = body.union(box(WALL_X0 - MOTOR_PAD_T, WALL_X0 + 0.1, MOTOR_Y - MOTOR_PAD_HALF, MOTOR_Y + MOTOR_PAD_HALF,
+                          FRAME_TOP_Z, MOTOR_Z + MOTOR_PAD_HALF))
+    body = body.union(box(SCREW_BOSS[0], SCREW_BOSS[1], SCREW_BOSS[2], SCREW_BOSS[3], FRAME_TOP_Z, BOARD_BOTTOM_Z))
     # カップ：壁から外へ出す。中に軸受を 2 個入れ、奥の段で外輪を止める
-    body = body.union(cyl_x(CUP_OUT_R, CUP_MOUTH_X, WALL_X0 + 0.1))
-    # カップの付け根の輪（下は下フレームの上の面、上はメイン基板の下の面で切る）
-    root = cyl_x(CUP_ROOT_R, CUP_ROOT_X0, WALL_X0 + 0.1).intersect(box(CUP_ROOT_X0 - 1, WALL_X0 + 1, -10, 30, FRAME_TOP_Z, BOARD_BOTTOM_Z))
-    # 付け根の角を丸める輪（2 か所）。上と下は、付け根の輪と同じ高さで切る
-    limit = box(CUP_ROOT_X0 - 1, WALL_X0 + 1, -10, 30, FRAME_TOP_Z, BOARD_BOTTOM_Z)
-    body = body.union(root)
-    body = body.union(round_collar(CUP_OUT_R, CUP_ROOT_X0, CUP_ROUND_R).intersect(limit))
-    body = body.union(round_collar(CUP_ROOT_R, WALL_X0, ROOT_ROUND_R).intersect(limit))
+    body = body.union(cup_outside())
     body = body.cut(cyl_x(BEARING_OD / 2, CUP_MOUTH_X - 1, BEARINGS_INNER_X))
     body = body.cut(cyl_x(CUP_STEP_D / 2, BEARINGS_INNER_X - 0.1, SLOT_X0 + 0.1))     # 段の穴（ハブと磁石が通る）
     # エンコーダの基板を上から差しこむすき間（カップの奥。IC が磁石のすぐ後ろに来る）。
@@ -381,6 +397,10 @@ def print_numbers():
           f"歯先と床 {AXLE_Z - GEAR_TIP_R:.2f}mm")
     print(f"カップ：外 φ{2 * CUP_OUT_R:.1f}、x {CUP_MOUTH_X:.2f}〜{WALL_X0:.2f}。"
           f"軸受 {BEARING_COUNT} 個 x {CUP_MOUTH_X:.2f}〜{BEARINGS_INNER_X:.2f}")
+    # モーターの軸の 3mm 上で、できあがりの形から細い棒を抜き出して、壁の厚さを測る（足した壁が消えていないかの確かめ）
+    probe = motor_mount().intersect(box(-3, 3, MOTOR_Y - 0.05, MOTOR_Y + 0.05, MOTOR_Z + 2.95, MOTOR_Z + 3.05)).val().BoundingBox()
+    print(f"モーターの前の面が当たる壁：{probe.xmax - probe.xmin:.2f}mm（0.5mm 以上ならよい）、"
+          f"ピニオンまで {-MOTOR_PAD_T - PINION_INNER_X:.2f}mm")
     print(f"モーターの下と下フレーム：{MOTOR_Z - MOTOR_D / 2 - FRAME_TOP_Z:.2f}mm、"
           f"カップの下と下フレーム：{AXLE_Z - CUP_OUT_R - FRAME_TOP_Z:.2f}mm")
     slot_to_motor = (MOTOR_Y - MOTOR_BORE_D / 2) - (AXLE_Y + ENCODER_SLOT_W / 2)

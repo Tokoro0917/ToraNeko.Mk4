@@ -45,7 +45,7 @@ AXLE_Y = 5.0             # タイヤの軸の y
 # 材料の密度 [g/cm³]
 CARBON_DENSITY = 1.55    # カーボン板（../mk4_frame/lower_frame.py と同じ）
 PCB_DENSITY = 1.87       # 基板（../mk4_board/main_board.py と同じ）
-ACRYLIC_DENSITY = 1.18   # DMM の高精細アクリル（../mk4_drive/drive.py と同じ。仮）
+ACRYLIC_DENSITY = 1.19   # DMM の高精細アクリル（../mk4_drive/drive.py と同じ。DMM の物性表）
 RESIN_DENSITY = 1.15     # 光造形の樹脂（../mk4_fan/fan.py と同じ）
 BRASS_DENSITY = 8.5      # 真鍮（43T・ピニオン）
 STEEL_DENSITY = 7.8      # 鉄（軸受）
