@@ -19,9 +19,9 @@
   - ハブの先の穴に、φ4 の磁石を入れる（玄3 と同じ φ4。作者が決めた：「磁石はΦ４つかう」）。
     エンコーダの IC は、マウントの壁の中のすき間（上から差しこむ）にあり、すぐ後ろから磁石に向く
   - カップはホイールの中に入りこむ。大きい歯車はホイールの出っ張り（カップのまわり）にはめるので、穴を φ10.4 にする
-    （作者が選んだ：「ホイールの出っ張りにはめる」）。Mk3 と同じ 41T だと歯の根元まで真鍮が 0.57mm しか残らないので、
-    43T にして 0.88mm にした（2026-12-11 に作者が選んだ）
-  - 歯車は m0.3 11:43（ピニオンは Mk3 と同じ 11T。玄3 のような歯車と一体のホイールにはしない）。タイヤは φ15.5
+    （作者が選んだ：「ホイールの出っ張りにはめる」）。余っている Mk3 の 41T の穴を φ8 から φ10.4 に広げて使う
+    （2026-12-28 に作者が決めた：「41の方が金かからない」。歯の根元まで残る真鍮は 0.57mm。それまでは 43T だった）
+  - 歯車は m0.3 11:41（どちらも Mk3 と同じ物。玄3 のような歯車と一体のホイールにはしない）。タイヤは φ15.5
   - 軸受は、外輪をカップに、内輪をハブに接着する（玄3 と同じ。分解はできなくなる）
 """
 import math
@@ -56,16 +56,16 @@ TIRE_OUTER_X = -6.3      # タイヤの外の面（Mk3 と同じ。下フレー�
 TIRE_W = 3.5             # タイヤを付ける所（ホイールの輪）の幅。Mk3 と同じ。伸ばしたタイヤの幅は約 3.3
 AXLE_Z = TIRE_D / 2      # ホイールの中心の高さ（タイヤの半径）
 
-# 歯車（m0.3。ピニオンは Mk3 と同じ 11T、大きい歯車は 43T。2026-12-11 に作者が決めた）
+# 歯車（m0.3。ピニオンは Mk3 と同じ 11T、大きい歯車も Mk3 と同じ 41T。余っている物を使う。2026-12-28 に作者：「41は余ってる」「41の方が金かからない」）
 MODULE = 0.3
-GEAR_TEETH = 43          # 2026-12-11 に作者が決めた。41T（Mk3 と同じ）だと、穴 φ10.4 から歯の根元まで 0.57mm と薄いので、2 枚増やした（0.88mm）
+GEAR_TEETH = 41          # 2026-12-11〜12-27 は 43 枚だった。41 枚だと、穴 φ10.4 から歯の根元までの真鍮は 0.57mm（43 枚なら 0.88mm）
 PINION_TEETH = 11
-GEAR_W = 2.0             # 43T の厚さ（Mk3 の STEP）
-GEAR_INNER_X = -0.8      # 43T の内側の面（Mk3 と同じ）
-GEAR_BORE = 10.4         # 43T の穴（Mk3 の 41T は φ8）。カップ φ9 ＋ すき間 0.2 ＋ ホイールの出っ張りの壁 0.5 が入る大きさ
+GEAR_W = 2.0             # 41T の厚さ（Mk3 の STEP）
+GEAR_INNER_X = -0.8      # 41T の内側の面（Mk3 と同じ）
+GEAR_BORE = 10.4         # 41T の穴（余っている Mk3 の 41T は φ8 なので、旋盤で広げる）。カップ φ9 ＋ すき間 0.2 ＋ ホイールの出っ張りの壁 0.5 が入る大きさ
 PINION_W = 2.0
 PINION_INNER_X = -0.4    # ピニオンの内側の面（Mk3 と同じ）
-CENTER_DISTANCE = 8.16   # 歯車の軸のあいだ。かみ合いの 8.10 より 0.06mm 広くして、あそびをつける（Mk3 の STEP も 7.80 に対して 7.86）
+CENTER_DISTANCE = 7.86   # 歯車の軸のあいだ。かみ合いの 7.80 より 0.06mm 広くして、あそびをつける（Mk3 の STEP と同じ）
 
 # 軸受（2 個並べる）。玄3 と同じ 内径 6・外径 8・厚さ 2（2026-12-11 に作者が決めた）
 BEARING_ID = 6.0
@@ -91,7 +91,7 @@ CUP_GAP = 0.2            # カップの外の面と、ホイールの出っ張�
 CUP_STEP_D = 7.0         # カップの奥の段の穴（外輪だけを止める。内輪にはさわらない。内輪の外径は 6.6 くらい、外輪の内径は 7.4 くらい）
 CUP_STEP_T = 0.5         # 段の厚さ
 SLOT_CLEARANCE = 0.2     # エンコーダの基板と、すき間の後ろの面のあいだ
-ENCODER_SLOT_W = 6.4     # エンコーダの基板を差しこむすき間の幅（y の向き）
+ENCODER_SLOT_W = 6.3     # エンコーダの基板を差しこむすき間の幅（y の向き）
 ENCODER_SLOT_DOWN = 3.7  # すき間の下の端（ホイールの中心から下へ）。基板の下の端 3.6mm ＋ 0.1mm
 # すき間のうち、IC が入る外の側は、IC の大きさに合わせて狭く・浅くする。カップの付け根が太く残り、割れにくい（2026-12-27）
 ENCODER_IC_SLOT_W = 5.6     # IC が入る所の幅。IC の幅 5.0mm ＋ 左右 0.3mm
@@ -117,7 +117,7 @@ SCREW_BOSS = (3.0, 3.8, 0.2, 1.8)        # 前のねじのまわりを厚くす�
                                          # 内の面（x 3.8）に、ファンの台の左右の当てが当たる（../mk4_fan/fan.py。左右のマウントで台をはさむ）
 # カップの付け根を太くする輪（2026-12-11 に作者が選んだ「カップのつながり」）。
 # カップの上は、エンコーダのすき間で切れているので、付け根（壁の外の面のすぐ外）を大きな輪にして、横と下を太くする。
-# 43T の内側の面（x -0.8）から 0.2mm あけた所から、壁までを埋める。半径はピニオンの歯先（ホイールの中心から 6.21mm）に当たらない大きさ
+# 41T の内側の面（x -0.8）から 0.2mm あけた所から、壁までを埋める。半径はピニオンの歯先（ホイールの中心から 5.91mm）に当たらない大きさ
 CUP_ROOT_R = 5.5
 CUP_ROOT_X0 = -0.6
 # 角の丸み（2026-12-27。作者：「割れにくい形に直して」）。とがった内側の角には力が集まり、そこから割れるので丸める
@@ -163,7 +163,7 @@ GEAR_TIP_R = MODULE * (GEAR_TEETH + 2) / 2
 GEAR_ROOT_R = MODULE * (GEAR_TEETH - 2.5) / 2
 GEAR_PITCH_R = MODULE * GEAR_TEETH / 2
 PINION_PITCH_R = MODULE * PINION_TEETH / 2
-GEAR_OUTER_X = GEAR_INNER_X - GEAR_W                         # 43T の外側の面 -2.8
+GEAR_OUTER_X = GEAR_INNER_X - GEAR_W                         # 41T の外側の面 -2.8
 TIRE_INNER_X = TIRE_OUTER_X + TIRE_W                         # タイヤの内側の面 -2.8
 DISC_INNER_X = TIRE_OUTER_X + DISC_T                         # ホイールの外の板の内側の面 -5.7
 CUP_MOUTH_X = DISC_INNER_X + DISC_GAP                        # カップの口（外の端）-5.5
@@ -255,7 +255,7 @@ def cup_outside():
 
 
 def wheel():
-    """ホイール：外の面の板 ＋ タイヤと 43T を付ける輪 ＋ 真ん中のハブ（先に磁石の穴）。
+    """ホイール：外の面の板 ＋ タイヤと 41T を付ける輪 ＋ 真ん中のハブ（先に磁石の穴）。
     半分の断面を 1 枚描いて、ホイールの中心の線のまわりに 1 回転させる。断面は、横が x、縦が中心からの距離"""
     outer_x = TIRE_OUTER_X - DISC_OUT_T           # 外の板の外の面
     seat_r = TIRE_INNER_D / 2
@@ -266,8 +266,8 @@ def wheel():
     section = cq.Workplane("XY").moveTo(hole_end_x, 0)
     section = section.lineTo(hole_end_x, HUB_HOLE_D / 2).lineTo(outer_x, HUB_HOLE_D / 2)       # ハブの中空の穴
     section = section.lineTo(outer_x, seat_r).lineTo(TIRE_INNER_X, seat_r)                     # 外の面と、タイヤを付ける所
-    section = section.lineTo(TIRE_INNER_X, GEAR_BORE / 2).lineTo(GEAR_INNER_X, GEAR_BORE / 2)  # 43T をはめる所
-    section = section.lineTo(GEAR_INNER_X, BOSS_IN_R).lineTo(DISC_INNER_X + k, BOSS_IN_R)      # 43T をはめる所の内側
+    section = section.lineTo(TIRE_INNER_X, GEAR_BORE / 2).lineTo(GEAR_INNER_X, GEAR_BORE / 2)  # 41T をはめる所
+    section = section.lineTo(GEAR_INNER_X, BOSS_IN_R).lineTo(DISC_INNER_X + k, BOSS_IN_R)      # 41T をはめる所の内側
     section = section.threePointArc((DISC_INNER_X + near, BOSS_IN_R - near), (DISC_INNER_X, BOSS_IN_R - k))
     section = section.lineTo(DISC_INNER_X, hub_r + k)                                          # 板の内の面
     section = section.threePointArc((DISC_INNER_X + near, hub_r + near), (DISC_INNER_X + k, hub_r))
@@ -345,7 +345,7 @@ def drive_parts():
     parts = {}
     _outer_d, _thickness, tire_width = stretched_tire(TIRE_INNER_D)
     parts["タイヤ"] = tube_x(TIRE_INNER_D / 2, TIRE_D / 2, TIRE_OUTER_X, TIRE_OUTER_X + tire_width)
-    parts["43T"] = tube_x(GEAR_BORE / 2, GEAR_PITCH_R, GEAR_OUTER_X, GEAR_INNER_X)
+    parts["41T"] = tube_x(GEAR_BORE / 2, GEAR_PITCH_R, GEAR_OUTER_X, GEAR_INNER_X)
     for i in range(BEARING_COUNT):
         x0 = CUP_MOUTH_X + BEARING_W * i
         parts[f"軸受 {i + 1}"] = tube_x(BEARING_ID / 2, BEARING_OD / 2, x0, x0 + BEARING_W)
@@ -404,7 +404,7 @@ def print_numbers():
     """高さ・すき間など、確かめたい数を出す。"""
     print(f"ホイールの中心の高さ {AXLE_Z:.2f}、モーターの軸 (y {MOTOR_Y:.2f}, z {MOTOR_Z:.2f})、"
           f"歯車の軸のあいだ {CENTER_DISTANCE}（かみ合いは {GEAR_PITCH_R + PINION_PITCH_R:.2f}）")
-    print(f"43T：穴 φ{GEAR_BORE}、歯の根元 φ{2 * GEAR_ROOT_R:.2f}（あいだに残る真鍮 {GEAR_ROOT_R - GEAR_BORE / 2:.2f}mm）、"
+    print(f"41T：穴 φ{GEAR_BORE}、歯の根元 φ{2 * GEAR_ROOT_R:.2f}（あいだに残る真鍮 {GEAR_ROOT_R - GEAR_BORE / 2:.2f}mm）、"
           f"歯先と床 {AXLE_Z - GEAR_TIP_R:.2f}mm")
     print(f"カップ：外 φ{2 * CUP_OUT_R:.1f}、x {CUP_MOUTH_X:.2f}〜{WALL_X0:.2f}。"
           f"軸受 {BEARING_COUNT} 個 x {CUP_MOUTH_X:.2f}〜{BEARINGS_INNER_X:.2f}")
@@ -418,7 +418,7 @@ def print_numbers():
     print(f"エンコーダのすき間と、モーターの穴のあいだの壁：{slot_to_motor:.2f}mm")
     pinion_tip_r = MODULE * (PINION_TEETH + 2) / 2
     print(f"カップの付け根の輪：φ{2 * CUP_ROOT_R:.1f}、x {CUP_ROOT_X0}〜{WALL_X0}。"
-          f"ピニオンの歯先まで {CENTER_DISTANCE - pinion_tip_r - CUP_ROOT_R:.2f}mm、43T の内の面まで {CUP_ROOT_X0 - GEAR_INNER_X:.2f}mm")
+          f"ピニオンの歯先まで {CENTER_DISTANCE - pinion_tip_r - CUP_ROOT_R:.2f}mm、41T の内の面まで {CUP_ROOT_X0 - GEAR_INNER_X:.2f}mm")
     lowest_finger_z = MOTOR_Z
     for deg0, deg1 in FINGER_ANGLES:
         for deg in [deg0, deg1]:
@@ -453,7 +453,7 @@ def print_weight(name, part):
 def draw_section(ax, wheel_shape, mount, parts):
     """ホイールの中心を通る y の面（y = AXLE_Y）で切った断面を描く。
     部品を薄い板と重ねて（intersect）、切り口の面の輪郭を、点の並びにして塗る"""
-    colors = {"タイヤ": "#1b1c1e", "43T": "#c8a55a", "軸受 1": "#d9a0e8", "軸受 2": "#d9a0e8", "磁石": "#9b7fd4",
+    colors = {"タイヤ": "#1b1c1e", "41T": "#c8a55a", "軸受 1": "#d9a0e8", "軸受 2": "#d9a0e8", "磁石": "#9b7fd4",
               "ピニオン": "#c8a55a", "モーター": "#e3e6ea", "エンコーダの IC": "#f4b6c2", "エンコーダの基板": "#2a8a5f",
               "エンコーダのコンデンサ": "#b08d57"}
     shapes = [("ホイール", wheel_shape, "#f5d488"), ("マウント", mount, "#b6e3c6")]
@@ -482,11 +482,11 @@ def draw_preview(wheel_shape, mount, parts):
     fig, ax = plt.subplots(figsize=(7, 8), dpi=150)
     draw_section(ax, wheel_shape, mount, parts)
     ax.set_title("Mk4 の足回り（左）：ホイールの中心を通る断面（さくらねずみ玄3 と同じ作り）", fontsize=9)
-    labels = [(-6.0, 14.4, "タイヤ"), (-2.6, 13.2, "43T"), (-6.1, 12.9, "ホイール"), (-5.0, 10.3, "軸受 ×2"),
+    labels = [(-6.0, 14.4, "タイヤ"), (-2.6, 13.2, "41T"), (-6.1, 12.9, "ホイール"), (-5.0, 10.3, "軸受 ×2"),
               (-2.45, 8.6, "磁石"), (0.9, 11.6, "マウント"), (1.0, 4.0, "エンコーダ")]
     for x, z, text in labels:
         ax.text(x, z, text, fontsize=7, bbox={"facecolor": "white", "edgecolor": "none", "pad": 1})
-    note = ("黄：ホイール（DMM の高精細アクリル）　緑：モーターマウント　金：43T　紫：軸受・磁石\n"
+    note = ("黄：ホイール（DMM の高精細アクリル）　緑：モーターマウント　金：41T　紫：軸受・磁石\n"
             "桃：エンコーダの IC　深緑：エンコーダの基板　点線：下フレーム（ここは切り欠き）\n"
             f"モーターとピニオンは y = {MOTOR_Y:.1f} にあるので、この断面には出ない")
     fig.text(0.5, 0.01, note, ha="center", fontsize=6.5)

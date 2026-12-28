@@ -240,7 +240,7 @@ def drive_parts_left():
     tire = drive.tube_x(drive.TIRE_INNER_D / 2, drive.TIRE_D / 2, drive.TIRE_OUTER_X, drive.TIRE_OUTER_X + tire_w, y, z)
     tire = tire.edges(cq.selectors.RadiusNthSelector(1)).fillet(0.3)
 
-    # 43T の中心から見た、ピニオンの中心の向き。この向きに 43T の歯を向け、ピニオンは歯と歯のあいだを向ける
+    # 41T の中心から見た、ピニオンの中心の向き。この向きに 41T の歯を向け、ピニオンは歯と歯のあいだを向ける
     motor_y = -drive.MOTOR_Y
     direction = math.degrees(math.atan2(drive.MOTOR_Z - z, motor_y - y))
     big = gear(drive.GEAR_TEETH, drive.GEAR_BORE, drive.GEAR_OUTER_X, drive.GEAR_W, y, z, direction)
@@ -251,7 +251,7 @@ def drive_parts_left():
         "ホイール": [(load_old("mk4_drive", "wheel.step"), "アクリル")],
         "モーターマウント": [(load_old("mk4_drive", "motor_mount_left.step"), "アクリル")],
         "タイヤ": [(tire, "ゴム")],
-        "43T": [(big, "真鍮")],
+        "41T": [(big, "真鍮")],
         "ピニオン 11T": [(small, "真鍮")],
         "軸受（外）": bearing(drive.CUP_MOUTH_X),
         "軸受（内）": bearing(drive.CUP_MOUTH_X + drive.BEARING_W),
