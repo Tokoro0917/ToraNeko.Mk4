@@ -28,8 +28,8 @@
  * ファンのモーター CL-0614-10250-7 の定格は DC 3.7V（止めたときの電流 1A 以下）。Mk3 で 2026-12-19 に、作者の指示で上限を
  * 7.5V（定格の約 2 倍。発熱は約 4.1 倍）にしたので、同じにする。続けて何回も回さない。熱くなったり、変なにおい・音が
  * したりしたら止める。MP8859 は電池より高い電圧も作れるので、この上限がないと 20V まで出てしまう。
- * 2026-12-28 に、吸引の目標 500g（計算では 11〜12V）を確かめるため、モード6 No.8 のテストだけが使う
- * fan_set_voltage_high_test()（上限 12V）を足した。走るとき（fan_set_voltage()）の上限は 7.5V のまま。
+ * 2026-12-28 に、吸引の目標 500g（計算では 11〜13V）を確かめるため、モード6 No.8 のテストだけが使う
+ * fan_set_voltage_high_test()（上限 14V）を足した。走るとき（fan_set_voltage()）の上限は 7.5V のまま。
  */
 #include "drv/fan.h"
 
@@ -39,9 +39,11 @@
 #include "main.h"
 
 #define FAN_LIMIT_V     7.5f  /* ファンにかける電圧の上限 [V]（先頭のコメント） */
-#define FAN_HIGH_TEST_LIMIT_V 12.0f  /* 高い電圧のテスト（モード6 No.8）だけの上限 [V] */
+#define FAN_HIGH_TEST_LIMIT_V 14.0f  /* 高い電圧のテスト（モード6 No.8）だけの上限 [V] */
 #define FAN_MIN_V       1.0f  /* MP8859 が出せるいちばん低い電圧 [V]。これより低く言われたら 1V にする */
-#define FAN_CURRENT_LIMIT_A 1.5f  /* 電流の上限 [A]（ファンが詰まって止まったときに、線とモーターを守る） */
+/* 電流の上限 [A]（ファンが詰まって止まったときに、線とモーターを守る）。2026-12-28 に 1.5 → 1.0 にした。
+ * 作者：「吸引ファンはなるべく電流を流したくない」。φ14 の羽根は、500g で 0.4〜0.6A の見積もりなので、1.0A で足りる */
+#define FAN_CURRENT_LIMIT_A 1.0f
 
 #define MP8859_ADDRESS  0x60
 #define REG_VOUT_L      0x00
@@ -171,7 +173,7 @@ void fan_set_voltage(float voltage_v)
   set_voltage_with_limit(voltage_v, FAN_LIMIT_V);
 }
 
-/* 高い電圧のテスト（モード6 No.8）だけが使う（上限 12V）。走る動きでは使わない */
+/* 高い電圧のテスト（モード6 No.8）だけが使う（上限 14V）。走る動きでは使わない */
 void fan_set_voltage_high_test(float voltage_v)
 {
   set_voltage_with_limit(voltage_v, FAN_HIGH_TEST_LIMIT_V);

@@ -3,7 +3,8 @@
 使い方:  python3 fan.py   （cadquery と matplotlib が必要: pip install cadquery matplotlib）
          先に ../mk4_frame/lower_frame.py を動かして、下フレームの STEP を作っておく（ぶつかりの確かめに使う）
 出力:    同じディレクトリに
-         impeller.step / impeller.stl     … 羽根（光造形で印刷する）
+         impeller.step / impeller.stl     … 羽根 φ14（光造形で印刷する）
+         impeller_16.stl                  … 控えの羽根 φ16（回転が足りない・上げられないときに差し替える）
          fan_stand.step / fan_stand.stl   … ファンの台（止まった輪 ＋ 腕 ＋ モーターを差すハブ ＋ 前の耳 ＋ 左右の当て）
          preview.png                      … 横から切った断面図と、上から見た図
          ターミナルには、部品どうしのすき間・ぶつかりの確かめと、重さを出す
@@ -12,15 +13,15 @@
   上から見て +x が機体の右、+y が機体の後ろ（前は -y）。z は床からの高さ。ファンの中心は (13.4, -8.0)
 
 【形】KOGUMA Mk4 の「C 案」にならう（2026-12-01 に作者が決めた。docs/next-machine.md の 3 つ目）。
-  羽根：φ18・羽の高さ 2.0mm・9 枚・まっすぐ（2026-12-11 に φ20・3.0mm から小さくした）。羽の先に、羽根と一緒に回る外の壁。上に板。下（吸い込みの穴の側）は開いている
-  ファンの台：回る外の壁の 0.5mm 外に、止まった輪。輪の上に斜めの 4 本の腕を載せ、真ん中のハブ（モーターを差す）を持つ。
+  羽根：φ14・羽の高さ 2.0mm・9 枚・まっすぐ（2026-12-11 に φ20・3.0mm から φ18・2.0mm、2026-12-28 に φ14 に小さくした）。羽の先に、羽根と一緒に回る外の壁。上に板。下（吸い込みの穴の側）は開いている
+  ファンの台：回る外の壁の外に、止まった輪（φ18 の羽根に合わせた大きさのまま。φ14・φ16・φ18 のどれも入る）。輪の上に斜めの 4 本の腕を載せ、真ん中のハブ（モーターを差す）を持つ。
              輪の下の端から耳を 3 つ出し、下フレームにねじで留める（2026-12-03 に作者が決めた）
              → 2026-12-11 に、左右の耳をやめた（作者：「モータマウントを使用して，吸引ファンを固定すれば，下板に穴を開けなくて済む」）。
                前の耳だけ、下フレームにねじで留める（羽根の下でフレームがしならないように）。
                左右は、輪の後ろから当てを出し、左右のモーターマウントのあいだにはさむ
                （作者：「モータマウントふたつの間にはさまるようにすれば突起を作らなくてもいいのでは？」）
   空気の流れ：下フレームの穴 → 羽根の真ん中 → 羽の間を外へ → 回る外の壁の下（フレームとのすき間 0.5mm）
-             → 回る外の壁と止まった輪のあいだ（0.5mm）を上へ出る
+             → 回る外の壁と止まった輪のあいだ（φ14 で 2.5mm）を上へ出る
 """
 import math
 from pathlib import Path
@@ -49,7 +50,9 @@ SHAFT_L = 3.0          # 軸の長さ（出っ張りの下の面から先まで�
 
 # 羽根
 IMPELLER_GAP = 0.5     # 羽根の下の端と、下フレームの上の面のすき間
-BLADE_R = 9.0          # 羽の先の半径（羽根 φ18。2026-12-11 に φ20 から小さくした：作者「ファン台でかすぎない？もっと小さくていい」）
+BLADE_R = 7.0          # 羽の先の半径（羽根 φ14）。2026-12-28 に φ18 から小さくした。作者：「吸引ファンはなるべく電流を流したくないので
+                       # 軽く低負荷でいきたい。その代わり電圧はいくらでも上げられる」。同じ吸う力なら、電流は直径の 3 乗で減る
+SPARE_BLADE_R = 8.0    # 控えの羽根（φ16）の、羽の先の半径
 BLADE_COUNT = 9        # 羽の数
 BLADE_T = 0.6          # 羽の厚さ（KOGUMA Mk4 と同じ。光造形で割れにくい厚さ）
 BLADE_H = 2.0          # 羽の高さ（2026-12-11 に 3.0 から低くした：作者「もっとファンの高さ下げて，壁も低く」）
@@ -61,7 +64,8 @@ SHAFT_HOLE_D = 0.78    # 軸をさす穴（軸 φ0.8 に少しきつく。Mk3 �
 BOSS_GAP = 0.2         # ハブの上の端と、モーターの出っ張りの下の面のすき間（Mk3 と同じ）
 
 # ファンの台
-RING_GAP = 0.5         # 回る外の壁と、止まった輪のすき間（2026-12-11 に 0.9 から詰めた）
+RING_IN_R = 10.1       # 止まった輪の内の半径。φ18 の羽根（外の壁まで 9.6）＋ すき間 0.5 のまま変えない
+                       # （羽根だけ差し替えて、φ14・φ16・φ18 をくらべられるように。2026-12-28）
 RING_T = 0.8           # 止まった輪の厚さ
 SPOKE_ANGLES = [45, 135, 225, 315]   # 腕の向き（上から見た角度。0° が +x＝右、90° が +y＝後ろ）
 SPOKE_W = 1.6          # 腕の幅
@@ -106,7 +110,6 @@ MOTOR_TOP_Z = MOTOR_BOTTOM_Z + MOTOR_L                  # モーターの上の�
 RING_TOP_Z = PLATE_TOP_Z + SPOKE_GAP                    # 止まった輪の上の端 ＝ 腕の下の面 5.54
 SPOKE_TOP_Z = RING_TOP_Z + SPOKE_H                      # 腕の上の端 6.74
 SOCKET_TOP_Z = MOTOR_BOTTOM_Z + SOCKET_DEPTH            # モーターを差す穴の上の端
-RING_IN_R = BLADE_R + WALL_T + RING_GAP                 # 止まった輪の内の半径 10.1
 RING_OUT_R = RING_IN_R + RING_T                         # 止まった輪の外の半径 10.9
 SOCKET_IN_R = MOTOR_D / 2 + SOCKET_CLEAR                # モーターを差す穴の半径
 SOCKET_OUT_R = SOCKET_IN_R + SOCKET_WALL
@@ -131,15 +134,15 @@ def radial_bar(angle_deg, r0, r1, width, z0, z1):
     return bar.translate((FAN_X, FAN_Y, 0))              # ファンの中心へ動かす
 
 
-def impeller():
-    """羽根：羽 9 枚 ＋ 回る外の壁 ＋ 上の板 ＋ ハブ。軸の穴は下まで抜ける。"""
-    body = cylinder(BLADE_R + WALL_T, BLADE_TOP_Z, PLATE_TOP_Z)                     # 上の板
-    body = body.union(ring(BLADE_R, BLADE_R + WALL_T, IMPELLER_BOTTOM_Z, BLADE_TOP_Z))  # 回る外の壁
+def impeller(blade_r):
+    """羽の先の半径が blade_r の羽根：羽 9 枚 ＋ 回る外の壁 ＋ 上の板 ＋ ハブ。軸の穴は下まで抜ける。"""
+    body = cylinder(blade_r + WALL_T, BLADE_TOP_Z, PLATE_TOP_Z)                     # 上の板
+    body = body.union(ring(blade_r, blade_r + WALL_T, IMPELLER_BOTTOM_Z, BLADE_TOP_Z))  # 回る外の壁
     body = body.union(cylinder(HUB_R, IMPELLER_BOTTOM_Z, HUB_TOP_Z))                 # ハブ
     for i in range(BLADE_COUNT):
         angle = 360.0 / BLADE_COUNT * i
         # 羽はハブの中から外の壁の中まで伸ばして、つなぎ目をしっかりつける
-        body = body.union(radial_bar(angle, HUB_R - 0.3, BLADE_R + 0.3, BLADE_T, IMPELLER_BOTTOM_Z, BLADE_TOP_Z))
+        body = body.union(radial_bar(angle, HUB_R - 0.3, blade_r + 0.3, BLADE_T, IMPELLER_BOTTOM_Z, BLADE_TOP_Z))
     body = body.cut(cylinder(SHAFT_HOLE_D / 2, IMPELLER_BOTTOM_Z - 1, HUB_TOP_Z + 1))  # 軸の穴
     return body
 
@@ -240,7 +243,7 @@ def draw_preview():
             x0 = sign * r0
             x1 = sign * r1
             side.add_patch(Rectangle((min(x0, x1), z0), abs(x1 - x0), z1 - z0, facecolor=color, edgecolor="black", linewidth=0.4))
-        rect(5.0, 16.0, FRAME_TOP_Z - 0.5, FRAME_TOP_Z, "#2b2e33")                           # 下フレーム（穴 φ10 の外）
+        rect(4.5, 16.0, FRAME_TOP_Z - 0.5, FRAME_TOP_Z, "#2b2e33")                           # 下フレーム（穴 φ9 の外）
         rect(BLADE_R, BLADE_R + WALL_T, IMPELLER_BOTTOM_Z, BLADE_TOP_Z, "#8fd0f0")            # 回る外の壁
         rect(SHAFT_HOLE_D / 2, BLADE_R + WALL_T, BLADE_TOP_Z, PLATE_TOP_Z, "#8fd0f0")         # 上の板
         rect(SHAFT_HOLE_D / 2, HUB_R, IMPELLER_BOTTOM_Z, HUB_TOP_Z, "#8fd0f0")                # ハブ
@@ -300,13 +303,18 @@ def export(part, name, print_bottom_z):
 
 if __name__ == "__main__":
     plt.rcParams["font.family"] = ["IPAGothic"]   # 日本語の字が出るフォント
-    imp = impeller()
+    imp = impeller(BLADE_R)
+    spare_imp = impeller(SPARE_BLADE_R)
     stand = fan_stand()
     export(imp, "impeller", IMPELLER_BOTTOM_Z)
+    # 控えの羽根は、印刷用の STL だけ出す
+    spare_moved = spare_imp.translate((0, 0, -IMPELLER_BOTTOM_Z))
+    cq.exporters.export(spare_moved, str(OUT / "impeller_16.stl"), tolerance=0.01, angularTolerance=0.1)
     export(stand, "fan_stand", FRAME_TOP_Z)
     draw_preview()
     check_parts(imp, stand)
     print("重さの見積もり")
-    print_weight("羽根", imp)
+    print_weight("羽根 φ14", imp)
+    print_weight("控えの羽根 φ16", spare_imp)
     print_weight("ファンの台", stand)
     print(f"出力: {OUT}")
