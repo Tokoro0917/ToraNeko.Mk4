@@ -3,8 +3,8 @@
 使い方:  python3 fan.py   （cadquery と matplotlib が必要: pip install cadquery matplotlib）
          先に ../mk4_frame/lower_frame.py を動かして、下フレームの STEP を作っておく（ぶつかりの確かめに使う）
 出力:    同じディレクトリに
-         impeller.step / impeller.stl     … 羽根 φ16（光造形で印刷する）
-         impeller_14.stl                  … 控えの羽根 φ14（電流をもっと減らしたいときに差し替える）
+         impeller.step / impeller.stl     … 羽根 φ14（光造形で印刷する）
+         impeller_16.stl                  … 控えの羽根 φ16（回転が足りない・上げられないときに差し替える）
          fan_stand.step / fan_stand.stl   … ファンの台（止まった輪 ＋ 腕 ＋ モーターを差すハブ ＋ 前の耳 ＋ 左右の当て）
          preview.png                      … 横から切った断面図と、上から見た図
          ターミナルには、部品どうしのすき間・ぶつかりの確かめと、重さを出す
@@ -13,7 +13,7 @@
   上から見て +x が機体の右、+y が機体の後ろ（前は -y）。z は床からの高さ。ファンの中心は (13.4, -8.0)
 
 【形】KOGUMA Mk4 の「C 案」にならう（2026-12-01 に作者が決めた。docs/next-machine.md の 3 つ目）。
-  羽根：φ16・羽の高さ 2.0mm・9 枚・まっすぐ（2026-12-11 に φ20・3.0mm から φ18・2.0mm、2026-12-28 に φ16 に小さくした）。羽の先に、羽根と一緒に回る外の壁。上に板。下（吸い込みの穴の側）は開いている
+  羽根：φ14・羽の高さ 2.0mm・9 枚・まっすぐ（2026-12-11 に φ20・3.0mm から φ18・2.0mm、2026-12-28 に φ14 に小さくした）。羽の先に、羽根と一緒に回る外の壁。上に板。下（吸い込みの穴の側）は開いている
   ファンの台：回る外の壁の外に、止まった輪（φ18 の羽根に合わせた大きさのまま。φ14・φ16・φ18 のどれも入る）。輪の上に斜めの 4 本の腕を載せ、真ん中のハブ（モーターを差す）を持つ。
              輪の下の端から耳を 3 つ出し、下フレームにねじで留める（2026-12-03 に作者が決めた）
              → 2026-12-11 に、左右の耳をやめた（作者：「モータマウントを使用して，吸引ファンを固定すれば，下板に穴を開けなくて済む」）。
@@ -21,7 +21,7 @@
                左右は、輪の後ろから当てを出し、左右のモーターマウントのあいだにはさむ
                （作者：「モータマウントふたつの間にはさまるようにすれば突起を作らなくてもいいのでは？」）
   空気の流れ：下フレームの穴 → 羽根の真ん中 → 羽の間を外へ → 回る外の壁の下（フレームとのすき間 0.5mm）
-             → 回る外の壁と止まった輪のあいだ（φ16 で 1.5mm）を上へ出る
+             → 回る外の壁と止まった輪のあいだ（φ14 で 2.5mm）を上へ出る
 """
 import math
 from pathlib import Path
@@ -40,20 +40,19 @@ FAN_X = 13.4           # ファンの中心（下フレームの吸い込みの�
 FAN_Y = -8.0
 FRAME_TOP_Z = 2.0      # 下フレームの上の面の、床からの高さ（車高 1.5 ＋ 厚さ 0.5。2026-12-27 に板が薄くなり、ファンは全部 0.1mm 下がった。../mk4_frame/lower_frame.py）
 
-# ファンのモーター（NFP-D0614-2-3.0）。メーカーの外形図の値（2026-12-28。前は CL-0614 で、本体 12.0・軸 3.0）
+# ファンのモーター（CL-0614）。Mk3 の STEP（MK06-45）から読んだ値（作者が正しいと答えた。2026-12-11）
 MOTOR_D = 6.0          # 本体の直径
-MOTOR_L = 14.0         # 本体の長さ
+MOTOR_L = 12.0         # 本体の長さ
 MOTOR_BOSS_D = 1.7     # 本体の下の、軸受けの出っ張りの直径
 MOTOR_BOSS_H = 0.5     # 出っ張りの高さ
 SHAFT_D = 0.8          # 軸の直径
-SHAFT_L = 3.4          # 軸の長さ（出っ張りの下の面から先まで）
+SHAFT_L = 3.0          # 軸の長さ（出っ張りの下の面から先まで）
 
 # 羽根
 IMPELLER_GAP = 0.5     # 羽根の下の端と、下フレームの上の面のすき間
-BLADE_R = 8.0          # 羽の先の半径（羽根 φ16）。2026-12-28 に φ18 から小さくした。作者：「吸引ファンはなるべく電流を流したくないので
-                       # 軽く低負荷でいきたい。その代わり電圧はいくらでも上げられる」。同じ吸う力なら、電流は直径の 3 乗で減る。
-                       # モーターを回転の低い巻きの NFP-D0614-2-3.0 にしたので、20V で足りるよう φ14 ではなく φ16 にした（../../docs/next-machine.md）
-SPARE_BLADE_R = 7.0    # 控えの羽根（φ14）の、羽の先の半径
+BLADE_R = 7.0          # 羽の先の半径（羽根 φ14）。2026-12-28 に φ18 から小さくした。作者：「吸引ファンはなるべく電流を流したくないので
+                       # 軽く低負荷でいきたい。その代わり電圧はいくらでも上げられる」。同じ吸う力なら、電流は直径の 3 乗で減る
+SPARE_BLADE_R = 8.0    # 控えの羽根（φ16）の、羽の先の半径
 BLADE_COUNT = 9        # 羽の数
 BLADE_T = 0.6          # 羽の厚さ（KOGUMA Mk4 と同じ。光造形で割れにくい厚さ）
 BLADE_H = 2.0          # 羽の高さ（2026-12-11 に 3.0 から低くした：作者「もっとファンの高さ下げて，壁も低く」）
@@ -106,8 +105,8 @@ HUB_TOP_Z = PLATE_TOP_Z + HUB_ABOVE_PLATE               # ハブの上の端 5.4
 FLOOR_BOTTOM_Z = HUB_TOP_Z + PLATE_TO_FLOOR             # モーターの下の床の下の面 5.60
 MOTOR_BOTTOM_Z = FLOOR_BOTTOM_Z + SOCKET_FLOOR_T        # モーターの本体の下の面 6.10
 BOSS_BOTTOM_Z = MOTOR_BOTTOM_Z - MOTOR_BOSS_H           # 出っ張りの下の面 5.60
-SHAFT_TIP_Z = BOSS_BOTTOM_Z - SHAFT_L                   # 軸の先 2.20
-MOTOR_TOP_Z = MOTOR_BOTTOM_Z + MOTOR_L                  # モーターの上の端 20.10
+SHAFT_TIP_Z = BOSS_BOTTOM_Z - SHAFT_L                   # 軸の先 2.60
+MOTOR_TOP_Z = MOTOR_BOTTOM_Z + MOTOR_L                  # モーターの上の端 18.10
 RING_TOP_Z = PLATE_TOP_Z + SPOKE_GAP                    # 止まった輪の上の端 ＝ 腕の下の面 5.54
 SPOKE_TOP_Z = RING_TOP_Z + SPOKE_H                      # 腕の上の端 6.74
 SOCKET_TOP_Z = MOTOR_BOTTOM_Z + SOCKET_DEPTH            # モーターを差す穴の上の端
@@ -310,12 +309,12 @@ if __name__ == "__main__":
     export(imp, "impeller", IMPELLER_BOTTOM_Z)
     # 控えの羽根は、印刷用の STL だけ出す
     spare_moved = spare_imp.translate((0, 0, -IMPELLER_BOTTOM_Z))
-    cq.exporters.export(spare_moved, str(OUT / "impeller_14.stl"), tolerance=0.01, angularTolerance=0.1)
+    cq.exporters.export(spare_moved, str(OUT / "impeller_16.stl"), tolerance=0.01, angularTolerance=0.1)
     export(stand, "fan_stand", FRAME_TOP_Z)
     draw_preview()
     check_parts(imp, stand)
     print("重さの見積もり")
-    print_weight("羽根 φ16", imp)
-    print_weight("控えの羽根 φ14", spare_imp)
+    print_weight("羽根 φ14", imp)
+    print_weight("控えの羽根 φ16", spare_imp)
     print_weight("ファンの台", stand)
     print(f"出力: {OUT}")

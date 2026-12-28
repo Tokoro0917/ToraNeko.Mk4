@@ -58,7 +58,7 @@ def mk3_rows():
     rows.append(from_volume("バッテリーホルダー", 1, 1039.8, PLA_DENSITY, "CAD（使っていたとして）"))
     rows.append(row("電池 × 2", 2 * a.BATTERY_G, "assembly.py と同じ"))
     rows.append(row("モーター × 2", 2 * a.MOTOR_G, "assembly.py と同じ"))
-    rows.append(row("ファンのモーター", 1.63, "CL-0614。メーカー（Chaoli）の値"))
+    rows.append(row("ファンのモーター", a.FAN_MOTOR_G, "assembly.py と同じ"))
     rows.append(row("エンコーダ基板 × 2", 2 * a.ENCODER_BOARD_G, "assembly.py と同じ"))
     rows.append(row("基板の部品", a.BOARD_PARTS_G, "assembly.py と同じ"))
     rows.append(row(f"ねじ × {MK3_SCREW_COUNT}", MK3_SCREW_COUNT * a.SCREW_G, "仮"))

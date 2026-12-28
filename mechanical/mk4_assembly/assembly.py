@@ -57,7 +57,7 @@ BEARING_FILL = 0.6       # 軸受は、内輪と外輪のあいだに玉と空�
 # 買う部品の重さ [g]（データシートの値と、仮の値。Mk3 の部品を測ったら直す。docs/next-machine.md の W1）
 MOTOR_G = 2.3            # 走るモーター NFP-D0812（φ8.1・長さ 12.5）。メーカー（NFP）のデータシートの表の値
                          # （nfpshop.com の NFP-D0812 のページ。2026-12-11 に調べた）
-FAN_MOTOR_G = 1.60       # ファンのモーター NFP-D0614-2-3.0。メーカーのページの値（2026-12-28）
+FAN_MOTOR_G = 1.63       # ファンのモーター CL-0614。メーカー（Chaoli）の CL-0614 のページの値（約 1.63g。2026-12-11）
 BATTERY_G = 2.8          # 電池 1 本（ヤシの木 100mAh、12 × 25 × 6mm）。この電池の重さは見つからなかったので、
                          # ほぼ同じ大きさ（22.7 × 14.3 × 6mm）の 1 セル 100mAh の値 2.78g から（仮。S4 で測る）。
                          # はかりで測った 1 セル 100mAh の例は 2.41〜3.45g（2026-12-11 に調べた）
@@ -212,7 +212,7 @@ def fan_parts():
                           RESIN_DENSITY, f"CAD（樹脂 {RESIN_DENSITY}）"))
     parts.append(cad_part("ファンの台", "ファン", load_step("mk4_fan", "fan_stand.step"),
                           RESIN_DENSITY, f"CAD（樹脂 {RESIN_DENSITY}）"))
-    parts.append(fixed_part("ファンのモーター", "モーター", fan.motor(), FAN_MOTOR_G, "データシート（NFP）"))
+    parts.append(fixed_part("ファンのモーター", "モーター", fan.motor(), FAN_MOTOR_G, "データシート（Chaoli）"))
     parts.append(fixed_part("BLE の基板", "基板", main_board.ble_board_shape(), BLE_G, "仮（板とモジュール）"))
     parts.append(fixed_part("ファンの電源の基板", "基板", main_board.fan_board_shape(), FAN_BOARD_G,
                             "CAD（板だけ。部品は「メイン基板の部品」に入れてある）"))
