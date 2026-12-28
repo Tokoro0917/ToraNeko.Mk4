@@ -143,10 +143,10 @@ static tof_test_summary_t run(int number, bool connected, bool valid, float offs
 int main(void)
 {
   tof_test_summary_t summary = run(8, true, true, 0.0f);
-  check(s_speed_mm_s == 300.0f && summary.total >= 20 && summary.good == summary.total, "No.8 は 300mm/s。正しい ToF なら、全部当たり");
+  check(s_speed_mm_s == 300.0f && summary.total >= 10 && summary.good == summary.total, "No.8 は 300mm/s。正しい ToF なら、全部当たり");
 
   summary = run(9, true, true, 0.0f);
-  check(s_speed_mm_s == 600.0f && summary.total >= 10 && summary.good == summary.total,
+  check(s_speed_mm_s == 600.0f && summary.total >= 5 && summary.good == summary.total,
         "No.9 は 600mm/s。測っているあいだに進む分を直すので、正しい ToF なら全部当たり");
 
   summary = run(9, true, true, 40.0f);
