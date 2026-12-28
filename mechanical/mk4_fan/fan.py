@@ -3,8 +3,8 @@
 使い方:  python3 fan.py   （cadquery と matplotlib が必要: pip install cadquery matplotlib）
          先に ../mk4_frame/lower_frame.py を動かして、下フレームの STEP を作っておく（ぶつかりの確かめに使う）
 出力:    同じディレクトリに
-         impeller.step / impeller.stl     … 羽根 φ14（光造形で印刷する）
-         impeller_16.stl                  … 控えの羽根 φ16（回転が足りない・上げられないときに差し替える）
+         impeller.step / impeller.stl     … 羽根 φ13.4（光造形で印刷する）
+         impeller_15.stl                  … 控えの羽根 φ15（電流は少し増えるが、回転数を下げられる）
          fan_stand.step / fan_stand.stl   … ファンの台（止まった輪 ＋ 腕 ＋ モーターを差すハブ ＋ 前の耳 ＋ 左右の当て）
          preview.png                      … 横から切った断面図と、上から見た図
          ターミナルには、部品どうしのすき間・ぶつかりの確かめと、重さを出す
@@ -13,15 +13,16 @@
   上から見て +x が機体の右、+y が機体の後ろ（前は -y）。z は床からの高さ。ファンの中心は (13.4, -8.0)
 
 【形】KOGUMA Mk4 の「C 案」にならう（2026-12-01 に作者が決めた。docs/next-machine.md の 3 つ目）。
-  羽根：φ14・羽の高さ 2.0mm・9 枚・まっすぐ（2026-12-11 に φ20・3.0mm から φ18・2.0mm、2026-12-28 に φ14 に小さくした）。羽の先に、羽根と一緒に回る外の壁。上に板。下（吸い込みの穴の側）は開いている
-  ファンの台：回る外の壁の外に、止まった輪（φ18 の羽根に合わせた大きさのまま。φ14・φ16・φ18 のどれも入る）。輪の上に斜めの 4 本の腕を載せ、真ん中のハブ（モーターを差す）を持つ。
+  羽根：φ13.4・羽の高さ 2.0mm・9 枚・後ろへ 35° 曲げ。羽は真ん中のハブから生やす。上に板。外の壁はない。下（吸い込みの穴の側）は開いている
+        （2026-12-28 に、流体の計算で 150 通り以上をくらべて、外の壁のある φ14・まっすぐから替えた。cfd/README.md）
+  ファンの台：羽根の外に、止まった輪（半径 10.1mm。φ13.4・φ15 のどちらも入る）。輪の上に斜めの 4 本の腕を載せ、真ん中のハブ（モーターを差す）を持つ。
              輪の下の端から耳を 3 つ出し、下フレームにねじで留める（2026-12-03 に作者が決めた）
              → 2026-12-11 に、左右の耳をやめた（作者：「モータマウントを使用して，吸引ファンを固定すれば，下板に穴を開けなくて済む」）。
                前の耳だけ、下フレームにねじで留める（羽根の下でフレームがしならないように）。
                左右は、輪の後ろから当てを出し、左右のモーターマウントのあいだにはさむ
                （作者：「モータマウントふたつの間にはさまるようにすれば突起を作らなくてもいいのでは？」）
-  空気の流れ：下フレームの穴 → 羽根の真ん中 → 羽の間を外へ → 回る外の壁の下（フレームとのすき間 0.5mm）
-             → 回る外の壁と止まった輪のあいだ（φ14 で 2.5mm）を上へ出る
+  空気の流れ：下フレームの穴 → 羽根の真ん中 → 羽の間を外へ → 羽の先から、止まった輪の内側へ
+             → 羽根と止まった輪のあいだ（φ13.4 で 3.4mm）を上へ出る
 """
 import math
 from pathlib import Path
@@ -30,6 +31,7 @@ import cadquery as cq
 import matplotlib
 matplotlib.use("Agg")   # 画面を出さずに、画像のファイルだけ作る
 import matplotlib.pyplot as plt
+from shapely.geometry import LineString
 from matplotlib.patches import Rectangle, Circle
 
 OUT = Path(__file__).resolve().parent
@@ -50,13 +52,13 @@ SHAFT_L = 3.0          # 軸の長さ（出っ張りの下の面から先まで�
 
 # 羽根
 IMPELLER_GAP = 0.5     # 羽根の下の端と、下フレームの上の面のすき間
-BLADE_R = 7.0          # 羽の先の半径（羽根 φ14）。2026-12-28 に φ18 から小さくした。作者：「吸引ファンはなるべく電流を流したくないので
+BLADE_R = 6.7          # 羽の先の半径（羽根 φ13.4）。作者：「吸引ファンはなるべく電流を流したくないので
                        # 軽く低負荷でいきたい。その代わり電圧はいくらでも上げられる」。同じ吸う力なら、電流は直径の 3 乗で減る
-SPARE_BLADE_R = 8.0    # 控えの羽根（φ16）の、羽の先の半径
+SPARE_BLADE_R = 7.5    # 控えの羽根（φ15）の、羽の先の半径
 BLADE_COUNT = 9        # 羽の数
+BLADE_SWEEP_DEG = 35.0 # 羽の曲がり。ハブから羽の先までに、回る向きと逆へ回る角度 [度]
 BLADE_T = 0.6          # 羽の厚さ（KOGUMA Mk4 と同じ。光造形で割れにくい厚さ）
 BLADE_H = 2.0          # 羽の高さ（2026-12-11 に 3.0 から低くした：作者「もっとファンの高さ下げて，壁も低く」）
-WALL_T = 0.6           # 羽根と一緒に回る外の壁の厚さ
 PLATE_T = 0.6          # 上の板の厚さ
 HUB_R = 1.6            # 羽根の真ん中のハブ（軸をさす所）の半径
 HUB_ABOVE_PLATE = 0.3  # ハブが上の板より上に出る高さ
@@ -64,8 +66,8 @@ SHAFT_HOLE_D = 0.78    # 軸をさす穴（軸 φ0.8 に少しきつく。Mk3 �
 BOSS_GAP = 0.2         # ハブの上の端と、モーターの出っ張りの下の面のすき間（Mk3 と同じ）
 
 # ファンの台
-RING_IN_R = 10.1       # 止まった輪の内の半径。φ18 の羽根（外の壁まで 9.6）＋ すき間 0.5 のまま変えない
-                       # （羽根だけ差し替えて、φ14・φ16・φ18 をくらべられるように。2026-12-28）
+RING_IN_R = 10.1       # 止まった輪の内の半径。流体の計算で、輪なし・もっと遠い輪・ふた付きとくらべて、この位置のままでよかった
+                       # （2026-12-28。羽根だけ差し替えて、くらべられる）
 RING_T = 0.8           # 止まった輪の厚さ
 SPOKE_ANGLES = [45, 135, 225, 315]   # 腕の向き（上から見た角度。0° が +x＝右、90° が +y＝後ろ）
 SPOKE_W = 1.6          # 腕の幅
@@ -134,15 +136,31 @@ def radial_bar(angle_deg, r0, r1, width, z0, z1):
     return bar.translate((FAN_X, FAN_Y, 0))              # ファンの中心へ動かす
 
 
+def blade(blade_r, start_angle_deg):
+    """羽 1 枚。ハブの中から羽の先まで、外ほど回る向きと逆へ曲がる。
+    回る向きは、上から見て時計回り（Mk3 の羽根の曲がりと同じ。モーターの線のつなぎ方も Mk3 と同じにできる）。"""
+    points = []
+    steps = 24
+    for i in range(steps + 1):
+        # 羽の先は、あとで円で切りそろえるので、少し長めに作る
+        r = HUB_R - 0.4 + (blade_r + 0.5 - (HUB_R - 0.4)) * i / steps
+        bend_deg = 0.0
+        if r > HUB_R:
+            bend_deg = BLADE_SWEEP_DEG * math.log(r / HUB_R) / math.log(blade_r / HUB_R)   # 半径の線からの傾きが、どこも同じになる曲線
+        angle = math.radians(start_angle_deg + bend_deg)
+        points.append((FAN_X + r * math.cos(angle), FAN_Y + r * math.sin(angle)))
+    outline = LineString(points).buffer(BLADE_T / 2, cap_style=2)       # 真ん中の線に、厚さを付ける
+    corners = list(outline.exterior.coords)[:-1]
+    shape = cq.Workplane("XY", origin=(0, 0, IMPELLER_BOTTOM_Z)).polyline(corners).close().extrude(BLADE_H + 0.1)
+    return shape.intersect(cylinder(blade_r, IMPELLER_BOTTOM_Z - 1, PLATE_TOP_Z))
+
+
 def impeller(blade_r):
-    """羽の先の半径が blade_r の羽根：羽 9 枚 ＋ 回る外の壁 ＋ 上の板 ＋ ハブ。軸の穴は下まで抜ける。"""
-    body = cylinder(blade_r + WALL_T, BLADE_TOP_Z, PLATE_TOP_Z)                     # 上の板
-    body = body.union(ring(blade_r, blade_r + WALL_T, IMPELLER_BOTTOM_Z, BLADE_TOP_Z))  # 回る外の壁
+    """羽の先の半径が blade_r の羽根：曲がった羽 ＋ 上の板 ＋ ハブ。外の壁はない。軸の穴は下まで抜ける。"""
+    body = cylinder(blade_r, BLADE_TOP_Z, PLATE_TOP_Z)                               # 上の板
     body = body.union(cylinder(HUB_R, IMPELLER_BOTTOM_Z, HUB_TOP_Z))                 # ハブ
     for i in range(BLADE_COUNT):
-        angle = 360.0 / BLADE_COUNT * i
-        # 羽はハブの中から外の壁の中まで伸ばして、つなぎ目をしっかりつける
-        body = body.union(radial_bar(angle, HUB_R - 0.3, blade_r + 0.3, BLADE_T, IMPELLER_BOTTOM_Z, BLADE_TOP_Z))
+        body = body.union(blade(blade_r, 360.0 / BLADE_COUNT * i))
     body = body.cut(cylinder(SHAFT_HOLE_D / 2, IMPELLER_BOTTOM_Z - 1, HUB_TOP_Z + 1))  # 軸の穴
     return body
 
@@ -244,8 +262,7 @@ def draw_preview():
             x1 = sign * r1
             side.add_patch(Rectangle((min(x0, x1), z0), abs(x1 - x0), z1 - z0, facecolor=color, edgecolor="black", linewidth=0.4))
         rect(4.5, 16.0, FRAME_TOP_Z - 0.5, FRAME_TOP_Z, "#2b2e33")                           # 下フレーム（穴 φ9 の外）
-        rect(BLADE_R, BLADE_R + WALL_T, IMPELLER_BOTTOM_Z, BLADE_TOP_Z, "#8fd0f0")            # 回る外の壁
-        rect(SHAFT_HOLE_D / 2, BLADE_R + WALL_T, BLADE_TOP_Z, PLATE_TOP_Z, "#8fd0f0")         # 上の板
+        rect(SHAFT_HOLE_D / 2, BLADE_R, BLADE_TOP_Z, PLATE_TOP_Z, "#8fd0f0")         # 上の板
         rect(SHAFT_HOLE_D / 2, HUB_R, IMPELLER_BOTTOM_Z, HUB_TOP_Z, "#8fd0f0")                # ハブ
         rect(HUB_R, BLADE_R, IMPELLER_BOTTOM_Z, BLADE_TOP_Z, "#cdeaf7")                       # 羽（切り口の奥に見える）
         rect(RING_IN_R, RING_OUT_R, FRAME_TOP_Z, RING_TOP_Z, "#8d93a3")                       # 止まった輪
@@ -271,11 +288,18 @@ def draw_preview():
                                 facecolor="#8d93a3", edgecolor="black", linewidth=0.5))
     top.add_patch(Circle((0, 0), RING_OUT_R, facecolor="#8d93a3", edgecolor="black", linewidth=0.5))
     top.add_patch(Circle((0, 0), RING_IN_R, facecolor="white", edgecolor="black", linewidth=0.5))
-    top.add_patch(Circle((0, 0), BLADE_R + WALL_T, facecolor="#8fd0f0", edgecolor="black", linewidth=0.5))
+    top.add_patch(Circle((0, 0), BLADE_R, facecolor="#8fd0f0", edgecolor="black", linewidth=0.5))
     for i in range(BLADE_COUNT):
-        angle = math.radians(360.0 / BLADE_COUNT * i)
-        top.plot([HUB_R * math.cos(angle), BLADE_R * math.cos(angle)],
-                 [HUB_R * math.sin(angle), BLADE_R * math.sin(angle)], color="#3a7ca5", linewidth=1.0, linestyle="--")
+        # 羽の真ん中の線を、点をつないで描く（blade() と同じ曲線）
+        xs = []
+        ys = []
+        for step in range(21):
+            r = HUB_R + (BLADE_R - HUB_R) * step / 20
+            bend_deg = BLADE_SWEEP_DEG * math.log(r / HUB_R) / math.log(BLADE_R / HUB_R)
+            angle = math.radians(360.0 / BLADE_COUNT * i + bend_deg)
+            xs.append(r * math.cos(angle))
+            ys.append(-r * math.sin(angle))   # この図は y を下向きに描くので、ひっくり返して、実物を上から見た曲がりにする
+        top.plot(xs, ys, color="#3a7ca5", linewidth=1.0, linestyle="--")
     for angle_deg in SPOKE_ANGLES:
         angle = math.radians(angle_deg)
         top.plot([SOCKET_OUT_R * math.cos(angle), RING_IN_R * math.cos(angle)],
@@ -285,6 +309,10 @@ def draw_preview():
         top.add_patch(Circle((x - FAN_X, y - FAN_Y), EAR_BOSS_D / 2, facecolor="#8d93a3", edgecolor="black", linewidth=0.5))
     top.add_patch(Circle((0, 0), SOCKET_OUT_R, facecolor="#8d93a3", edgecolor="black", linewidth=0.5))
     top.add_patch(Circle((0, 0), MOTOR_D / 2, facecolor="#e3e6ea", edgecolor="black", linewidth=0.5))
+    # 回る向きの矢印（上から見て時計回り）
+    top.annotate("", xy=(6.5, -12.2), xytext=(-6.5, -12.2),
+                 arrowprops=dict(arrowstyle="->", color="#d1495b", linewidth=1.5, connectionstyle="arc3,rad=-0.45"))
+    top.text(0, -15.6, "回る向き", color="#d1495b", fontsize=8, ha="center")
     top.set_xlim(-17, 17)
     top.set_ylim(17, -17)   # 前（-y）を上にする
     top.set_aspect("equal")
@@ -309,12 +337,12 @@ if __name__ == "__main__":
     export(imp, "impeller", IMPELLER_BOTTOM_Z)
     # 控えの羽根は、印刷用の STL だけ出す
     spare_moved = spare_imp.translate((0, 0, -IMPELLER_BOTTOM_Z))
-    cq.exporters.export(spare_moved, str(OUT / "impeller_16.stl"), tolerance=0.01, angularTolerance=0.1)
+    cq.exporters.export(spare_moved, str(OUT / "impeller_15.stl"), tolerance=0.01, angularTolerance=0.1)
     export(stand, "fan_stand", FRAME_TOP_Z)
     draw_preview()
     check_parts(imp, stand)
     print("重さの見積もり")
-    print_weight("羽根 φ14", imp)
-    print_weight("控えの羽根 φ16", spare_imp)
+    print_weight("羽根 φ13.4", imp)
+    print_weight("控えの羽根 φ15", spare_imp)
     print_weight("ファンの台", stand)
     print(f"出力: {OUT}")
