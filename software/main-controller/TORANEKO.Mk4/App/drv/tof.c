@@ -12,7 +12,8 @@
  *   tof_read()：測り終わっていれば、値を読んで「読んだ」と知らせる（知らせると、次に測り終わったのがわかる）
  *
  * ■ 使っているところ
- * 今は、確かめるモード（モード5 No.7。sys/part_check.c）だけ。探索ではまだ使わない（まず走ってから。docs/overall-design.md）。
+ * 今は、確かめるモード（モード5 No.7 の sys/part_check.c と、No.8・9 の sys/tof_test.c）だけ。
+ * 探索ではまだ使わない（No.8・9 で確かめてから決める。docs/next-machine.md の 4）。
  *
  * ■ 元にしたもの
  * 設定の表（DEFAULT_CONFIG）と手順は、ST の VL53L4CD ULD（https://github.com/stm32duino/VL53L4CD の vl53l4cd_api.cpp）から。

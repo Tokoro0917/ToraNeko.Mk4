@@ -42,6 +42,8 @@
 #include "sys/mode.h"
 #include "sys/output.h"
 #include "sys/part_check.h"
+#include "sys/tof_test.h"
+#include "sys/localize_test.h"
 #include "sys/shortest.h"
 #include "sys/ui.h"
 
@@ -488,6 +490,38 @@ static int s_part_check_count = 0;
 void part_check_run(void)
 {
   s_part_check_count = s_part_check_count + 1;
+}
+
+/* 走りながらの ToF の確かめ（モード5 No.8・9）：呼ばれた回数と No. だけ覚える */
+static int s_tof_test_count = 0;
+static int s_tof_test_number = 0;
+void tof_test_run(int number)
+{
+  s_tof_test_count = s_tof_test_count + 1;
+  s_tof_test_number = number;
+}
+
+void tof_test_print(void)
+{
+}
+
+void tof_test_forget(void)
+{
+}
+
+/* 自己位置特定の試し（モード5 No.10）：呼ばれた回数だけ覚える */
+static int s_localize_test_count = 0;
+void localize_test_run(void)
+{
+  s_localize_test_count = s_localize_test_count + 1;
+}
+
+void localize_test_print(void)
+{
+}
+
+void localize_test_forget(void)
+{
 }
 
 /* 壁までの距離の表示：出さずに、呼ばれた回数と時刻を覚える */
@@ -1148,8 +1182,31 @@ static void test_turn_test(void)
   hand_at(1500, 500);        /* スタート */
   mode_run_once();
   check(s_edge_test_count == 1 && s_edge_test_number == 6, "モード5 No.6 で、壁切れ・柱の見え方テストが No.6 で 1 回呼ばれる");
-  check(mode_has_action(5, 4) && mode_has_action(5, 7) && !mode_has_action(5, 8),
-        "モード5 の No.4〜7 は決定できて、No.8 はできない");
+  check(mode_has_action(5, 4) && mode_has_action(5, 10) && !mode_has_action(5, 11),
+        "モード5 の No.4〜10 は決定できて、No.11 はできない");
+
+  /* 自己位置特定の試し（モード5 No.10）も、スタート待ちのあとに始まる */
+  reset_world();
+  mode_init();
+  s_localize_test_count = 0;
+  rotate_left_at(100, 5);     /* モード5 */
+  rotate_right_at(100, 10);   /* No.10 */
+  press_switch_at(500);       /* 決定 */
+  hand_at(1500, 500);         /* スタート */
+  mode_run_once();
+  check(s_localize_test_count == 1, "モード5 No.10 で、自己位置特定の試しが 1 回呼ばれる");
+
+  /* 走りながらの ToF の確かめ（モード5 No.8・9）は、走るので、スタート待ちのあとに始まる */
+  reset_world();
+  mode_init();
+  s_tof_test_count = 0;
+  s_tof_test_number = 0;
+  rotate_left_at(100, 5);    /* モード5 */
+  rotate_right_at(100, 9);   /* No.9 */
+  press_switch_at(500);      /* 決定 */
+  hand_at(1500, 500);        /* スタート */
+  mode_run_once();
+  check(s_tof_test_count == 1 && s_tof_test_number == 9, "モード5 No.9 で、走りながらの ToF の確かめが No.9 で 1 回呼ばれる");
 
   /* 足した部品の確かめ（モード5 No.7）は、スタート待ちをせずにすぐ始まる */
   reset_world();
