@@ -4,7 +4,7 @@
 
 計算の中では、吸引の圧力とトルクは、どちらも回転数の 2 乗に比例する（空気の流れの形が同じまま、速さだけ変わるとして）。
 そこで、1 つの回転数の結果から、500g になる回転数を求め、モーター（CL-0614）の値で電流と電圧に直す。
-最後の 3 回分（100 回おき）の平均を使い、動きの幅も出す。幅が大きいものは、まだ落ち着いていない。
+残してある回（後ろの半分）の平均を使い、動きの幅も出す。幅が大きいものは、まだ落ち着いていない。
 """
 import math
 import os
@@ -116,7 +116,7 @@ def read_shape(case):
 
 
 def analyse(case):
-    """最後の 3 回分の、部屋の圧力 [Pa]・トルク [N·m]・漏れ [L/min] のリスト。"""
+    """残してある回ごとの、部屋の圧力 [Pa]・トルク [N·m]・漏れ [L/min] のリスト。"""
     omega = read_shape(case)["rpm"] * 2 * math.pi / 60
     points, faces, owner, neighbour, patches = read_mesh(case)
     center, area = face_shapes(points, faces)
@@ -131,7 +131,7 @@ def analyse(case):
     distance = np.abs(((middle[cell] - center[index]) * normal).sum(axis=1))
     times = sorted([int(d) for d in os.listdir(case) if d.isdigit() and d != "0"])
     rows = []
-    for time in times[-6:]:
+    for time in times:
         time = str(time)
         p, _ = read_inside(case, time, "p")
         speed, _ = read_inside(case, time, "U")

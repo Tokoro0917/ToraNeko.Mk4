@@ -35,7 +35,7 @@ DEFAULT = {
     "leak": 0.10,      # スカートと床のすき間（漏れの大きさ）
     "rpm": 120000,     # 回転数
     "fine": 1.0,       # マスの細かさ。1 がふつう、0.7 なら 0.7 倍の大きさ
-    "steps": 600,      # くり返しの回数
+    "steps": 600,      # くり返しの回数。後ろの半分の平均を使う（値がゆれ続ける形があるため）
 }
 SKIRT_LENGTH = 153.4   # 一次スカートのまわりの長さ [mm]
 PLATE_T = 0.6          # 上の板（と下の板）の厚さ
@@ -269,7 +269,7 @@ def write_settings(case, s):
     omega = s["rpm"] * 2 * math.pi / 60
     write(case, "system/controlDict", "dictionary", f"""
 application simpleFoam; startFrom latestTime; startTime 0; stopAt endTime; endTime {int(s["steps"])}; deltaT 1;
-writeControl timeStep; writeInterval 50; purgeWrite 6; writeFormat ascii; writePrecision 8; timeFormat general; runTimeModifiable false;
+writeControl timeStep; writeInterval 25; purgeWrite {int(s["steps"] // 50)}; writeFormat ascii; writePrecision 8; timeFormat general; runTimeModifiable false;
 """)
     write(case, "system/fvSchemes", "dictionary", """
 ddtSchemes { default steadyState; }
@@ -314,7 +314,7 @@ boundaryField {{ {common} "(fixed|board|impeller)" {{ type nutkWallFunction; val
 
 
 def solve(case, changes):
-    """changes の形を計算して、最後の 6 回分（50 回おき）の、圧力 [Pa]・トルク [N·m]・漏れ [L/min] を返す。"""
+    """changes の形を計算して、後ろの半分（25 回おき）の、圧力 [Pa]・トルク [N·m]・漏れ [L/min] を返す。"""
     s = dict(DEFAULT)
     s.update(changes)
     write_mesh(case, Grid(s))
