@@ -58,6 +58,7 @@ set(APP_SOURCES
     App/drv/tof.c
     App/drv/uart.c
     App/drv/wall.c
+    App/maze/localize.c
     App/maze/maze_map.c
     App/maze/search.c
     App/maze/path.c
@@ -77,6 +78,7 @@ set(APP_SOURCES
     App/sys/venue.c
     App/sys/shortest.c
     App/sys/suction.c
+    App/sys/localize_test.c
     App/sys/tof_test.c
     App/sys/turn_test.c
     App/sys/edge_test.c
@@ -110,6 +112,7 @@ set_source_files_properties(${APP_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wall;-We
 # Mk4 は、20kHz の割り込みで動く壁センサ・電流の読み取りと、それが使うファイルも入れる。
 # ここに挙げたファイルは、デバッガで 1 行ずつ止めて見ると、行が飛んで見えることがある
 set(APP_FAST_SOURCES
+    App/maze/localize.c
     App/maze/maze_map.c
     App/maze/search.c
     App/maze/path.c

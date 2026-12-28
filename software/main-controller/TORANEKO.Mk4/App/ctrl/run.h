@@ -23,6 +23,8 @@
  *                                 （横壁合わせ。横の壁が近すぎたときに sys/explore.c が使う）
  *   run_search_go_from_center()   止まっている → 前に壁があれば前壁合わせをし、その場で向きを変えて発進し、
  *                                 次の区画の入口の辺へ（U ターンは「止まる」と「後ろを向いて発進」でできている）
+ *   run_search_pivot_at_center()  止まっている → 前に壁があれば前壁合わせをし、その場で向きを変えて止まる
+ *                                 （自己位置特定。進む前に、向いた先の壁を見直すため。2026-12-28）
  *   run_search_turn_back_at_center()  止まっている → 前壁合わせ・左 90°・前壁合わせ・左 90° で反対を向いて止まる
  *                                 （スタート区画に戻ったとき、次にすぐスタートできるように北を向く。2026-11-10。
  *                                 最短走行でゴールに止まったとき、入ってきた向きを向くのにも使う。2026-11-11）
@@ -60,6 +62,7 @@ void run_search_turn_left(void);
 void run_search_turn_right(void);
 void run_search_stop_at_center(void);
 void run_search_go_from_center(run_turn_t turn);
+void run_search_pivot_at_center(run_turn_t turn);
 void run_search_turn_back_at_center(void);
 void run_search_back_to_wall(void);
 void run_search_align_to_side(bool is_left);

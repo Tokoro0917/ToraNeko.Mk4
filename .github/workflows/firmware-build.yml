@@ -1,8 +1,8 @@
 name: firmware-build
 
 # メイン基板のファームウェア（CMake プロジェクト）が ARM 向けにビルドできることと、
-# App/ の PC 上のテスト（test/ の make：test_mode・test_output・test_flash・test_maze・test_trajectory・test_wall_dist・test_turn・test_control・test_wall_ctrl・test_tof_test）が通ることを確認する。
-# ジョブの名前 maze-test は、PR のチェックの名前として使われているので変えない（中身は 10 のテスト全部）。
+# App/ の PC 上のテスト（test/ の make：test_mode・test_output・test_flash・test_maze・test_trajectory・test_wall_dist・test_turn・test_control・test_wall_ctrl・test_tof_test・test_localize）が通ることを確認する。
+# ジョブの名前 maze-test は、PR のチェックの名前として使われているので変えない（中身は 11 のテスト全部）。
 on:
   push:
     branches: [main]
@@ -48,5 +48,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: PC 上のテスト（test_mode・test_output・test_flash・test_maze・test_trajectory・test_wall_dist・test_turn・test_control・test_wall_ctrl・test_tof_test）
+      - name: PC 上のテスト（test_mode・test_output・test_flash・test_maze・test_trajectory・test_wall_dist・test_turn・test_control・test_wall_ctrl・test_tof_test・test_localize）
         run: make

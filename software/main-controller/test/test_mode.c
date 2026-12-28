@@ -43,6 +43,7 @@
 #include "sys/output.h"
 #include "sys/part_check.h"
 #include "sys/tof_test.h"
+#include "sys/localize_test.h"
 #include "sys/shortest.h"
 #include "sys/ui.h"
 
@@ -505,6 +506,21 @@ void tof_test_print(void)
 }
 
 void tof_test_forget(void)
+{
+}
+
+/* 自己位置特定の試し（モード5 No.10）：呼ばれた回数だけ覚える */
+static int s_localize_test_count = 0;
+void localize_test_run(void)
+{
+  s_localize_test_count = s_localize_test_count + 1;
+}
+
+void localize_test_print(void)
+{
+}
+
+void localize_test_forget(void)
 {
 }
 
@@ -1166,8 +1182,19 @@ static void test_turn_test(void)
   hand_at(1500, 500);        /* スタート */
   mode_run_once();
   check(s_edge_test_count == 1 && s_edge_test_number == 6, "モード5 No.6 で、壁切れ・柱の見え方テストが No.6 で 1 回呼ばれる");
-  check(mode_has_action(5, 4) && mode_has_action(5, 9) && !mode_has_action(5, 10),
-        "モード5 の No.4〜9 は決定できて、No.10 はできない");
+  check(mode_has_action(5, 4) && mode_has_action(5, 10) && !mode_has_action(5, 11),
+        "モード5 の No.4〜10 は決定できて、No.11 はできない");
+
+  /* 自己位置特定の試し（モード5 No.10）も、スタート待ちのあとに始まる */
+  reset_world();
+  mode_init();
+  s_localize_test_count = 0;
+  rotate_left_at(100, 5);     /* モード5 */
+  rotate_right_at(100, 10);   /* No.10 */
+  press_switch_at(500);       /* 決定 */
+  hand_at(1500, 500);         /* スタート */
+  mode_run_once();
+  check(s_localize_test_count == 1, "モード5 No.10 で、自己位置特定の試しが 1 回呼ばれる");
 
   /* 走りながらの ToF の確かめ（モード5 No.8・9）は、走るので、スタート待ちのあとに始まる */
   reset_world();

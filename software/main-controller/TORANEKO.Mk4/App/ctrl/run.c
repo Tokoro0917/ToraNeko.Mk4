@@ -1508,14 +1508,10 @@ void run_search_back_to_wall(void)
   control_stop();                           /* 制御をやめて、モーターを止める */
 }
 
-/* 止まっている → 前に壁があれば前壁合わせをして、その場で向きを変えて（turn）、
- * 次の区画の入口の辺まで、速くしながら進む。U ターンは、左に 90° 回るたびに、前に壁があれば前壁合わせをする */
-void run_search_go_from_center(run_turn_t turn)
+/* 前に壁があれば前壁合わせをして、その場で向きを変える（turn）。U ターンは、左に 90° 回るたびに、前に壁があれば前壁合わせをする。
+ * 制御を始めてから呼ぶ */
+static void align_and_turn(run_turn_t turn)
 {
-  if (failsafe_is_stopped()) {
-    return;
-  }
-  control_restart();  /* 止まっているので、制御を始め直す（迷路の向きの基準は、そのまま） */
   align_if_front_wall();
   if (turn == RUN_TURN_LEFT) {
     pivot(90.0f);
@@ -1526,8 +1522,35 @@ void run_search_go_from_center(run_turn_t turn)
     align_if_front_wall();
     pivot(90.0f);           /* 2 回目の 90°。これで反対を向く */
   }
+}
+
+/* 止まっている → 前に壁があれば前壁合わせをして、その場で向きを変えて（turn）、
+ * 次の区画の入口の辺まで、速くしながら進む */
+void run_search_go_from_center(run_turn_t turn)
+{
+  if (failsafe_is_stopped()) {
+    return;
+  }
+  control_restart();  /* 止まっているので、制御を始め直す（迷路の向きの基準は、そのまま） */
+  align_and_turn(turn);
   go_straight(HALF_CELL_MM);
   mark_return();
+}
+
+/* 止まっている → 前に壁があれば前壁合わせをして、その場で向きを変えて（turn）、止まる（自己位置特定。sys/localize_test.c。
+ * 進む前に、向いた先の壁を見直すため）。終わったら、モーターの出力を 0 にして止まっている（run.h の約束 2） */
+void run_search_pivot_at_center(run_turn_t turn)
+{
+  if (failsafe_is_stopped()) {
+    return;
+  }
+  control_restart();  /* 止まっているので、制御を始め直す（迷路の向きの基準は、そのまま） */
+  align_and_turn(turn);
+  if (failsafe_is_stopped()) {
+    return;
+  }
+  timebase_wait_ms(STOP_SETTLE_MS);  /* 目標の速さ 0 のまま制御を続けて、ぴたりと止める */
+  control_stop();
 }
 
 /* ---------------------------------------------------------------------------
