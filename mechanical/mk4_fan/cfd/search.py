@@ -35,7 +35,10 @@ RPM_LIMIT = 145000          # これより速く回す形は減点（モータ�
 TIP_LIMIT_M_S = 106         # 羽の先がこれより速い形は減点（羽根が割れないため。今の羽根の 14.4 万 rpm と同じ）
 
 # 0〜1 の数 9 個から、形を決める。それぞれの範囲
-RANGES = {"tip": (6.0, 11.0), "blades": (4, 16), "height": (1.0, 3.4), "sweep": (-30, 80), "inner": (0.0, 1.0), "hole": (3.5, 6.0)}
+# （2026-12-28 に、よい形が端に張りついたので、穴を 3.5 → 2.4mm、輪を羽根の外 3 → 7mm まで広げ、すき間も変えるようにした）
+RANGES = {"tip": (6.0, 11.0), "blades": (4, 16), "height": (1.0, 3.4), "sweep": (-30, 80), "inner": (0.0, 1.0), "hole": (2.4, 6.0)}
+GAP_RANGE = (0.35, 0.6)      # 下フレームとのすき間。0.35 より小さいと、印刷のずれと軸の傾きで当たりそう
+RING_RANGE = (0.5, 7.0)      # 羽根の外の端から、止まった輪まで
 
 
 def shape_from(numbers):
@@ -55,10 +58,11 @@ def shape_from(numbers):
         s["rim"] = 1
     if style == 2:
         s["shroud"] = round(max(3.0, min(s["hole"], 0.7 * s["tip"])), 2)
-    # 止まった輪：半分は輪なし、半分は羽根の外 0.5〜3mm
+    # 止まった輪：半分は輪なし、半分は羽根の外 0.5〜7mm
     s["ring"] = 0
     if numbers[7] > 0.5:
-        s["ring"] = round(s["tip"] + 0.6 * s["rim"] + 0.5 + 2.5 * (numbers[7] - 0.5) * 2, 2)
+        s["ring"] = round(s["tip"] + 0.6 * s["rim"] + RING_RANGE[0] + (RING_RANGE[1] - RING_RANGE[0]) * (numbers[7] - 0.5) * 2, 2)
+    s["gap"] = round(GAP_RANGE[0] + (GAP_RANGE[1] - GAP_RANGE[0]) * numbers[8], 3)
     # 羽の内の端で、羽どうしがくっつきそうな形は、内の端を外へ動かす
     smallest = s["blades"] * 0.6 / 0.6 / (2 * math.pi)
     s["inner"] = max(s["inner"], round(smallest, 2))
@@ -68,7 +72,7 @@ def shape_from(numbers):
 def features(numbers):
     """予想の式に入れる数。外側の作りと輪のあるなしは、離れた点として扱う。"""
     style = min(2, int(numbers[6] * 3))
-    values = list(numbers[:6]) + [0.0, 0.0, 0.0, 0.0, 0.0]
+    values = list(numbers[:6]) + [0.0, 0.0, 0.0, 0.0, 0.0, numbers[8]]
     values[6 + style] = 0.7
     if numbers[7] > 0.5:
         values[9] = 0.5
@@ -109,12 +113,12 @@ def choose(done, random):
         warnings.simplefilter("ignore")
         model.fit(x, y)
     # 候補：でたらめな形と、上位の形を少し変えたもの
-    candidates = [random.random(8) for i in range(3000)]
+    candidates = [random.random(9) for i in range(3000)]
     order = np.argsort(y)
     for i in order[:8]:
         base = np.array(done[i]["numbers"])
         for j in range(400):
-            step = random.normal(0, 0.12, 8) * (random.random(8) < 0.5)
+            step = random.normal(0, 0.12, 9) * (random.random(9) < 0.5)
             candidates.append(np.clip(base + step, 0, 0.9999))
     mean, spread = model.predict(np.array([features(c) for c in candidates]), return_std=True)
     bravery = random.choice([0.3, 1.0, 2.0])      # 大きいほど、予想のはっきりしない形も試す
@@ -133,7 +137,7 @@ def main():
     first = []
     if count < FIRST_COUNT:
         columns = []
-        for i in range(8):
+        for i in range(9):
             columns.append((random.permutation(FIRST_COUNT) + random.random(FIRST_COUNT)) / FIRST_COUNT)
         first = [list(row) for row in np.array(columns).T][: FIRST_COUNT - count]
     running = {}
