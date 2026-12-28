@@ -77,6 +77,7 @@ set(APP_SOURCES
     App/sys/venue.c
     App/sys/shortest.c
     App/sys/suction.c
+    App/sys/tof_test.c
     App/sys/turn_test.c
     App/sys/edge_test.c
     App/sys/sensor_view.c

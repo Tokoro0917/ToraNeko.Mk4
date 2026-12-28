@@ -73,6 +73,8 @@
  *   モード5 No.3     壁までの距離の表示（センサの値と距離 [mm] を出し続ける。スイッチを押すと終わる）
  *   モード5 No.4〜6  壁切れ・柱の見え方テスト
  *   モード5 No.7     Mk4 で足した部品の確かめ（ToF センサ・モーターの電流・処理時間を出し続ける。スイッチを押すと終わる。2026-12-26）
+ *   モード5 No.8・9  走りながらの ToF の確かめ（4 区画の通路を No.8 は 300mm/s、No.9 は 600mm/s で走り、奥の壁までの距離を測る。
+ *                    未知区間加速を入れてよいかを決めるため。sys/tof_test.c。2026-12-28）
  *   モード6 No.1     直進（ゆっくり 280mm 走って止まる。タイヤの直径と、制御の係数を合わせる）
  *   モード6 No.2     壁に沿って直進（横の壁に沿って走る補正を入れて、スタート区画から 4 区画目のまん中まで 280mm 走って止まる）
  *   モード6 No.3     吸引 ON（吸引ファンを回し、スイッチを押すまで吸い続ける。ファンの電源 IC が返事をしなければ、フェイルセーフで止まる）
@@ -111,6 +113,7 @@
 #include "sys/goal.h"
 #include "sys/output.h"
 #include "sys/part_check.h"
+#include "sys/tof_test.h"
 #include "sys/sensor_record.h"
 #include "sys/venue.h"
 #include "sys/shortest.h"
@@ -183,8 +186,8 @@ bool mode_has_action(int mode, int number)
     return false;
   }
   if (mode == 5) {
-    if (number >= 1 && number <= 7) {
-      return true;  /* センサ値の表示・記録、壁までの距離の表示、壁切れ・柱の見え方テスト、足した部品の確かめ */
+    if (number >= 1 && number <= 9) {
+      return true;  /* センサ値の表示・記録、壁までの距離の表示、壁切れ・柱の見え方テスト、足した部品の確かめ、走りながらの ToF の確かめ */
     }
     return false;
   }
@@ -416,6 +419,7 @@ static void run_setting(int number)
   } else if (number == 1) {
     adjust_print_last_result();  /* 最後に走らせた調整の動きの結果（走ったときはケーブルを挿していないので、ここで出す） */
     sensor_record_print();       /* 最後に測ったセンサ値の記録（モード5 No.2） */
+    tof_test_print();            /* 走りながらの ToF の確かめの結果（モード5 No.8・9） */
     venue_print();               /* 今の会場ごとの感度の倍率と、2 つの目標（モード7 No.2・3・4） */
     output_all(goal_get_x(), goal_get_y());
     ui_signal_ok();  /* 出し終わった */
@@ -440,6 +444,7 @@ static void run_selected(void)
    * 結果を出す動き（直進のテストなど）は、走り終わったときに結果を入れ直す。
    * モード7（ログ出力など）は、ここを通らない（mode_run_once() から直接呼ぶ）ので消えない */
   adjust_forget_last_result();
+  tof_test_forget();  /* 走りながらの ToF の確かめ（モード5 No.8・9）の結果も、同じわけで消す */
 
   if (s_mode == 0) {
     run_explore(s_number);
@@ -463,6 +468,8 @@ static void run_selected(void)
     sensor_record_run();
   } else if (s_mode == 5 && s_number >= 4 && s_number <= 6) {
     edge_test_run(s_number);
+  } else if (s_mode == 5 && (s_number == 8 || s_number == 9)) {
+    tof_test_run(s_number);
   } else if (s_mode == 6 && s_number == 1) {
     adjust_straight();
   } else if (s_mode == 6 && s_number == 2) {

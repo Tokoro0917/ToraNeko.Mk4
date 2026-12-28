@@ -9,6 +9,7 @@
 #   test_trajectory  目標の速さを作る処理（App/ctrl/trajectory.c）
 #   test_wall_dist  壁センサの値を距離 [mm] に直す処理（App/ctrl/wall_dist.c）
 #   test_turn  最短走行のターンが決めた位置で終わるか（App/config/turn_params.h）。./test_turn --calc で値を計算する。./test_turn --slip で空回りの式を調べる
+#   test_tof_test  走りながらの ToF の確かめ（App/sys/tof_test.c）の、当たり・まちがいの数え方。ToF と走りは仮
 #   test_control  制御のフェイルセーフの見つけ方と、吸引中の摩擦の分の電圧、斜めの補正、向きを戻す、目標の向き（App/ctrl/control.c。センサ・モーターは仮）
 #   test_wall_ctrl  壁の終わりの見分け（App/ctrl/wall_ctrl.c）、壁の終わり・柱の端（App/ctrl/side_edge.c）。壁センサは仮。
 #                   ./test_wall_ctrl --replay ファイル… で、実機の走行ログから端を見つける
@@ -46,7 +47,8 @@ FLASH_SOURCES = \
 	$(APP_DIR)/sys/flash.c \
 	$(APP_DIR)/maze/maze_map.c
 
-test: test_maze test_mode test_output test_flash test_trajectory test_wall_dist test_turn test_control test_wall_ctrl
+test: test_maze test_mode test_output test_flash test_trajectory test_wall_dist test_turn test_control test_wall_ctrl test_tof_test
+	./test_tof_test
 	./test_mode
 	./test_trajectory
 	./test_wall_dist
@@ -85,12 +87,15 @@ test_wall_ctrl: test_wall_ctrl.c $(APP_DIR)/ctrl/wall_ctrl.c $(APP_DIR)/ctrl/wal
 test_flash: test_flash.c $(FLASH_SOURCES) $(APP_HEADERS)
 	$(CC) $(CFLAGS) -o $@ test_flash.c $(FLASH_SOURCES)
 
+test_tof_test: test_tof_test.c $(APP_DIR)/sys/tof_test.c $(APP_HEADERS)
+	$(CC) $(CFLAGS) -o $@ test_tof_test.c $(APP_DIR)/sys/tof_test.c
+
 # 試算（テストではないので、make では動かさない）：未知区間加速で探索がどれだけ速くなるか。./sim_unknown_accel 10
 sim_unknown_accel: sim_unknown_accel.c $(MAZE_SOURCES) $(APP_DIR)/maze/dijkstra.c $(APP_HEADERS)
 	$(CC) $(CFLAGS) -o $@ sim_unknown_accel.c $(APP_DIR)/maze/maze_map.c $(APP_DIR)/maze/search.c \
 		$(APP_DIR)/maze/path.c $(APP_DIR)/maze/dijkstra.c -lm
 
 clean:
-	rm -f sim_unknown_accel test_maze test_mode test_output test_flash test_trajectory test_wall_dist test_turn test_control test_wall_ctrl
+	rm -f sim_unknown_accel test_tof_test test_maze test_mode test_output test_flash test_trajectory test_wall_dist test_turn test_control test_wall_ctrl
 
 .PHONY: test clean
