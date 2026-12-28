@@ -131,7 +131,7 @@ def analyse(case):
     distance = np.abs(((middle[cell] - center[index]) * normal).sum(axis=1))
     times = sorted([int(d) for d in os.listdir(case) if d.isdigit() and d != "0"])
     rows = []
-    for time in times[-3:]:
+    for time in times[-6:]:
         time = str(time)
         p, _ = read_inside(case, time, "p")
         speed, _ = read_inside(case, time, "U")
@@ -162,15 +162,18 @@ def motor_point(pressure, torque, omega, target_g):
     return new_omega * 60 / (2 * math.pi), new_torque, current, voltage
 
 
+def report(name, shape, rows):
+    """結果を 1 行の文にする。"""
+    pressure, torque, leak = rows.mean(axis=0)
+    width = (rows[:, 0].max() - rows[:, 0].min()) / abs(pressure) * 100
+    torque_width = (rows[:, 1].max() - rows[:, 1].min()) / torque * 100
+    rpm, new_torque, current, voltage = motor_point(pressure, torque, shape["rpm"] * 2 * math.pi / 60, TARGET_G)
+    tip_speed = shape["tip"] / 1000 * rpm * 2 * math.pi / 60
+    now_g = -pressure * SUCTION_AREA_M2 / 9.81 * 1000
+    return (f"{name:<14} {now_g:5.0f}g(幅{width:.1f}%・{torque_width:.1f}%) {leak:5.1f}L/min | {TARGET_G:.0f}g:"
+            f" {rpm / 10000:5.2f}万rpm {new_torque * 1000:.3f}mNm {current:.2f}A {voltage:.1f}V {tip_speed:.0f}m/s")
+
+
 if __name__ == "__main__":
-    print(f"{'形':<12} 計算の吸引(幅)  漏れ      | {TARGET_G:.0f}g のとき 回転数  トルク  電流  電圧  羽根の先の速さ")
     for case in sys.argv[1:]:
-        shape = read_shape(case)
-        rows = analyse(case)
-        pressure, torque, leak = rows.mean(axis=0)
-        width = (rows[:, 0].max() - rows[:, 0].min()) / abs(pressure) * 100
-        torque_width = (rows[:, 1].max() - rows[:, 1].min()) / torque * 100
-        rpm, new_torque, current, voltage = motor_point(pressure, torque, shape["rpm"] * 2 * math.pi / 60, TARGET_G)
-        tip_speed = shape["tip"] / 1000 * rpm * 2 * math.pi / 60
-        print(f"{os.path.basename(case.rstrip('/')):<12} {-pressure * SUCTION_AREA_M2 / 9.81 * 1000:5.0f}g({width:.1f}%・{torque_width:.1f}%) {leak:5.1f}L/min |"
-              f" {rpm / 10000:5.2f}万rpm {new_torque * 1000:.3f}mNm {current:.2f}A {voltage:.1f}V {tip_speed:.0f}m/s")
+        print(report(os.path.basename(case.rstrip("/")), read_shape(case), analyse(case)))
