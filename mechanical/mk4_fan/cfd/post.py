@@ -80,7 +80,7 @@ def face_shapes(points, faces):
 
 def cell_shapes(center, area, owner, neighbour):
     """マスの体積と、中心のおおよその位置。"""
-    count = owner.max() + 1
+    count = max(owner.max(), neighbour.max()) + 1
     inside = len(neighbour)
     part = (center * area).sum(axis=1) / 3
     volume = np.bincount(owner, part, count) - np.bincount(neighbour, part[:inside], count)
