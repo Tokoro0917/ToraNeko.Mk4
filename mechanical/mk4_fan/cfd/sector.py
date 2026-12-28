@@ -31,6 +31,9 @@ DEFAULT = {
     "shroud": 0,       # 0 でなければ、羽の下にも板を付ける（吸い込み口の半径がこの値）
     "gap": 0.5,        # 羽根の下の端と、下フレームのすき間
     "ring": 10.1,      # 止まった輪の内の半径。0 なら輪なし
+    "cover": 0,        # 0 でなければ、羽根の外に、羽の上の端の高さで動かないふたを付ける（この半径まで）
+    "vane": 0,         # 0 でなければ、ふたの下に、動かない案内の羽を付ける（半径の線からの傾き [度]。70 くらい）
+    "clock": 0.5,      # 案内の羽の置き場所（羽 1 枚分の中で、0〜1）
     "hole": 4.5,       # 下フレームの吸い込みの穴の半径
     "leak": 0.10,      # スカートと床のすき間（漏れの大きさ）
     "rpm": 120000,     # 回転数
@@ -92,6 +95,8 @@ class Grid:
         def r_size(r):
             if r < self.outer_r + 0.6:
                 return 0.14 * fine
+            if r < s["cover"]:
+                return 0.2 * fine
             if r < self.outer_r + 1.5:
                 return 0.2 * fine
             return 0.45 * fine
@@ -114,6 +119,9 @@ class Grid:
             r_edges.append(s["shroud"])
         if s["ring"] > 0:
             r_edges += [s["ring"], s["ring"] + 0.8]
+        cover_in = self.outer_r + 0.45         # ふたは、羽根の外の端から 0.45mm あけて始まる
+        if s["cover"] > 0:
+            r_edges += [cover_in, s["cover"]]
         z_edges = [-4.6, -3.6, -3.0, 0.8, 1.5, FRAME_TOP_Z, zone_bottom, body_bottom, self.blade_bottom, blade_top, plate_top, zone_top,
                    ring_top, socket_bottom, plate_top + 2, BOARD_Z]
         self.r = split_parts(r_edges, r_size)
@@ -144,6 +152,10 @@ class Grid:
             steps = [-0.5 + (0.5 - half) * j / self.half_gap for j in range(self.half_gap)]
             steps += [-half + 2 * half * j / self.blade_cells for j in range(self.blade_cells)]
             steps += [half + (0.5 - half) * j / self.half_gap for j in range(self.half_gap + 1)]
+            if s["vane"] > 0 and self.r[i] > cover_in:
+                # 案内の羽の所は、空気の出る向き（回る向きへ寝た向き）に、角度の線を曲げる
+                far = min(self.r[i], s["cover"])
+                middle += math.tan(math.radians(s["vane"])) * math.log(far / cover_in)
             theta[i] = middle + np.array(steps) * self.pitch
         x = self.r[:, None] * np.cos(theta)
         y = self.r[:, None] * np.sin(theta)
@@ -174,6 +186,21 @@ class Grid:
         kind[(zc > socket_bottom) & (rc < SOCKET_R)] = 2
         if s["ring"] > 0:
             kind[(zc > FRAME_TOP_Z) & (zc < ring_top) & (rc > s["ring"]) & (rc < s["ring"] + 0.8)] = 2
+        if s["cover"] > 0:
+            under = (rc > cover_in) & (rc < s["cover"])
+            kind[under & (zc > blade_top) & (zc < plate_top)] = 2
+            if s["vane"] > 0:
+                # 案内の羽：厚さが 0.6mm に近くなる数のマスを、壁にする
+                wide = self.pitch * (cover_in + s["cover"]) / 2 * math.cos(math.radians(s["vane"])) / n_theta
+                cells = max(2, round(0.6 / wide))
+                first = int(s["clock"] * n_theta) - cells // 2
+                on_vane = np.zeros(n_theta, bool)
+                for j in range(first, first + cells):
+                    if j >= n_theta:
+                        on_vane[j - n_theta] = True
+                    else:
+                        on_vane[j] = True
+                kind[under & (zc > FRAME_TOP_Z) & (zc < blade_top) & on_vane[None, None, :]] = 2
         self.kind = kind
         self.rotor = (kind == 0) & (rc < self.zone_r) & (zc > zone_bottom) & (zc < zone_top)
         self.cell_number = np.full(self.shape, -1)
