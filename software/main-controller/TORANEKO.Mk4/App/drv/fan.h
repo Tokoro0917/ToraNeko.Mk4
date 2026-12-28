@@ -12,6 +12,7 @@
 
 void fan_init(void);
 void fan_set_voltage(float voltage_v);
+void fan_set_voltage_high_test(float voltage_v);  /* モード6 No.8 だけが使う（上限 12V） */
 void fan_stop(void);
 float fan_get_voltage(void);
 

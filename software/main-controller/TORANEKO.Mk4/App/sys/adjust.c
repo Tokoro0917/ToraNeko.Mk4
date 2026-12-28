@@ -46,6 +46,14 @@
  *     スイッチを押して止める
  *   - スイッチを押すと、途中でも止まる
  *
+ * ■ モード6 No.8 吸引の力・高い電圧（adjust_suction_high。2026-12-28。吸引の目標 500g に届くかを確かめる）
+ * No.4 の続き。6.0V から 1V ずつ 12.0V まで上げて、1 段 3 秒ずつ回す（機体は動かない）。置き方・測り方は No.4 と同じ。
+ *   - 羽根がこわれて飛ぶかもしれないので、必ず保護めがねをかけ、ファンに透明な箱などをかぶせ、顔を近づけない
+ *   - いまの段は、LED1 から順に点けて出す（1 個 = 6.0V … 7 個 = 12.0V）
+ *   - スイッチを押すと止まる。次のときは、自分で止まる（わけをシリアルに `SUCTION_HIGH_STOP,わけ` と出す）
+ *       FAN：電源 IC が返事をしない、HOT：電源 IC が熱い、CURRENT：電流の上限 1.5A に当たった、
+ *       VOLTAGE：決めた電圧が出ていない、BATTERY：電池が 1 セル 3.2V より下がった
+ *
  * ■ モード6 No.1 直進（adjust_straight）
  * ゆっくり 280mm まっすぐ走って止まる。スタート区画に、お尻を後ろの壁に付けて置き、4 区画目のまん中で止まる
  * （10 + 3 × 90。作者の通路は 4 区画なので、2026-11-03 に 360mm から変えた。加速度テストと同じ置き方・距離）。
@@ -893,6 +901,98 @@ void adjust_suction_force(void)
   ui_all_off();
   if (fan_has_error()) {
     ui_signal_error();  /* ファンの電源 IC が返事をしなかった */
+  } else {
+    ui_signal_ok();
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * モード6 No.8 吸引の力・高い電圧（2026-12-28。流れは先頭のコメント）
+ * ------------------------------------------------------------------------- */
+
+/* 電源 IC（MP8859）の状態を見て、止めたほうがよければ、わけをシリアルに出して true を返す。
+ * 状態の数は 128・64・32・16 …の足し算になっている（意味は drv/fan.c の先頭）ので、大きいほうから順に引いて調べる */
+static bool fan_status_is_bad(void)
+{
+  uint8_t status = 0;
+  if (!fan_read_status(&status)) {
+    printf("SUCTION_HIGH_STOP,FAN\r\n");
+    return true;
+  }
+  int rest = status;
+  bool voltage_ok = false;
+  if (rest >= 128) {
+    voltage_ok = true;
+    rest = rest - 128;
+  }
+  if (rest >= 32) {  /* 64（熱すぎて止まった）か 32（熱い） */
+    printf("SUCTION_HIGH_STOP,HOT\r\n");
+    return true;
+  }
+  if (rest >= 16) {
+    printf("SUCTION_HIGH_STOP,CURRENT\r\n");
+    return true;
+  }
+  if (!voltage_ok) {
+    printf("SUCTION_HIGH_STOP,VOLTAGE\r\n");
+    return true;
+  }
+  return false;
+}
+
+/* 高い電圧のテストの 1 段を回す。途中で止めたら true を返す（スイッチ・電源 IC・電池） */
+static bool run_suction_high_step(int step, float battery_min_v)
+{
+  float voltage_v = SUCTION_HIGH_TEST_START_V + SUCTION_HIGH_TEST_STEP_V * (step - 1);
+  fan_set_voltage_high_test(voltage_v);
+  if (fan_has_error()) {
+    printf("SUCTION_HIGH_STOP,FAN\r\n");
+    return true;
+  }
+  show_suction_step(step);
+  uint32_t start_ms = timebase_get_ms();
+  while (timebase_get_ms() - start_ms < SUCTION_HIGH_TEST_HOLD_MS) {
+    if (ui_switch_pushed()) {
+      return true;
+    }
+    /* 電圧を変えたすぐあとは、電流が多く流れるので、少し待ってから見る */
+    if (timebase_get_ms() - start_ms >= SUCTION_HIGH_TEST_SETTLE_MS) {
+      if (fan_status_is_bad()) {
+        return true;
+      }
+      if (wall_get_battery_v() < battery_min_v) {
+        printf("SUCTION_HIGH_STOP,BATTERY\r\n");
+        return true;
+      }
+    }
+    ui_wait_ms(UI_POLL_MS);
+  }
+  printf("SUCTION_STEP,%d,%.1f,%.2f\r\n", step, voltage_v, wall_get_battery_v());
+  print_fan_status();
+  return false;
+}
+
+/* モード6 No.8 吸引の力・高い電圧：6V から 12V まで、1V ずつ上げて回す。最後の段まで回れば「うまくいった」、
+ * 途中で止まれば「できなかった」の合図 */
+void adjust_suction_high(void)
+{
+  /* 電池が 2S か 3S かを、回し始める前の電圧で見分けて、止める電圧を決める */
+  float battery_min_v = SUCTION_HIGH_TEST_CELL_MIN_V * 2.0f;
+  if (wall_get_battery_v() > BATTERY_3S_JUDGE_V) {
+    battery_min_v = SUCTION_HIGH_TEST_CELL_MIN_V * 3.0f;
+  }
+
+  bool stopped = false;
+  for (int step = 1; step <= SUCTION_HIGH_TEST_STEPS; step++) {
+    stopped = run_suction_high_step(step, battery_min_v);
+    if (stopped) {
+      break;
+    }
+  }
+  fan_stop();
+  ui_all_off();
+  if (stopped) {
+    ui_signal_error();
   } else {
     ui_signal_ok();
   }

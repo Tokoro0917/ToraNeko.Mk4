@@ -588,6 +588,13 @@ void adjust_suction_force(void)
   s_suction_force_count = s_suction_force_count + 1;
 }
 
+/* 吸引の力・高い電圧（モード6 No.8）：回さずに、呼ばれた回数を覚える */
+static int s_suction_high_count = 0;
+void adjust_suction_high(void)
+{
+  s_suction_high_count = s_suction_high_count + 1;
+}
+
 /* 吸引ありの加速度テスト（モード4）：走らずに、呼ばれた回数と No. を覚える */
 static int s_accel_test_count = 0;
 static int s_accel_test_number = 0;
@@ -1278,8 +1285,21 @@ static void test_turn_test(void)
   hand_at(1500, 500);
   mode_run_once();
   check(s_suction_force_count == 1 && s_accel_test_count == 0, "モード6 No.4 で、吸引の力が 1 回呼ばれる");
-  check(mode_has_action(6, 1) && mode_has_action(6, 7) && !mode_has_action(6, 8),
-        "モード6 は No.1〜7 だけ決定できる");
+  check(mode_has_action(6, 1) && mode_has_action(6, 8) && !mode_has_action(6, 9),
+        "モード6 は No.1〜8 だけ決定できる");
+
+  /* 吸引の力・高い電圧（モード6 No.8。2026-12-28）も、スタート待ちのあとに始まる。ふつうの吸引の力（No.4）は呼ばれない */
+  reset_world();
+  mode_init();
+  s_suction_force_count = 0;
+  s_suction_high_count = 0;
+  rotate_left_at(100, 6);    /* モード6 */
+  rotate_right_at(100, 8);   /* No.8 */
+  press_switch_at(500);
+  hand_at(1500, 500);
+  mode_run_once();
+  check(s_suction_high_count == 1 && s_suction_force_count == 0, "モード6 No.8 で、吸引の力・高い電圧が 1 回呼ばれる");
+
   check(mode_has_action(2, 1) && mode_has_action(2, 4) && !mode_has_action(2, 5),
         "モード2 は No.1〜4 だけ決定できる");
 

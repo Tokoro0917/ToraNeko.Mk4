@@ -396,6 +396,16 @@
 #define SUCTION_TEST_STEPS    7     /* 段の数（7 段目が 7.0V。drv/fan.c の上限 FAN_LIMIT_V と同じ。LED も 7 個） */
 #define SUCTION_TEST_HOLD_MS  5000  /* 1 段を回す時間 [ms]（はかりの表示が落ち着いてから読めるように） */
 
+/* 吸引の力のテスト・高い電圧（モード6 No.8。2026-12-28）：6.0V から 1V ずつ 12.0V まで、1 段 3 秒ずつ回す。
+ * 吸引の目標 500g（計算では 11〜12V）に届くかを確かめる。6V・7V は No.4 と同じ電圧なので、くらべられる。
+ * モーターが熱くなりやすいので、1 段を No.4（5 秒）より短くした */
+#define SUCTION_HIGH_TEST_START_V   6.0f  /* 1 段目の電圧 [V] */
+#define SUCTION_HIGH_TEST_STEP_V    1.0f  /* 1 段で上げる電圧 [V] */
+#define SUCTION_HIGH_TEST_STEPS     7     /* 段の数（7 段目が 12.0V。drv/fan.c の FAN_HIGH_TEST_LIMIT_V と同じ） */
+#define SUCTION_HIGH_TEST_HOLD_MS   3000  /* 1 段を回す時間 [ms] */
+#define SUCTION_HIGH_TEST_SETTLE_MS 500   /* 電圧を変えてから、電源 IC と電池を見はじめるまでの時間 [ms] */
+#define SUCTION_HIGH_TEST_CELL_MIN_V 3.2f /* 電池の 1 セルがこれより下がったら止める [V]（電池を傷めないように） */
+
 /* ---- グリップの上限（最短走行の直進の加速度。2026-11-11。sys/shortest.c の grip_accel_limit_mm_s2()） ----
  * 吸引すると床に押しつけられて、滑りにくくなる。滑り始める加速度は、だいたい
  *   滑り始める加速度 = 吸引なしで滑り始める加速度 ×（機体の重さ + 吸引の力）÷ 機体の重さ

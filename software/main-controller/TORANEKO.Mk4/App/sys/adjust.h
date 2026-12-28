@@ -16,6 +16,7 @@ void adjust_print_last_result(void);
 void adjust_forget_last_result(void);
 void adjust_suction_on(void);
 void adjust_suction_force(void);
+void adjust_suction_high(void);
 void adjust_accel_test(int number);
 void adjust_motor_test(int number);
 void adjust_gyro_scale(void);
