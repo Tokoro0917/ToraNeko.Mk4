@@ -121,7 +121,7 @@ def analyse(case):
     points, faces, owner, neighbour, patches = read_mesh(case)
     center, area = face_shapes(points, faces)
     volume, middle = cell_shapes(center, area, owner, neighbour)
-    room = (middle[:, 2] > -2.8e-3) & (middle[:, 2] < 0.5e-3)
+    room = (middle[:, 2] > -2.8e-3) & (middle[:, 2] < 0.5e-3) & (np.hypot(middle[:, 0], middle[:, 1]) < 9.5e-3)
     first, count = patches["impeller"]
     index = np.arange(first, first + count)
     cell = owner[index]

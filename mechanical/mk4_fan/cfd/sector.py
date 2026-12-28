@@ -35,6 +35,7 @@ DEFAULT = {
     "vane": 0,         # 0 でなければ、ふたの下に、動かない案内の羽を付ける（半径の線からの傾き [度]。70 くらい）
     "clock": 0.5,      # 案内の羽の置き場所（羽 1 枚分の中で、0〜1）
     "hole": 4.5,       # 下フレームの吸い込みの穴の半径
+    "floor": 0,        # 1：スカートの中を、実物どおり床から 1.5mm のすき間にする（空気は半径 12mm の細いすき間から入る）
     "leak": 0.10,      # スカートと床のすき間（漏れの大きさ）
     "rpm": 120000,     # 回転数
     "fine": 1.0,       # マスの細かさ。1 がふつう、0.7 なら 0.7 倍の大きさ
@@ -47,6 +48,8 @@ HUB_R = 1.6
 SOCKET_R = 4.0         # モーターを差すハブの外の半径
 FRAME_TOP_Z = 2.0
 BOARD_Z = 11.44
+FRAME_BOTTOM_Z = 1.5   # 下フレームの下の面（車高）
+SKIRT_R = 12.0         # floor=1 のときの、スカートの半径
 AXIS_R = 0.8           # 真ん中のとがった所は解きにくいので、この半径の中は計算しない
 OUT_R = 16.0
 
@@ -104,8 +107,10 @@ class Grid:
         def z_size(z):
             if z < -3.7 or z > plate_top + 2:
                 return 0.6 * fine
-            if z < 0.8:
+            if z < 0.8 and s["floor"] == 0:
                 return 0.35 * fine
+            if z < 0:
+                return 0.6 * fine
             if z < plate_top + 0.6:
                 return 0.1 * fine
             return 0.25 * fine
@@ -124,6 +129,10 @@ class Grid:
             r_edges += [cover_in, s["cover"]]
         z_edges = [-4.6, -3.6, -3.0, 0.8, 1.5, FRAME_TOP_Z, zone_bottom, body_bottom, self.blade_bottom, blade_top, plate_top, zone_top,
                    ring_top, socket_bottom, plate_top + 2, BOARD_Z]
+        slot_h = SKIRT_LENGTH * s["leak"] / (2 * math.pi * SKIRT_R)      # floor=1 のときの、スカートの下のすき間
+        if s["floor"] == 1:
+            r_edges += [SKIRT_R, SKIRT_R + 0.6]
+            z_edges += [0.0, slot_h]
         self.r = split_parts(r_edges, r_size)
         self.z = split_parts(z_edges, z_size)
 
@@ -183,6 +192,10 @@ class Grid:
         kind[(zc > -3.6) & (zc < -3.0) & (rc > leak_r)] = 2
         if s["leak"] == 0:
             kind[zc < -3.0] = 2
+        if s["floor"] == 1:
+            kind[zc < FRAME_BOTTOM_Z] = 0
+            kind[zc < 0] = 2
+            kind[(zc > slot_h) & (zc < FRAME_BOTTOM_Z) & (rc > SKIRT_R) & (rc < SKIRT_R + 0.6)] = 2
         kind[(zc > socket_bottom) & (rc < SOCKET_R)] = 2
         if s["ring"] > 0:
             kind[(zc > FRAME_TOP_Z) & (zc < ring_top) & (rc > s["ring"]) & (rc < s["ring"] + 0.8)] = 2
