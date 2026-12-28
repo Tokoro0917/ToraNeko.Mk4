@@ -31,6 +31,7 @@
 #include "config/run_params.h"
 #include "maze/maze_map.h"
 #include "maze/search.h"
+#include "sim_maze.h"
 
 /* ---- 時間（config/run_params.h の値から。＊ は見積もり） ---- */
 #define SLALOM_TIME_S     0.256f  /* スラローム 90°：回る 90/600 + 600/8000 = 0.225 秒 と、前後の直進 9.3mm */
@@ -57,9 +58,6 @@ typedef struct {
   float recheck_mm;       /* 300mm/s で入った区画では、これだけ進んでから速くする [mm]（前の壁の読み直しを、今と同じ速さでするため） */
 } sim_config_t;
 
-static bool s_true_wall[MAZE_SIZE][MAZE_SIZE][4];
-static int s_size;                      /* 迷路の大きさ（16 か 32） */
-static int s_goal_x, s_goal_y;          /* ゴール（2×2）の左下 */
 
 static sim_config_t s_config;
 static int s_x, s_y;
@@ -75,165 +73,27 @@ static int s_turn_count;                /* スラロームの数 */
 static int s_uturn_count;               /* U ターンの数 */
 
 /* ---- 乱数（毎回同じ並び） ---- */
-static unsigned int s_seed;
 static unsigned int s_miss_seed;        /* ToF の測れなさ用（迷路の乱数と分ける） */
-
-/* 0〜99 の数。% は範囲を決めるために使う */
-static int random_percent(unsigned int *seed)
-{
-  *seed = *seed * 1103515245u + 12345u;
-  return (int)((*seed / 65536u) % 100u);
-}
-
-/* ---- 迷路を作る ---- */
-static void set_true_wall(int x, int y, direction_t dir, bool exist)
-{
-  s_true_wall[x][y][dir] = exist;
-  int next_x = maze_next_x(x, dir);
-  int next_y = maze_next_y(y, dir);
-  if (maze_is_inside(next_x, next_y)) {
-    s_true_wall[next_x][next_y][maze_turn_back(dir)] = exist;
-  }
-}
-
-static bool in_size(int x, int y)
-{
-  return x >= 0 && y >= 0 && x < s_size && y < s_size;
-}
-
-/* 穴掘り法で作り、壁の 10% を壊す。straight_percent の割合で、前と同じ向きに掘り進む（大きいほどまっすぐが長い） */
-static void make_maze(int size, unsigned int seed, int straight_percent)
-{
-  static bool dug[MAZE_SIZE][MAZE_SIZE];
-  static int stack_x[MAZE_SIZE * MAZE_SIZE];
-  static int stack_y[MAZE_SIZE * MAZE_SIZE];
-  static direction_t stack_dir[MAZE_SIZE * MAZE_SIZE];
-  s_size = size;
-  s_seed = seed;
-  s_miss_seed = seed + 7;
-  for (int x = 0; x < MAZE_SIZE; x++) {
-    for (int y = 0; y < MAZE_SIZE; y++) {
-      dug[x][y] = false;
-      for (int i = 0; i < 4; i++) {
-        s_true_wall[x][y][i] = true;
-      }
-    }
-  }
-  int count = 1;
-  stack_x[0] = 0;
-  stack_y[0] = 0;
-  stack_dir[0] = DIR_NORTH;
-  dug[0][0] = true;
-  while (count > 0) {
-    int x = stack_x[count - 1];
-    int y = stack_y[count - 1];
-    direction_t last = stack_dir[count - 1];
-    direction_t can[4];
-    int can_count = 0;
-    bool can_straight = false;
-    for (int i = 0; i < 4; i++) {
-      int next_x = maze_next_x(x, (direction_t)i);
-      int next_y = maze_next_y(y, (direction_t)i);
-      if (in_size(next_x, next_y) && !dug[next_x][next_y]) {
-        can[can_count] = (direction_t)i;
-        can_count = can_count + 1;
-        if ((direction_t)i == last) {
-          can_straight = true;
-        }
-      }
-    }
-    if (can_count == 0) {
-      count = count - 1;
-      continue;
-    }
-    direction_t dir = can[random_percent(&s_seed) * can_count / 100];
-    if (can_straight && random_percent(&s_seed) < straight_percent) {
-      dir = last;
-    }
-    set_true_wall(x, y, dir, false);
-    stack_x[count] = maze_next_x(x, dir);
-    stack_y[count] = maze_next_y(y, dir);
-    stack_dir[count] = dir;
-    dug[stack_x[count]][stack_y[count]] = true;
-    count = count + 1;
-  }
-  for (int x = 0; x < size; x++) {
-    for (int y = 0; y < size; y++) {
-      if (y + 1 < size && random_percent(&s_seed) < 10) {
-        set_true_wall(x, y, DIR_NORTH, false);
-      }
-      if (x + 1 < size && random_percent(&s_seed) < 10) {
-        set_true_wall(x, y, DIR_EAST, false);
-      }
-    }
-  }
-  s_goal_x = size / 2 - 1;
-  s_goal_y = size / 2 - 1;
-  set_true_wall(s_goal_x, s_goal_y, DIR_NORTH, false);
-  set_true_wall(s_goal_x, s_goal_y, DIR_EAST, false);
-  set_true_wall(s_goal_x + 1, s_goal_y + 1, DIR_SOUTH, false);
-  set_true_wall(s_goal_x + 1, s_goal_y + 1, DIR_WEST, false);
-  set_true_wall(0, 0, DIR_EAST, true);
-  set_true_wall(0, 0, DIR_NORTH, false);
-}
-
-/* test/mazes/ の 32×32 のファイルを読む（形は test_maze.c の load_maze_file() と同じ）。ゴールは G の左下 2×2 とする */
-static bool load_maze(const char *path)
-{
-  static char lines[2 * MAZE_SIZE + 1][4 * MAZE_SIZE + 8];
-  FILE *file = fopen(path, "r");
-  if (file == NULL) {
-    return false;
-  }
-  for (int row = 0; row < 2 * MAZE_SIZE + 1; row++) {
-    if (fgets(lines[row], sizeof(lines[row]), file) == NULL) {
-      fclose(file);
-      return false;
-    }
-  }
-  fclose(file);
-  s_size = MAZE_SIZE;
-  s_miss_seed = 7;
-  s_goal_x = MAZE_SIZE;
-  s_goal_y = MAZE_SIZE;
-  for (int x = 0; x < MAZE_SIZE; x++) {
-    for (int y = 0; y < MAZE_SIZE; y++) {
-      int row = 2 * (MAZE_SIZE - 1 - y) + 1;
-      int col = 4 * x + 2;
-      s_true_wall[x][y][DIR_NORTH] = (lines[row - 1][col] == '-');
-      s_true_wall[x][y][DIR_SOUTH] = (lines[row + 1][col] == '-');
-      s_true_wall[x][y][DIR_WEST] = (lines[row][col - 2] == '|');
-      s_true_wall[x][y][DIR_EAST] = (lines[row][col + 2] == '|');
-      if (lines[row][col] == 'G' && x < s_goal_x) {
-        s_goal_x = x;
-      }
-      if (lines[row][col] == 'G' && y < s_goal_y) {
-        s_goal_y = y;
-      }
-    }
-  }
-  return true;
-}
 
 /* ---- 壁を見る ---- */
 
 /* 壁センサ：今入った区画の前・左・右 */
 static void see_walls(void)
 {
-  maze_map_record_walls(s_x, s_y, s_dir, s_true_wall[s_x][s_y][s_dir], s_true_wall[s_x][s_y][maze_turn_left(s_dir)],
-                        s_true_wall[s_x][s_y][maze_turn_right(s_dir)]);
+  maze_map_record_walls(s_x, s_y, s_dir, sim_wall[s_x][s_y][s_dir], sim_wall[s_x][s_y][maze_turn_left(s_dir)],
+                        sim_wall[s_x][s_y][maze_turn_right(s_dir)]);
 }
 
 /* ToF：前の境目を、見える数だけ地図に入れる。測れなかったときは、何も入れない（わからないまま＝速く走らない） */
 static void see_far_walls(void)
 {
-  if (s_config.sight < 2 || random_percent(&s_miss_seed) < s_config.tof_miss_percent) {
+  if (s_config.sight < 2 || sim_random_percent(&s_miss_seed) < s_config.tof_miss_percent) {
     return;
   }
   int x = s_x;
   int y = s_y;
   for (int i = 0; i < s_config.sight; i++) {
-    if (s_true_wall[x][y][s_dir]) {
+    if (sim_wall[x][y][s_dir]) {
       maze_map_set_wall(x, y, s_dir, WALL_EXIST);
       return;
     }
@@ -314,7 +174,7 @@ static void drive_one_cell(int old_cells, int new_cells)
 
 static void step_forward(void)
 {
-  if (s_true_wall[s_x][s_y][s_dir]) {
+  if (sim_wall[s_x][s_y][s_dir]) {
     s_error_count = s_error_count + 1;
   }
   s_x = maze_next_x(s_x, s_dir);
@@ -454,7 +314,7 @@ static void stop_and_plan(void)
 {
   stop_here();
   s_time_s += PLAN_TIME_S;
-  search_plan_unknown_walls(s_goal_x, s_goal_y, 2, 2);
+  search_plan_unknown_walls(sim_goal_x, sim_goal_y, 2, 2);
 }
 
 /* 未知壁探索（sys/explore.c の scan_unknown_walls() を短くしたもの） */
@@ -499,13 +359,13 @@ static void explore(sim_type_t type)
   s_speed_mm_s = 0.0f;
   move(ACTION_FORWARD);
   see_walls();
-  search_set_target(s_goal_x, s_goal_y, 2, 2);
+  search_set_target(sim_goal_x, sim_goal_y, 2, 2);
   run_to_target();
   if (type == TYPE_UNKNOWN_WALLS) {
     scan_unknown_walls();
   }
   if (type == TYPE_FULL) {
-    search_set_target_unknown_cells(s_goal_x, s_goal_y, 2, 2);
+    search_set_target_unknown_cells(sim_goal_x, sim_goal_y, 2, 2);
     int count = 0;
     while (do_one_move(true) && count < MOVE_LIMIT) {
       count = count + 1;
@@ -540,7 +400,9 @@ static void compare(const char *title, int maze_count, int size, int straight_pe
     s_uturn_count = 0;
     for (int i = 0; i < runs; i++) {
       if (maze_count > 0) {
-        make_maze(size, 1000u + (unsigned int)i * 7919u, straight_percent);
+        unsigned int seed = 1000u + (unsigned int)i * 7919u;
+        sim_make_maze(size, seed, straight_percent);
+        s_miss_seed = seed + 7;
       }
       explore(type);
       sum_s += s_time_s;
@@ -583,7 +445,8 @@ int main(int argc, char *argv[])
     }
   }
   for (int type = 0; type < 3; type++) {
-    if (load_maze("mazes/maze32_center2x2.txt")) {
+    if (sim_load_maze("mazes/maze32_center2x2.txt")) {
+      s_miss_seed = 7;
       snprintf(title, sizeof(title), "maze32_center2x2.txt、%s", type_names[type]);
       compare(title, 0, 0, 0, (sim_type_t)type, configs, config_count);
     }

@@ -91,11 +91,16 @@ test_tof_test: test_tof_test.c $(APP_DIR)/sys/tof_test.c $(APP_HEADERS)
 	$(CC) $(CFLAGS) -o $@ test_tof_test.c $(APP_DIR)/sys/tof_test.c
 
 # 試算（テストではないので、make では動かさない）：未知区間加速で探索がどれだけ速くなるか。./sim_unknown_accel 10
-sim_unknown_accel: sim_unknown_accel.c $(MAZE_SOURCES) $(APP_DIR)/maze/dijkstra.c $(APP_HEADERS)
-	$(CC) $(CFLAGS) -o $@ sim_unknown_accel.c $(APP_DIR)/maze/maze_map.c $(APP_DIR)/maze/search.c \
+sim_unknown_accel: sim_unknown_accel.c sim_maze.c sim_maze.h $(MAZE_SOURCES) $(APP_DIR)/maze/dijkstra.c $(APP_HEADERS)
+	$(CC) $(CFLAGS) -o $@ sim_unknown_accel.c sim_maze.c $(APP_DIR)/maze/maze_map.c $(APP_DIR)/maze/search.c \
+		$(APP_DIR)/maze/path.c $(APP_DIR)/maze/dijkstra.c -lm
+
+# 試算（テストではないので、make では動かさない）：ぶつかったあと、何区画走れば自分の位置がわかるか。./sim_localize 20
+sim_localize: sim_localize.c sim_maze.c sim_maze.h $(MAZE_SOURCES) $(APP_DIR)/maze/dijkstra.c $(APP_HEADERS)
+	$(CC) $(CFLAGS) -o $@ sim_localize.c sim_maze.c $(APP_DIR)/maze/maze_map.c $(APP_DIR)/maze/search.c \
 		$(APP_DIR)/maze/path.c $(APP_DIR)/maze/dijkstra.c -lm
 
 clean:
-	rm -f sim_unknown_accel test_tof_test test_maze test_mode test_output test_flash test_trajectory test_wall_dist test_turn test_control test_wall_ctrl
+	rm -f sim_unknown_accel sim_localize test_tof_test test_maze test_mode test_output test_flash test_trajectory test_wall_dist test_turn test_control test_wall_ctrl
 
 .PHONY: test clean

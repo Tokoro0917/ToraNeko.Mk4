@@ -235,6 +235,8 @@ software/main-controller/test/    ── PC 上で動かすテスト（CI で実
     ├── test_control.c            制御のフェイルセーフの見つけ方のテスト（ctrl/control.c・trajectory.c をリンク。センサ・モーターは仮。止まるべきときに 10ms で止まり、ノイズでは止まらないか）
     ├── test_tof_test.c          走りながらの ToF の確かめで、当たり・まちがいを正しく数えるかのテスト（sys/tof_test.c をリンク。ToF と走りは仮）
     ├── sim_unknown_accel.c       未知区間加速で探索がどれだけ速くなるかの試算（テストではないので `make` では動かない。結果は docs/next-machine.md の 4 の「未知区間加速の検証」）
+    ├── sim_localize.c            ぶつかったあと、何区画走れば自分の位置がわかるかの試算（同じく `make` では動かない。結果は docs/next-machine.md の 8）
+    ├── sim_maze.c/.h             上の 2 つの試算で使う、本当の迷路（乱数で作る・ファイルから読む）
     ├── test_wall_dist.c          壁センサの値を距離に直す処理のテスト（ctrl/wall_dist.c をリンク。表の点・あいだ・外、値が大きいほど近いか）
     ├── Makefile
     └── mazes/                    テスト用の迷路（32×32 のテキスト。開けば迷路の形が見える）と、それを作る gen_maze.py
