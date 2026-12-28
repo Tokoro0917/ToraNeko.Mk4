@@ -131,8 +131,8 @@ def main():
     show_shift("ファンに 2A：", solve_net(data, "GND", {"J2.6": 1.0, "J2.2": 1.0, battery: -2.0}), adc, SENSOR_GROUNDS)
 
     print("電池からの道の、銅の抵抗：")
-    plus = solve_net(data, "/電源/BAT+", {"J10.1": 1.0, "Q1.2": -1.0})
-    print(f"  電池の ＋ → 電源スイッチの MOSFET  {(plus['J10.1'] - plus['Q1.2']) * 1000:.2f} mΩ")
+    plus = solve_net(data, "/電源/BAT+", {"J11.1": 1.0, "Q1.2": -1.0})
+    print(f"  電池の ＋ → 電源スイッチの MOSFET  {(plus['J11.1'] - plus['Q1.2']) * 1000:.2f} mΩ")
     for driver in ("U5.2", "U6.2", "J2.1", "U3.2"):
         vbat = solve_net(data, "VBAT", {"Q1.5": 1.0, driver: -1.0})
         print(f"  MOSFET → {driver}  {(vbat['Q1.5'] - vbat[driver]) * 1000:.2f} mΩ")

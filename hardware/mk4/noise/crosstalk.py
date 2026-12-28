@@ -51,10 +51,10 @@ QUIET = ["GND", "+3.3V", "3V3A", "3V3_LED", ""]   # 電圧がほとんど動か�
 def swing_v(net):
     """その線の電圧が、1 回に何 V 変わるか。"""
     if "OUT" in net and "IOUT" not in net:
-        return 8.4            # モーターへ行く線（電池の電圧で切り替わる）
+        return 12.6           # モーターへ行く線（電池の電圧で切り替わる。3S の満充電）
     if "MOTOR_B" in net:
-        return 8.4
-    if net in ("VBAT", "/電源/BAT+", "/電源/BAT_MID"):
+        return 12.6
+    if net in ("VBAT", "/電源/BAT+", "/電源/BAT_MID1", "/電源/BAT_MID2"):
         return 0.3            # 電池の電圧。モーターの切り替わりでゆれる分（supply_ring.py の「電池の面」）
     return 3.3
 

@@ -1,7 +1,8 @@
 """Mk4 の機体まるごとの 3D。機械の部品も、基板の部品も、1 つずつ本当の位置に置く。
 
 使い方:  python3 export_boards.py   （先に 1 回。KiCad の Python）
-         python full_model.py       （cadquery が必要。1〜2 分）
+         python full_model.py       （cadquery が必要。1〜2 分。電池 2 本 = 2S）
+         python full_model.py --3s  （電池 3 本 = 3S の形で、ぶつかりと高さだけ確かめる。ファイルは書かない）
 出力:    mk4_full.step   … 機体まるごと。Fusion 360 で開くと、部品ごとに名前と色が付いている
          build/mesh.json … ページ（export_viewer.py）で使う、三角形に分けた形
          ターミナルに、ぶつかっている部品・高さ・大きさを出す
@@ -41,6 +42,11 @@ BATTERY_REAR_Y = -22.22
 BATTERY_FRONT_Y = 2.78
 BATTERY_T = 6.0
 SHEET_T = 0.1             # 絶縁のシートの厚さ（仮）
+# 3 本目の電池（3S のときだけ。2 本の上のまん中に重ねる案。2026-12-28 作者：「できれば2sでも3sでもいけるように」）
+THIRD_BATTERY = ("上", 7.5, 19.3)
+# 電池のコネクタ 3 個の x と、プラグの 2 本の線の y（左から J1・J10・J11）
+CONNECTOR_X = {"左": 14.25, "右": 17.8, "上": 21.35}
+CONNECTOR_WIRE_Y = {"赤い線": -24.35, "黒い線": -25.85}
 
 # ねじ M1.4 × 3（頭の大きさは仮。上は φ2.3 まで、下は高さ 0.6 まで：docs/mk4-mechanical-order.md）
 SCREW_D = 1.4
@@ -334,14 +340,17 @@ def tallest_under_battery(parts):
     return top_z, name
 
 
-def batteries(bottom_z):
-    """電池 2 本と、下にしく絶縁のシート。"""
+def batteries(bottom_z, cell_count):
+    """電池と、下にしく絶縁のシート。3S のときは、2 本の上にもう 1 本重ねる。"""
     length = BATTERY_FRONT_Y - BATTERY_REAR_Y
     center_y = (BATTERY_FRONT_Y + BATTERY_REAR_Y) / 2
     sheet = box(CENTER_X, center_y, 24.0, length, bottom_z, SHEET_T)
     result = [part("絶縁のシート（仮）", "電池", [(sheet, "シート")])]
-    for side, x0, x1 in BATTERIES:
-        z0 = bottom_z + SHEET_T
+    places = [(side, x0, x1, bottom_z + SHEET_T) for side, x0, x1 in BATTERIES]
+    if cell_count == 3:
+        side, x0, x1 = THIRD_BATTERY
+        places.append((side, x0, x1, bottom_z + SHEET_T + BATTERY_T))
+    for side, x0, x1, z0 in places:
         cell = box((x0 + x1) / 2, center_y + 0.75, x1 - x0, length - 1.5, z0, BATTERY_T).edges("|Y").fillet(1.2)
         tab_end = box((x0 + x1) / 2, BATTERY_REAR_Y + 0.75, x1 - x0 - 0.6, 1.5, z0 + 0.6, BATTERY_T - 1.2)
         result.append(part(f"電池（{side}）", "電池", [(cell, "電池"), (tab_end, "電池の端")]))
@@ -390,21 +399,36 @@ def motor_wires():
     return result
 
 
-def wires(battery_bottom_z):
+def short_plug():
+    """2S のときに J11 へ挿す短絡プラグ。2 本の足を、プラグの上の短い線でつなぐ（プラグ本体は基板の部品として描いてある）。"""
+    x = CONNECTOR_X["上"]
+    top_z = BOARD_TOP_Z + 5.9
+    red_y = CONNECTOR_WIRE_Y["赤い線"]
+    black_y = CONNECTOR_WIRE_Y["黒い線"]
+    points = [(x, red_y, top_z + 0.01), (x, red_y, top_z + 0.8), (x, black_y, top_z + 0.8), (x, black_y, top_z + 0.01)]
+    return part("短絡プラグの線（2S のとき）", "線", [(wire(points, WIRE_D), "赤い線")])
+
+
+def wires(battery_bottom_z, cell_count):
     """線。通り道は、どれも仮（実物の線の出る所が決まったら直す）。"""
     result = []
     plug_top_z = BOARD_TOP_Z + 5.9
     end_z = battery_bottom_z + SHEET_T + BATTERY_T / 2
-    for side, connector_x, battery_x in [("左", 16.34, 7.3), ("右", 20.95, 19.5)]:
+    # 電池、線の出る所の x、電池の端での高さ、上を通す高さ（遠い線ほど上を通して、重ならないようにする）
+    places = [("左", 7.3, end_z, plug_top_z + 2.0), ("右", 19.5, end_z, plug_top_z + 1.0)]
+    if cell_count == 3:
+        places.append(("上", 13.4, end_z + BATTERY_T, plug_top_z + 3.4))
+    else:
+        result.append(short_plug())
+    for side, battery_x, cell_z, top_z in places:
+        connector_x = CONNECTOR_X[side]
         pieces = []
         for shift, color in [(-0.75, "黒い線"), (0.75, "赤い線")]:
             # プラグの上から出て、電池の後ろの端へ
-            top_z = plug_top_z + 1.0
-            if side == "左":
-                top_z = plug_top_z + 2.0      # 左の線は長いので、右の線より上を通す
-            points = [(connector_x + shift, -24.8, plug_top_z + 0.01), (connector_x + shift, -24.8, top_z),
-                      (battery_x + shift, -22.75, top_z), (battery_x + shift, -22.75, end_z),
-                      (battery_x + shift, BATTERY_REAR_Y - 0.01, end_z)]
+            wire_y = CONNECTOR_WIRE_Y[color]
+            points = [(connector_x, wire_y, plug_top_z + 0.01), (connector_x, wire_y, top_z),
+                      (battery_x + shift, -22.75, top_z), (battery_x + shift, -22.75, cell_z),
+                      (battery_x + shift, BATTERY_REAR_Y - 0.01, cell_z)]
             pieces.append((wire(points, WIRE_D), color))
         result.append(part(f"電池の線（{side}。仮）", "線", pieces))
     result = result + motor_wires()
@@ -540,23 +564,28 @@ def export_mesh(parts):
     (BUILD / "mesh.json").write_text(json.dumps({"colors": COLORS, "parts": result}, ensure_ascii=False), encoding="utf-8")
 
 
-def all_parts():
-    """機体の部品を全部作る。"""
+def all_parts(cell_count):
+    """機体の部品を全部作る。cell_count は電池の本数（2 か 3）。"""
     boards = all_boards()
     top_z, name = tallest_under_battery(boards)
     print(f"電池の下でいちばん高い部品：{name}（基板から {top_z - BOARD_TOP_Z:.2f}mm）")
     parts = frame_and_fan() + drive_parts() + boards + screws()
-    parts = parts + batteries(top_z) + wires(top_z)
+    parts = parts + batteries(top_z, cell_count) + wires(top_z, cell_count)
     return parts
 
 
 if __name__ == "__main__":
-    parts = all_parts()
+    cell_count = 2
+    if "--3s" in sys.argv:
+        cell_count = 3
+    parts = all_parts(cell_count)
     if "--no-check" not in sys.argv:
         check_overlaps(parts)
         check_beams(parts)
-    export_mesh(parts)
-    export_step(parts)
+    if cell_count == 2:
+        export_mesh(parts)
+        export_step(parts)
     everything = cq.Compound.makeCompound([whole_shape(item) for item in parts]).BoundingBox()
     print(f"部品 {len(parts)} 個。大きさ：幅 {everything.xlen:.1f}・長さ {everything.ylen:.1f}・高さ {everything.zmax:.1f}mm")
-    print(f"出力: {OUT}")
+    if cell_count == 2:
+        print(f"出力: {OUT}")

@@ -42,7 +42,11 @@ def run(title, circuit, time_text, measures):
     return result
 
 
-BATTERY = "Vb bat0 0 8.4\nRb bat0 bat1 0.08\nLb bat1 bat 120n\n"     # 電池の中の抵抗と、線（約 10cm）のコイル
+# 電池の満充電の電圧、電池の中の抵抗、線（1 セルで約 5cm）のコイル。3S（きびしい方）で計算する。2S なら 8.4、0.08、120
+BATTERY_V = 12.6
+BATTERY_OHM = 0.12
+BATTERY_WIRE_NH = 180
+BATTERY = f"Vb bat0 0 {BATTERY_V}\nRb bat0 bat1 {BATTERY_OHM}\nLb bat1 bat {BATTERY_WIRE_NH}n\n"
 
 
 def motor(current_a, edge_ns, loop_nh, small_uf, near_uf, bulk_uf):
@@ -80,7 +84,7 @@ def infrared(bulk_uf, bead):
 
 def battery_plug():
     """スイッチが切れているときに電池をさす。C2 だけが急に充電される。"""
-    circuit = "Vb bat0 0 PULSE(0 8.4 1u 10n 10n 1 2)\nRb bat0 bat1 0.08\nLb bat1 bat 120n\nRk bat 0 1meg\n"
+    circuit = f"Vb bat0 0 PULSE(0 {BATTERY_V} 1u 10n 10n 1 2)\nRb bat0 bat1 {BATTERY_OHM}\nLb bat1 bat {BATTERY_WIRE_NH}n\nRk bat 0 1meg\n"
     circuit += capacitor("two", "bat", "20u", 1.2, 0.004)
     return run("plug", circuit, "10n 100u", {"top": "MAX v(bat)", "amp": "MAX i(Lb)"})
 
@@ -97,7 +101,7 @@ def switch_on():
 
 
 def main():
-    print("1. モーターの IC の電源の足（8.4V の電池、2.5A の切り替わり。こわれる電圧は 16V）")
+    print(f"1. モーターの IC の電源の足（{BATTERY_V}V の電池、2.5A の切り替わり。こわれる電圧は 16V）")
     cases = [("今の基板（電池の面の輪 1.6nH、10ns）", 10, 1.6, 0.07, 4, 20), ("切り替わりがもっと速い（5ns）", 5, 1.6, 0.07, 4, 20),
              ("輪が 2 倍長かったら（3.2nH）", 10, 3.2, 0.07, 4, 20), ("IC のそばを 2 個（10µF × 2）にしたら", 10, 1.6, 0.07, 8, 20),
              ("0.1µF がなかったら", 10, 1.6, 0.001, 4, 20), ("奥の 47µF がもう 1 個あったら", 10, 1.6, 0.07, 4, 40)]

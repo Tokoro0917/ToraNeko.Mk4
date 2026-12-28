@@ -50,7 +50,7 @@ ASSIGN = [
     ("PA0", "GPIO_Output", "WALL_LED_A", "壁センサの発光 組A（左前の LED ＋ 右を見る OPV322。NCR321PAS の VEN × 2）"),
     ("PB3(JTDO/TRACESWO)", "GPIO_Output", "WALL_LED_B", "壁センサの発光 組B（右前の LED ＋ 左を見る OPV322。NCR321PAS の VEN × 2）"),
     # 電池
-    ("PC3", "ADC2_INP13", "BATT", "電池の電圧（100kΩ と 47kΩ で分ける）"),
+    ("PC3", "ADC2_INP13", "BATT", "電池の電圧（150kΩ と 47kΩ で分ける）"),
     # I2C（ToF と吸引ファンの MP8859）
     ("PB8", "I2C1_SCL", "I2C_SCL", "VL53L4CD（0x29）と MP8859（0x60）"),
     ("PB9", "I2C1_SDA", "I2C_SDA", "VL53L4CD と MP8859"),

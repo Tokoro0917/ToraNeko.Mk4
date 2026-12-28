@@ -1,6 +1,7 @@
 """Mk4 の機体全体を組み立てて、重さと重心を見積もる。
 
 使い方:  python3 assembly.py   （cadquery と matplotlib が必要）
+         python3 assembly.py --3s  （電池 3 本 = 3S のときの重さ・重心・ぶつかりだけを出す。ファイルは書かない）
          先に ../mk4_frame/lower_frame.py・../mk4_fan/fan.py・../mk4_drive/drive.py・../mk4_board/main_board.py を
          動かして、それぞれの STEP を作っておく
 出力:    同じディレクトリに
@@ -76,6 +77,7 @@ OTHERS_G = 0.2           # 両面テープ・スカートの袋・接着剤
 # 電池（../mk4_board/main_board.py の BATTERIES と同じ。メイン基板の上に直に置く）
 BATTERIES = [(1.4, 13.2, -2.78, 22.22), (13.6, 25.4, -2.78, 22.22)]   # x0, x1, y0, y1
 BATTERY_T = 6.0
+THIRD_BATTERY = (7.5, 19.3, -2.78, 22.22)   # 3S のときだけ。2 本の上のまん中に重ねる［案］
 BOARD_TOP_Z = 12.24      # メイン基板の上の面（車高を 2.36 → 1.5 にしたので、13.1 から 0.86 下げた）
 
 # スカート：車高を 1.5mm にしたので、Mk3 の硬い枠（高さ 1.6mm）は入らない。
@@ -141,9 +143,9 @@ def fixed_part(name, group, shape, weight, how, point=None):
     return {"name": name, "group": group, "shape": shape, "weight": weight, "how": how, "point": point}
 
 
-def battery_shape(x0, x1, y0, y1):
-    """電池の形（箱）。メイン基板の上に置く。"""
-    return cq.Workplane("XY").box(x1 - x0, y1 - y0, BATTERY_T, centered=False).translate((x0, y0, BOARD_TOP_Z))
+def battery_shape(x0, x1, y0, y1, bottom_z=BOARD_TOP_Z):
+    """電池の形（箱）。ふつうはメイン基板の上に置く。"""
+    return cq.Workplane("XY").box(x1 - x0, y1 - y0, BATTERY_T, centered=False).translate((x0, y0, bottom_z))
 
 
 def frame_and_board_parts():
@@ -155,6 +157,9 @@ def frame_and_board_parts():
                           PCB_DENSITY, f"CAD（基板 {PCB_DENSITY}）"))
     parts.append(fixed_part("電池（左）", "電池", battery_shape(*BATTERIES[0]), BATTERY_G, "仮（似た電池の値）"))
     parts.append(fixed_part("電池（右）", "電池", battery_shape(*BATTERIES[1]), BATTERY_G, "仮（似た電池の値）"))
+    if "--3s" in sys.argv:
+        third = battery_shape(*THIRD_BATTERY, bottom_z=BOARD_TOP_Z + BATTERY_T)
+        parts.append(fixed_part("電池（上）", "電池", third, BATTERY_G, "仮（似た電池の値）"))
     return parts
 
 
@@ -502,6 +507,7 @@ if __name__ == "__main__":
     print_center_of_gravity(cog)
     check_overlaps(parts)
     check_beams(parts)
-    export_step(parts)
-    draw_preview(parts, cog)
-    print(f"出力: {OUT}")
+    if "--3s" not in sys.argv:
+        export_step(parts)
+        draw_preview(parts, cog)
+        print(f"出力: {OUT}")

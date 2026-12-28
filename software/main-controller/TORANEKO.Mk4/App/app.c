@@ -30,14 +30,20 @@
 
 /* シリアルに出す文字は英数字だけにする（日本語は、表示するソフトによって文字化けするため） */
 
-/* 電池の電圧を調べ、下限より低ければ、知らせて止まる（戻らない）。電池を調べるのは電源を入れたときだけ（KOGUMA と同じ） */
+/* 電池の電圧を調べ、2 セルか 3 セルかを見分ける。下限より低ければ、知らせて止まる（戻らない）。電池を調べるのは電源を入れたときだけ（KOGUMA と同じ） */
 static void check_battery(void)
 {
   timebase_wait_ms(BATTERY_MEASURE_WAIT_MS);  /* 制御周期の割り込みで、電池の電圧を何回か測り終えるのを待つ */
   float battery_v = wall_get_battery_v();
-  printf("Battery %.2f V\r\n", battery_v);
-  if (battery_v < BATTERY_LOW_V) {
-    printf("Battery low (below %.1f V). Replace the battery\r\n", BATTERY_LOW_V);
+  int cell_count = 2;
+  float low_v = BATTERY_LOW_2S_V;
+  if (battery_v > BATTERY_3S_JUDGE_V) {
+    cell_count = 3;
+    low_v = BATTERY_LOW_3S_V;
+  }
+  printf("Battery %.2f V (%d cells)\r\n", battery_v, cell_count);
+  if (battery_v < low_v) {
+    printf("Battery low (below %.2f V). Replace the battery\r\n", low_v);
     motor_stop();
     ui_stop_for_low_battery();
   }

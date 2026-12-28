@@ -4,7 +4,8 @@ main,D14,OPV322,OPV322,,JLCPCB にない
 main,D15,VEMD2023SLX01,VEMD2023SLX01,C3211050,裏の面
 main,D16,VEMD2023SLX01,VEMD2023SLX01,C3211050,裏の面
 main,J1,電池 1（下の段）,B2B-ZR(LF)(SN),C158011,穴に足を通す部品
-main,J10,電池 2（上の段）,B2B-ZR(LF)(SN),C158011,穴に足を通す部品
+main,J10,電池 2（真ん中の段）,B2B-ZR(LF)(SN),C158011,穴に足を通す部品
+main,J11,電池 3（2S のときは短絡プラグ）,B2B-ZR(LF)(SN),C158011,穴に足を通す部品
 main,J6,STLINK 2×3 1.27mm,,,JLCPCB にない
 main,Q2,HST9-B400,HST9-B400,,裏の面
 main,Q3,HST9-B400,HST9-B400,,裏の面
