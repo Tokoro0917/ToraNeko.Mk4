@@ -85,7 +85,12 @@ test_wall_ctrl: test_wall_ctrl.c $(APP_DIR)/ctrl/wall_ctrl.c $(APP_DIR)/ctrl/wal
 test_flash: test_flash.c $(FLASH_SOURCES) $(APP_HEADERS)
 	$(CC) $(CFLAGS) -o $@ test_flash.c $(FLASH_SOURCES)
 
+# 試算（テストではないので、make では動かさない）：未知区間加速で探索がどれだけ速くなるか。./sim_unknown_accel 10
+sim_unknown_accel: sim_unknown_accel.c $(MAZE_SOURCES) $(APP_DIR)/maze/dijkstra.c $(APP_HEADERS)
+	$(CC) $(CFLAGS) -o $@ sim_unknown_accel.c $(APP_DIR)/maze/maze_map.c $(APP_DIR)/maze/search.c \
+		$(APP_DIR)/maze/path.c $(APP_DIR)/maze/dijkstra.c -lm
+
 clean:
-	rm -f test_maze test_mode test_output test_flash test_trajectory test_wall_dist test_turn test_control test_wall_ctrl
+	rm -f sim_unknown_accel test_maze test_mode test_output test_flash test_trajectory test_wall_dist test_turn test_control test_wall_ctrl
 
 .PHONY: test clean

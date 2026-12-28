@@ -230,6 +230,7 @@ software/main-controller/test/    ── PC 上で動かすテスト（CI で実
     ├── test_flash.c              迷路とゴールの位置の保存のテスト（sys/flash.c をリンク。Flash の代わりに配列を使う。壊れた保存を読まないかも調べる）
     ├── test_turn.c               最短走行のターンが、迷路の形で決まる位置・向きで終わるかのテスト（ctrl/trajectory.c をリンク）。`./test_turn --calc` で config/turn_params.h の値を計算する
     ├── test_control.c            制御のフェイルセーフの見つけ方のテスト（ctrl/control.c・trajectory.c をリンク。センサ・モーターは仮。止まるべきときに 10ms で止まり、ノイズでは止まらないか）
+    ├── sim_unknown_accel.c       未知区間加速で探索がどれだけ速くなるかの試算（テストではないので `make` では動かない。結果は docs/next-machine.md の 4 の「未知区間加速の検証」）
     ├── test_wall_dist.c          壁センサの値を距離に直す処理のテスト（ctrl/wall_dist.c をリンク。表の点・あいだ・外、値が大きいほど近いか）
     ├── Makefile
     └── mazes/                    テスト用の迷路（32×32 のテキスト。開けば迷路の形が見える）と、それを作る gen_maze.py
