@@ -28,6 +28,9 @@ DEFAULT = {
     "inner": 1.6,      # 羽の内の端の半径（1.6 はハブから生えている）
     "blade_t": 0.6,    # 羽の厚さ
     "rim": 1,          # 1：羽の先に、一緒に回る外の壁がある　0：ない
+    "band_h": 0,       # 0 でなければ、羽の下の端を、一緒に回る細い輪でつなぐ（輪の高さ）。羽の付け根が割れないようにするため
+    "band_in": 5.9,    # その輪の内の半径
+    "band_out": 6.7,   # その輪の外の半径
     "shroud": 0,       # 0 でなければ、羽の下にも板を付ける（吸い込み口の半径がこの値）
     "gap": 0.5,        # 羽根の下の端と、下フレームのすき間
     "ring": 10.1,      # 止まった輪の内の半径。0 なら輪なし
@@ -129,6 +132,9 @@ class Grid:
             r_edges += [cover_in, s["cover"]]
         z_edges = [-4.6, -3.6, -3.0, 0.8, 1.5, FRAME_TOP_Z, zone_bottom, body_bottom, self.blade_bottom, blade_top, plate_top, zone_top,
                    ring_top, socket_bottom, plate_top + 2, BOARD_Z]
+        if s["band_h"] > 0:
+            r_edges += [s["band_in"], s["band_out"]]
+            z_edges.append(self.blade_bottom + s["band_h"])
         slot_h = SKIRT_LENGTH * s["leak"] / (2 * math.pi * SKIRT_R)      # floor=1 のときの、スカートの下のすき間
         if s["floor"] == 1:
             r_edges += [SKIRT_R, SKIRT_R + 0.6]
@@ -186,6 +192,8 @@ class Grid:
         kind[(zc > self.blade_bottom) & (zc < blade_top) & (rc > s["inner"]) & (rc < s["tip"]) & on_blade] = 1
         if s["rim"] == 1:
             kind[tall & (rc > s["tip"]) & (rc < self.outer_r)] = 1
+        if s["band_h"] > 0:
+            kind[(zc > self.blade_bottom) & (zc < self.blade_bottom + s["band_h"]) & (rc > s["band_in"]) & (rc < s["band_out"])] = 1
         if s["shroud"] > 0:
             kind[(zc > body_bottom) & (zc < self.blade_bottom) & (rc > s["shroud"]) & (rc < self.outer_r)] = 1
         kind[(zc < FRAME_TOP_Z) & (rc > s["hole"])] = 2
