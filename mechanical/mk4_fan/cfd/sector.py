@@ -28,6 +28,7 @@ DEFAULT = {
     "inner": 1.6,      # 羽の内の端の半径（1.6 はハブから生えている）
     "blade_t": 0.6,    # 羽の厚さ
     "rim": 1,          # 1：羽の先に、一緒に回る外の壁がある　0：ない
+    "over": 0,         # 上の板が、羽の先より外へ出る長さ [mm]
     "band_h": 0,       # 0 でなければ、羽の下の端を、一緒に回る細い輪でつなぐ（輪の高さ）。羽の付け根が割れないようにするため
     "band_in": 5.9,    # その輪の内の半径
     "band_out": 6.7,   # その輪の外の半径
@@ -97,6 +98,7 @@ class Grid:
         self.outer_r = s["tip"]
         if s["rim"] == 1:
             self.outer_r += RIM_T
+        self.outer_r += s["over"]
         self.zone_r = self.outer_r + 0.3
         zone_bottom = FRAME_TOP_Z + s["gap"] / 2
         zone_top = plate_top + 0.25
