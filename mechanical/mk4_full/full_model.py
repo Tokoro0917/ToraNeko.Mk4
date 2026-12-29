@@ -65,6 +65,7 @@ COLORS.update({
     "カーボン": "#2d2f33", "基板": "#f1f1ec", "アクリル": "#e8edf0", "光造形": "#8fa3b5", "ゴム": "#1c1c1d", "真鍮": "#d2a84a",
     "鉄": "#b8bdc4", "磁石": "#8d9299", "モーター": "#c3c7cc", "樹脂の後ろ": "#3a3d42", "電池": "#3f6fb5", "電池の端": "#d8b44a",
     "シート": "#d9a441", "ねじ": "#9da3ab", "赤い線": "#c8372d", "黒い線": "#222222", "青い線": "#2f62b8",
+    "スカートの枠": "#e0803a", "袋": "#5aa0d8",
 })
 
 # 走るモーターの線（NFP-D0812 のメーカーの図と写真から。2026-12-27）
@@ -308,7 +309,7 @@ def screws():
 
 
 def frame_and_fan():
-    """下フレーム・羽根・ファンの台・ファンのモーター。"""
+    """下フレーム・スカート・羽根・ファンの台・ファンのモーター。"""
     y = -fan.FAN_Y
     can = cylinder_z(fan.FAN_X, y, fan.MOTOR_D, fan.MOTOR_BOTTOM_Z, fan.MOTOR_L - 1.0)
     cap = cylinder_z(fan.FAN_X, y, fan.MOTOR_D - 0.5, fan.MOTOR_TOP_Z - 1.0, 1.0)
@@ -316,6 +317,8 @@ def frame_and_fan():
     shaft = cylinder_z(fan.FAN_X, y, fan.SHAFT_D, fan.SHAFT_TIP_Z, fan.SHAFT_L)
     return [
         part("下フレーム", "フレーム", [(load_old("mk4_frame", "lower_frame.step"), "カーボン")]),
+        part("スカートの枠", "フレーム", [(load_old("mk4_skirt", "skirt_frame.step"), "スカートの枠")]),
+        part("スカートの袋", "フレーム", [(load_old("mk4_skirt", "skirt_film.step"), "袋")]),
         part("羽根", "ファン", [(load_old("mk4_fan", "impeller.step"), "光造形")]),
         part("ファンの台", "ファン", [(load_old("mk4_fan", "fan_stand.step"), "光造形")]),
         part("ファンのモーター", "ファン", [(can, "モーター"), (cap, "樹脂の後ろ"), (join([boss, shaft]), "鉄")]),

@@ -51,5 +51,7 @@
 
 ## 作り方
 
+（`skirt_film.step` は、機体の 3D に入れるための袋の形。作る物ではない）
+
 1. `skirt_frame.stl` を、平らな面を下にして印刷する。1 段 0.1mm、外の壁だけでできる
 2. 貼り方は [mk4-mechanical-order.md](../../docs/mk4-mechanical-order.md) の組み立ての 12 番

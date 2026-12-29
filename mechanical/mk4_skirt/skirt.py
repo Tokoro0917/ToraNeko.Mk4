@@ -3,6 +3,7 @@
 出力:
     skirt_frame.stl   … 印刷する用。底板に貼る平らな面が下
     skirt_frame.step  … 機体の座標（下フレームと同じ。z は床から）
+    skirt_film.step   … 袋の形（ファンを回す前の、斜めにのびた形。機体の座標。3D で見る用）
     skirt_film.pdf    … 袋を切る型紙（A4 に、縮めないで印刷する）
 
 なぜ枠がいるか:
@@ -33,6 +34,7 @@ GLUE_T = 0.05          # 枠を底板に貼る接着剤の厚さ（仮）[mm]
 CORNER_R = 3.0         # 枠の外の角の丸み [mm]。丸いほど、袋の余りが広く散って、しわが小さくなる
 FILM_WIDTH = 3.0       # 袋が、枠の外へ広がる幅 [mm]
 SLIT_KEEP = 0.5        # 角の切れ目を、枠の外のふちからこれだけ手前で止める [mm]（枠まで切ると、そこから漏れる）
+FILM_T = 0.04          # 袋の厚さ（仮。Mk3 の袋を測ったら直す）[mm]
 PLA_DENSITY = 1.24     # 枠の材料（PLA）の密度 [g/cm³]
 
 
@@ -76,6 +78,22 @@ def in_robot(solid):
     """印刷する向きの枠を、裏返して底板の下に置く。"""
     flipped = solid.mirror("XY")
     return flipped.translate((0, 0, frame.FRAME_BOTTOM_Z - GLUE_T))
+
+
+def film_solid():
+    """袋の形（機体の座標）。枠の斜めの面から、そのまままっすぐ外へのびた形。"""
+    x0, x1, y0, y1 = frame.SKIRT
+    wall = frame.SKIRT_WALL
+    center = ((x0 + x1) / 2, (y0 + y1) / 2)
+    top_z = frame.FRAME_BOTTOM_Z - GLUE_T - INNER_T          # 袋の内のふちの高さ
+    drop = (wall + FILM_WIDTH) * (OUTER_T - INNER_T) / wall  # 内のふちから外のふちまでに下がる高さ
+    slope_deg = math.degrees(math.atan(wall / (OUTER_T - INNER_T)))
+    sketch = cq.Sketch().rect(x1 - x0 - 2 * wall, y1 - y0 - 2 * wall).vertices().fillet(CORNER_R - wall)
+    # 下へ行くほど広がる台の形から、袋の厚さだけ下へずらした同じ形を引くと、うすい斜めの皮が残る
+    cone = (cq.Workplane("XY", origin=(center[0], center[1], top_z)).placeSketch(sketch)
+            .extrude(-drop, taper=-slope_deg))
+    hole = (cq.Workplane("XY", origin=(center[0], center[1], top_z)).placeSketch(sketch).extrude(-drop))
+    return cone.cut(cone.translate((0, 0, -FILM_T))).cut(hole)
 
 
 def slit_lines():
@@ -155,5 +173,9 @@ if __name__ == "__main__":
     skirt = skirt_solid()
     cq.exporters.export(skirt, str(OUT / "skirt_frame.stl"), tolerance=0.01, angularTolerance=0.1)
     cq.exporters.export(in_robot(skirt), str(OUT / "skirt_frame.step"))
+    film = film_solid()
+    cq.exporters.export(film, str(OUT / "skirt_film.step"))
+    film_box = film.val().BoundingBox()
+    print(f"袋の形：かたまり {film.solids().size()} 個、床から {film_box.zmin:.2f}〜{film_box.zmax:.2f}mm")
     draw_film_template()
     print_numbers(skirt)

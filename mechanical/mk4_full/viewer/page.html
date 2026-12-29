@@ -104,6 +104,7 @@ function materialFor(color, colors) {
   if (METALS.includes(color)) { material.metalness = 0.85; material.roughness = 0.38; }
   if (color === 'ゴム') { material.roughness = 0.95; }
   if (color === 'アクリル') { material.transparent = true; material.opacity = 0.55; material.roughness = 0.2; }
+  if (color === '袋') { material.transparent = true; material.opacity = 0.6; }
   if (color === 'シート') { material.transparent = true; material.opacity = 0.7; }
   materials[color] = material;
   return material;
