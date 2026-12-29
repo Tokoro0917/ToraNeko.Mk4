@@ -34,6 +34,7 @@ DEFAULT = {
     "shroud": 0,       # 0 でなければ、羽の下にも板を付ける（吸い込み口の半径がこの値）
     "gap": 0.5,        # 羽根の下の端と、下フレームのすき間
     "ring": 10.1,      # 止まった輪の内の半径。0 なら輪なし
+    "ring_h": 0,       # 止まった輪の高さ（下フレームの上の面から）。0 なら、今の台と同じ（羽根の上の板 ＋ 0.44mm）
     "cover": 0,        # 0 でなければ、羽根の外に、羽の上の端の高さで動かないふたを付ける（この半径まで）
     "vane": 0,         # 0 でなければ、ふたの下に、動かない案内の羽を付ける（半径の線からの傾き [度]。70 くらい）
     "clock": 0.5,      # 案内の羽の置き場所（羽 1 枚分の中で、0〜1）
@@ -96,6 +97,8 @@ class Grid:
         zone_top = plate_top + 0.25
         socket_bottom = plate_top + 0.5
         ring_top = plate_top + 0.44
+        if s["ring_h"] > 0:
+            ring_top = FRAME_TOP_Z + s["ring_h"]
         leak_r = math.sqrt(SKIRT_LENGTH * s["leak"] / math.pi + AXIS_R ** 2)
 
         def r_size(r):

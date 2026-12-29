@@ -12,7 +12,7 @@
 | ホイール | 2 | `mechanical/mk4_drive/wheel.stl` | DMM.make の**高精細アクリル｜MJT｜ProJet2500** | 左右で同じ形 |
 | モーターマウント（左） | 1 | `mechanical/mk4_drive/motor_mount_left.stl` | 同じ（2026-12-27 に作者が決めた） | いちばん薄い壁は 0.5mm（カップ）。割れやすいので、荷物を開けるときも気をつける |
 | モーターマウント（右） | 1 | `mechanical/mk4_drive/motor_mount_right.stl` | 同じ | 左とは逆の形。2026-12-27 より前の STL は、左右の名前が逆だった |
-| 羽根 φ13.4 | 1 | `mechanical/mk4_fan/impeller.stl` | 高精細アクリル［案］。光造形でもよい | 羽と板が 0.6mm。予備も作ると安心 |
+| 羽根 φ13.4（**見直し中。まだ印刷に出さない**。2026-12-29） | 1 | `mechanical/mk4_fan/impeller.stl` | 高精細アクリル［案］。光造形でもよい | 羽と板が 0.6mm。予備も作ると安心 |
 | 羽根 φ15（控え） | 1 | `mechanical/mk4_fan/impeller_15.stl` | 同じ | 回転数を下げたいとき（モーターがすぐ壊れるとき）に差し替える。台は同じ |
 | ファンの台 | 1 | `mechanical/mk4_fan/fan_stand.stl` | 高精細アクリル［案］。光造形でもよい | モーターの下の床が 0.5mm |
 | エンコーダの基板の治具 | 1 | `mechanical/mk4_solder_jig/encoder_solder_jig.stl` | 光造形 | 組み立てに使う道具。機体には載らない |
