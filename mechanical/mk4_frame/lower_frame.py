@@ -5,7 +5,6 @@
          lower_frame.step  … Fusion 360 で読み込む 3D（床からの高さに置いてある）
          lower_frame.dxf   … 外形と穴の線（カーボンの切り出しを頼むときに使う）
          preview.png       … 上から見た確認図（タイヤ・ファン・スカートなどを重ねて描く）
-         skirt_film.pdf    … フィルムを切る型紙（A4 に、縮めないで印刷する）
          ターミナルには、穴がフレームの縁に近すぎないかの確かめと、窓の数・重さを出す
 
 【座標】Mk3 の配置ガイド DXF（KiCad）と同じ。docs/mk4/mk4_concept.html（暫定の 3D）とも同じ。
@@ -75,8 +74,8 @@ FAN_EAR_SCREWS = [
 # 2026-12-27 に、Mk3 と同じ長方形 (3.15, 23.65, -14.1, 28.7) から、前後いっぱいまで長くした（作者：「なるべく広くしたい」「Dで」）。
 # 横は、前のマウントのねじの頭（x = 3.55 まで）に重ならないように、両側を 0.6mm ずつ内へ寄せた
 SKIRT = (3.75, 23.05, -23.7, 33.7)
-SKIRT_WALL = 1.2       # 一次スカートのふちの幅（フィルムを貼る所）[mm]
-FILM_FLAP = 3.0        # フィルムが、一次スカートの外へ広がる幅（仮。貼って吸う力を測って決める）[mm]
+SKIRT_WALL = 1.2       # 一次スカートのふちの幅（../mk4_skirt/ の斜めの枠を貼る所）[mm]
+FILM_FLAP = 3.0        # フィルムが、一次スカートの外へ広がる幅（仮。型紙は ../mk4_skirt/skirt.py の FILM_WIDTH で作る。同じ値にする）[mm]
 SCREW_HEAD_D = 2.9     # 裏に出るねじの頭の直径（仮）[mm]
 FAN_RING_R = 10.9      # ファンの台の止まった輪の外の半径（フレームの上に載る。2026-12-11 に 12.3 から小さくした）
 # モーターマウントが下フレームに載る所 x0, x1, y0, y1（../mk4_drive/drive.py の壁と、前のねじのまわりの出っ張り）
@@ -282,41 +281,6 @@ def check_skirt():
     print(f"フィルム：外の大きさ {x1 - x0:.1f} × {y1 - y0:.1f}mm、板からはみ出す広さ {outside.area:.1f}mm²")
 
 
-def draw_film_template():
-    """フィルムを切る型紙を、A4 の本当の大きさで PDF に出す。"""
-    page_width_mm = 210.0
-    page_height_mm = 297.0
-    fig = plt.figure(figsize=(page_width_mm / 25.4, page_height_mm / 25.4))   # 1 インチ = 25.4mm
-    ax = fig.add_axes([0, 0, 1, 1])   # 紙いっぱいを、mm の目もりで使う
-    ax.set_xlim(0, page_width_mm)
-    ax.set_ylim(page_height_mm, 0)
-    ax.axis("off")
-    # 底板の中心（CENTER_X, AXLE_Y）を、紙の (105, 110) に置く
-    move_x = 105.0 - CENTER_X
-    move_y = 110.0 - AXLE_Y
-    frame_points = []
-    for x, y in outline_points():
-        frame_points.append((x + move_x, y + move_y))
-    ax.add_patch(Polygon(frame_points, closed=True, fill=False, edgecolor="#999999", linewidth=0.4, linestyle="--"))
-    x0, x1, y0, y1 = film_outside()
-    ax.add_patch(Rectangle((x0 + move_x, y0 + move_y), x1 - x0, y1 - y0, fill=False, edgecolor="black", linewidth=0.5))
-    x0, x1, y0, y1 = skirt_inside()
-    ax.add_patch(Rectangle((x0 + move_x, y0 + move_y), x1 - x0, y1 - y0, fill=False, edgecolor="black", linewidth=0.5))
-    x0, x1, y0, y1 = SKIRT
-    ax.add_patch(Rectangle((x0 + move_x, y0 + move_y), x1 - x0, y1 - y0, fill=False, edgecolor="#d1495b", linewidth=0.4))
-    ax.text(105, 35, "Mk4 スカートのフィルムの型紙", ha="center", fontsize=14)
-    ax.text(105, 45, "倍率 100% で印刷する。下の線が 50mm なら成功", ha="center", fontsize=10)
-    ax.text(105, 72, "前", ha="center", fontsize=10)
-    ax.plot([80, 130], [165, 165], color="black", linewidth=0.8)
-    ax.plot([80, 80], [163, 167], color="black", linewidth=0.8)
-    ax.plot([130, 130], [163, 167], color="black", linewidth=0.8)
-    ax.text(105, 172, "50mm", ha="center", fontsize=9)
-    ax.text(105, 185, "黒い線：切る（外のふちと、中の穴）　赤い線：ここから内側を底板に貼る　灰色の破線：底板", ha="center", fontsize=9)
-    ax.text(105, 193, f"外へ広がる幅は {FILM_FLAP:.0f}mm（仮）", ha="center", fontsize=9)
-    # 日付を入れない（中身が同じなら、同じファイルになるように）
-    fig.savefig(OUT / "skirt_film.pdf", metadata={"CreationDate": None})
-
-
 def print_weight(solid):
     """体積と密度から、重さの見積もりを出す（25g の目標の見積もりに使う）。"""
     volume_mm3 = solid.val().Volume()
@@ -375,7 +339,6 @@ if __name__ == "__main__":
     cq.exporters.export(frame, str(OUT / "lower_frame.step"))
     export_dxf(frame)
     draw_preview(windows)
-    draw_film_template()
     check_hole_edges()
     check_tire_cut()
     check_skirt()

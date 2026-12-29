@@ -51,6 +51,7 @@ RESIN_DENSITY = 1.15     # 光造形の樹脂（../mk4_fan/fan.py と同じ）
 BRASS_DENSITY = 8.5      # 真鍮（41T・ピニオン）
 STEEL_DENSITY = 7.8      # 鉄（軸受）
 MAGNET_DENSITY = 7.5     # ネオジム磁石
+PLA_DENSITY = 1.24       # スカートの枠の材料（../mk4_skirt/skirt.py と同じ）
 TIRE_DENSITY = 1.15      # タイヤ（ウレタン・シリコーンのふつうの値。仮）
 BEARING_FILL = 0.6       # 軸受は、内輪と外輪のあいだに玉と空きがあるので、管の体積の 6 割を鉄とする（仮）
 
@@ -81,7 +82,7 @@ THIRD_BATTERY = (7.5, 19.3, -2.78, 22.22)   # 3S のときだけ。2 本の上�
 BOARD_TOP_Z = 12.24      # メイン基板の上の面（車高を 2.36 → 1.5 にしたので、13.1 から 0.86 下げた）
 
 # スカート：車高を 1.5mm にしたので、Mk3 の硬い枠（高さ 1.6mm）は入らない。
-# フィルムを下フレームに直接貼る（さくらねずみ玄3・XM702 carmine と同じ）。フィルムの重さは OTHERS_G に入れてある
+# 厚さ 0.55mm の斜めの枠（../mk4_skirt/）を貼り、その下に袋を貼る。袋の重さは OTHERS_G に入れてある
 
 # ぶつかりの確かめで、これより小さい重なりは、ぴったり接している所の計算のずれとみなす [mm³]
 OVERLAP_IGNORE_MM3 = 0.01
@@ -228,6 +229,8 @@ def parts_without_shape():
     parts.append(fixed_part(f"ねじ M1.4 × {SCREW_COUNT}", "フレーム", None, SCREW_G * SCREW_COUNT,
                             f"仮（1 本 {SCREW_G}g）", (CENTER_X, 4.0, 6.14)))
     parts.append(fixed_part("線", "基板", None, WIRES_G, "仮", (CENTER_X, 10.0, 11.14)))
+    parts.append(cad_part("スカートの枠", "フレーム", load_step("mk4_skirt", "skirt_frame.step"),
+                          PLA_DENSITY, f"CAD（PLA {PLA_DENSITY}）"))
     parts.append(fixed_part("両面テープ・スカートの袋など", "フレーム", None, OTHERS_G, "仮", (CENTER_X, 8.0, 1.5)))
     return parts
 
