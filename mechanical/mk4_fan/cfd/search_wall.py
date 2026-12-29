@@ -30,7 +30,7 @@ END_TIME = time.time() + float(sys.argv[2]) * 60
 RESULTS = os.path.join(WORK, "results.jsonl")
 LEAKS = [0.05, 0.10]
 WORKERS = int(sys.argv[3])   # 同時に解く数
-FIRST_COUNT = 48            # ばらばらに試す数
+FIRST_COUNT = 24            # ばらばらに試す数
 RPM_LIMIT = 150000          # これより速く回す形は減点（モーターの軸受けとブラシのため）
 TIP_LIMIT_M_S = 106         # 羽の先がこれより速い形は減点（羽根が割れないため。今の羽根の 14.4 万 rpm と同じ）
 
