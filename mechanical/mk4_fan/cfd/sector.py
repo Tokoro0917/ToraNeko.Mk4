@@ -32,6 +32,8 @@ DEFAULT = {
     "band_in": 5.9,    # その輪の内の半径
     "band_out": 6.7,   # その輪の外の半径
     "shroud": 0,       # 0 でなければ、羽の下にも板を付ける（吸い込み口の半径がこの値）
+    "lip_h": 0,        # 0 でなければ、下フレームの穴のふちから、動かない短い筒を立てる（高さ）。羽の下の板の穴に差し込んで、逆流を減らす
+    "lip_t": 0.4,      # その筒の厚さ
     "gap": 0.5,        # 羽根の下の端と、下フレームのすき間
     "ring": 10.1,      # 止まった輪の内の半径。0 なら輪なし
     "ring_h": 0,       # 止まった輪の高さ（下フレームの上の面から）。0 なら、今の台と同じ（羽根の上の板 ＋ 0.44mm）
@@ -138,6 +140,9 @@ class Grid:
             r_edges += [cover_in, s["cover"]]
         z_edges = [-4.6, -3.6, -3.0, 0.8, 1.5, FRAME_TOP_Z, zone_bottom, body_bottom, self.blade_bottom, blade_top, plate_top, zone_top,
                    ring_top, socket_bottom, plate_top + 2, BOARD_Z]
+        if s["lip_h"] > 0:
+            r_edges.append(s["hole"] + s["lip_t"])
+            z_edges.append(FRAME_TOP_Z + s["lip_h"])
         if s["band_h"] > 0:
             r_edges += [s["band_in"], s["band_out"]]
             z_edges.append(self.blade_bottom + s["band_h"])
@@ -205,6 +210,8 @@ class Grid:
             kind[(zc > body_bottom) & (zc < self.blade_bottom) & (rc > s["shroud"]) & (rc < self.outer_r)] = 1
         kind[(zc < FRAME_TOP_Z) & (rc > s["hole"])] = 2
         kind[(zc > -3.6) & (zc < -3.0) & (rc > leak_r)] = 2
+        if s["lip_h"] > 0:
+            kind[(zc > FRAME_TOP_Z) & (zc < FRAME_TOP_Z + s["lip_h"]) & (rc > s["hole"]) & (rc < s["hole"] + s["lip_t"])] = 2
         if s["leak"] == 0:
             kind[zc < -3.0] = 2
         if s["floor"] == 1:
@@ -376,7 +383,7 @@ relaxationFactors { fields { p 0.3; } equations { U 0.6; k 0.5; omega 0.5; } }
     write(case, "constant/transportProperties", "dictionary", "transportModel Newtonian; nu 1.5e-05;\n")
     write(case, "constant/turbulenceProperties", "dictionary", "simulationType RAS; RAS { RASModel kOmegaSST; turbulence on; printCoeffs on; }\n")
     write(case, "constant/MRFProperties", "dictionary",
-          f"MRF1 {{ cellZone rotor; active yes; nonRotatingPatches (); origin (0 0 0); axis (0 0 1); omega {omega:.4f}; }}\n")
+          f"MRF1 {{ cellZone rotor; active yes; nonRotatingPatches (fixed); origin (0 0 0); axis (0 0 1); omega {omega:.4f}; }}\n")
     # はじめの値と、境目の決まり。外の空気（inlet・outlet）は圧力 0、side0・side1 はつながっている
     common = '"side.*" { type cyclic; } axis { type slip; } '
     air = '"(inlet|outlet)"'
