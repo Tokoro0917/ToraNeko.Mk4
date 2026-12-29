@@ -35,6 +35,9 @@ DEFAULT = {
     "gap": 0.5,        # 羽根の下の端と、下フレームのすき間
     "ring": 10.1,      # 止まった輪の内の半径。0 なら輪なし
     "ring_h": 0,       # 止まった輪の高さ（下フレームの上の面から）。0 なら、今の台と同じ（羽根の上の板 ＋ 0.44mm）
+    "lift": 0,         # 穴のふちから外へ立ち上がる、動かない斜めの壁の高さ（羽の先の所で）。羽の下の端も、同じだけ斜めに切る
+    "lift_curve": 1.0, # その立ち上がり方。1 はまっすぐ、1 より小さいと、穴のふちのすぐ外で急に立ち上がる
+    "lift_end": 0,     # 0 でなければ、羽の先の外で、この長さをかけて下フレームまで下がる。0 なら外も同じ高さのまま
     "cover": 0,        # 0 でなければ、羽根の外に、羽の上の端の高さで動かないふたを付ける（この半径まで）
     "vane": 0,         # 0 でなければ、ふたの下に、動かない案内の羽を付ける（半径の線からの傾き [度]。70 くらい）
     "clock": 0.5,      # 案内の羽の置き場所（羽 1 枚分の中で、0〜1）
@@ -180,9 +183,10 @@ class Grid:
         self.points = np.zeros((nz + 1, nr + 1, n_theta + 1, 3))
         self.points[..., 0] = x[None]
         self.points[..., 1] = y[None]
-        self.points[..., 2] = self.z[:, None, None]
+        self.points[..., 2] = self.lifted_heights(s, blade_top)[:, :, None]
         self.points *= 0.001        # mm → m
 
+        # マスの種類は、斜めにする前の位置で決める（マスの並びごと持ち上げるので、羽も壁も一緒に斜めになる）
         # マスの真ん中の位置で、空気 0・羽根 1・動かない壁 2 を決める
         rc = ((self.r[1:] + self.r[:-1]) / 2)[None, :, None] * np.ones(self.shape)
         zc = ((self.z[1:] + self.z[:-1]) / 2)[:, None, None] * np.ones(self.shape)
@@ -229,6 +233,35 @@ class Grid:
         self.rotor = (kind == 0) & (rc < self.zone_r) & (zc > zone_bottom) & (zc < zone_top)
         self.cell_number = np.full(self.shape, -1)
         self.cell_number[kind == 0] = np.arange((kind == 0).sum())
+
+
+    def lifted_heights(self, s, blade_top):
+        """マスの角の高さ。斜めの壁の分だけ、下フレームの上の面から羽の上の端までのあいだを持ち上げる。"""
+        heights = np.zeros((len(self.z), len(self.r)))
+        for i in range(len(self.r)):
+            lift = lift_at(s, self.r[i])
+            for k in range(len(self.z)):
+                z = self.z[k]
+                share = 0.0                                   # 持ち上げる割合
+                if FRAME_BOTTOM_Z < z <= FRAME_TOP_Z:
+                    share = (z - FRAME_BOTTOM_Z) / (FRAME_TOP_Z - FRAME_BOTTOM_Z)
+                if FRAME_TOP_Z < z <= self.blade_bottom:
+                    share = 1.0                               # 壁と羽のすき間は、どこも gap のまま
+                if self.blade_bottom < z < blade_top:
+                    share = (blade_top - z) / (blade_top - self.blade_bottom)
+                heights[k, i] = z + lift * share
+        return heights
+
+
+def lift_at(s, r):
+    """半径 r の所で、斜めの壁が下フレームからどれだけ立ち上がっているか。"""
+    if s["lift"] == 0 or r <= s["hole"]:
+        return 0.0
+    if r <= s["tip"]:
+        return s["lift"] * ((r - s["hole"]) / (s["tip"] - s["hole"])) ** s["lift_curve"]
+    if s["lift_end"] > 0:
+        return s["lift"] * max(0.0, 1 - (r - s["tip"]) / s["lift_end"])
+    return s["lift"]
 
 
 def make_faces(grid):
