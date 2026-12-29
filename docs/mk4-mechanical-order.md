@@ -8,7 +8,7 @@
 
 | 部品 | 数 | 渡すファイル | 材料・作り方 | 気をつけること |
 |---|---|---|---|---|
-| 下フレーム | 1 | `mechanical/mk4_frame/lower_frame.dxf` | カーボン板 **0.5mm**、切り出し | 外の大きさは約 41 × 64mm。DXF の単位は mm |
+| 下フレーム | 1 | `mechanical/mk4_frame/lower_frame.dxf` | カーボン板 **0.5mm**、切り出し | **スカートを広げるか（2026-12-29 の案）が決まるまで頼まない**。外の大きさは約 41 × 64mm。DXF の単位は mm |
 | ホイール | 2 | `mechanical/mk4_drive/wheel.stl` | DMM.make の**高精細アクリル｜MJT｜ProJet2500** | 左右で同じ形 |
 | モーターマウント（左） | 1 | `mechanical/mk4_drive/motor_mount_left.stl` | 同じ（2026-12-27 に作者が決めた） | いちばん薄い壁は 0.5mm（カップ）。割れやすいので、荷物を開けるときも気をつける |
 | モーターマウント（右） | 1 | `mechanical/mk4_drive/motor_mount_right.stl` | 同じ | 左とは逆の形。2026-12-27 より前の STL は、左右の名前が逆だった |
