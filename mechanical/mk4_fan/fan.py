@@ -71,8 +71,9 @@ RING_IN_R = 8.0        # 止まった輪の内の半径。羽根（半径 7.5）
                        # （2026-12-30。作者：「外壁はなるべくファンに近かった」「ファンと壁が離れてたら意味ないからね」「漏れない」。cfd/README.md）
 WIDE_RING_IN_R = 10.1  # 控えの台の、輪の内の半径（2026-12-29 までの本番）。スカートが漏れるときは、こちらのほうが電流が少ない
 RING_T = 0.8           # 止まった輪の厚さ
-SPOKE_ANGLES = [45, 135, 225, 315]   # 腕の向き（上から見た角度。0° が +x＝右、90° が +y＝後ろ）
-SPOKE_W = 1.6          # 腕の幅
+SPOKE_ANGLES = [45, 135, 245, 295]   # 腕の向き（上から見た角度。0° が +x＝右、90° が +y＝後ろ）
+                                     # 前の 2 本は耳（270°）に寄せた。前からぶつかったとき、腕と輪のつなぎ目が割れにくい（2026-12-30）
+SPOKE_W = 2.0          # 腕の幅（2026-12-30 に 1.6 から。同じ理由）
 SPOKE_GAP = 0.44       # 羽根の上の板の上の面と、腕の下の面のすき間
 SPOKE_H = 1.2          # 腕の高さ。腕は止まった輪の上の端に載せる（2026-12-11 に、輪を腕の下までにして低くした）
 SOCKET_CLEAR = 0.05    # モーターを差す穴と、モーターの本体のすき間（半径で）
@@ -318,7 +319,7 @@ def draw_preview():
     for angle_deg in SPOKE_ANGLES:
         angle = math.radians(angle_deg)
         top.plot([SOCKET_OUT_R * math.cos(angle), RING_IN_R * math.cos(angle)],
-                 [SOCKET_OUT_R * math.sin(angle), RING_IN_R * math.sin(angle)], color="#5b616e", linewidth=4)
+                 [SOCKET_OUT_R * math.sin(angle), RING_IN_R * math.sin(angle)], color="#5b616e", linewidth=5)
     for angle_deg in EAR_ANGLES:
         x, y = ear_point(angle_deg)
         top.add_patch(Circle((x - FAN_X, y - FAN_Y), EAR_BOSS_D / 2, facecolor="#8d93a3", edgecolor="black", linewidth=0.5))
