@@ -15,7 +15,7 @@
 
 【形】KOGUMA Mk4 の形にならう（2026-12-01 に作者が決めた。docs/next-machine.md の 3 つ目）。
   縦 64mm、タイヤの所の幅 41mm、前後の端の幅 28mm。前後の端を斜めに細くし、タイヤの所を切り欠く。
-  一次スカートは、前後いっぱいまでの長方形（2026-12-27 に作者が決めた。その前は Mk3 と同じ長方形）。
+  一次スカートは、前後を横へ広げた、くびれのある形（2026-12-30。作者：「広げていいけど、きちんとタイヤに荷重がかかるようにして」）。
   肉抜きの窓は、スカートの外にだけあける（2026-12-11 に作者が決めた）。スカートの内側と、ファンの台の輪の内側は、
   窓をあけると空気が漏れて吸う力が落ちるので、あけない。
   モーターマウントは ../mk4_drive/drive.py で作った（2026-12-11）。ねじの位置とマウントの壁は、それに合わせてある。
@@ -70,10 +70,21 @@ FAN_EAR_SCREWS = [
     (FAN_X, FAN_Y - 12.9, "ファンの台の耳（前、270°）"),
 ]
 
-# 一次スカート（吸う所を囲む長方形）の外側 x0, x1, y0, y1。
-# 2026-12-27 に、Mk3 と同じ長方形 (3.15, 23.65, -14.1, 28.7) から、前後いっぱいまで長くした（作者：「なるべく広くしたい」「Dで」）。
-# 横は、前のマウントのねじの頭（x = 3.55 まで）に重ならないように、両側を 0.6mm ずつ内へ寄せた
-SKIRT = (3.75, 23.05, -23.7, 33.7)
+# 一次スカート（吸う所を囲む枠）の外側の形。右半分の角の点（機体の中心線からの x, y）を、前から後ろへ並べる。左は折り返す。
+# 2026-12-27 はまっすぐな長方形（19.3 × 57.4）。2026-12-30 に、同じ力を弱い圧力で吸えるように、前と後ろを広げた。
+# 吸う所の中心がタイヤの軸（y 5.0）に来るように、前の広がりを選んである。ずれると、その分の力が前か後ろの床に逃げて、
+# タイヤにかかる荷重が減る。直したときは、下の check_skirt() が出す「吸う力の中心」を必ず見る
+SKIRT_HALF = [
+    (7.5, -23.7),      # 前の端
+    (17.2, -11.0),     # 前のいちばん広い所
+    (9.65, -1.9),      # モーターマウントの前のねじの頭をよけて、細くする
+    (9.65, 19.2),      # 後ろのねじの頭まで、まっすぐ
+    (15.1, 25.2),      # 後ろのいちばん広い所
+    (12.0, 33.7),      # 後ろの端
+]
+SKIRT_OUT_R = 3.0      # 出っぱった角の丸み [mm]
+SKIRT_IN_R = 8.0       # くびれの、へこんだ角の丸み [mm]。急に曲げると袋が床に付きにくいので、ゆるくする
+SKIRT_CENTER_MAX = 0.3 # 吸う力の中心が、タイヤの軸からこれより離れたら知らせる [mm]
 SKIRT_WALL = 1.2       # 一次スカートのふちの幅（../mk4_skirt/ の斜めの枠を貼る所）[mm]
 FILM_FLAP = 3.0        # フィルムが、一次スカートの外へ広がる幅（仮。型紙は ../mk4_skirt/skirt.py の FILM_WIDTH で作る。同じ値にする）[mm]
 SCREW_HEAD_D = 2.9     # 裏に出るねじの頭の直径（仮）[mm]
@@ -152,6 +163,35 @@ def all_holes():
     return holes
 
 
+def skirt_points():
+    """一次スカートの外側の、角の点（丸める前）を 1 周ぶん並べる。右半分は前から後ろへ、左半分は後ろから前へ。"""
+    points = []
+    for x, y in SKIRT_HALF:
+        points.append((CENTER_X + x, y))
+    for x, y in reversed(SKIRT_HALF):
+        points.append((CENTER_X - x, y))
+    return points
+
+
+def skirt_outer():
+    """一次スカートの外側の形（角を丸めた shapely の多角形）。
+    太らせてからやせさせると、へこんだ角が丸まる。やせさせてから太らせると、出っぱった角が丸まる"""
+    shape = ShapelyPolygon(skirt_points())
+    shape = shape.buffer(SKIRT_IN_R, quad_segs=32).buffer(-SKIRT_IN_R, quad_segs=32)
+    shape = shape.buffer(-SKIRT_OUT_R, quad_segs=32).buffer(SKIRT_OUT_R, quad_segs=32)
+    return shape
+
+
+def skirt_inner():
+    """一次スカートの内側（吸う所）の形。"""
+    return skirt_outer().buffer(-SKIRT_WALL, quad_segs=32)
+
+
+def film_outer():
+    """フィルムの外のふちの形。"""
+    return skirt_outer().buffer(FILM_FLAP, quad_segs=32)
+
+
 def window_shapes():
     """肉抜きの窓の形の一覧を作る（shapely の多角形）。次の順で、上から見た 2D の形を足したり引いたりする。
     1) 外形を、内へ WINDOW_RIB 縮める（外の縁を残す。壁に当たる所なので）
@@ -166,8 +206,7 @@ def window_shapes():
     front_plate = ShapelyPolygon(outline_points()).intersection(box(-100, -100, 100, front_y))
     front_rim = front_plate.difference(front_plate.buffer(-FRONT_RIB, join_style=2))
     region = region.difference(front_rim)
-    x0, x1, y0, y1 = SKIRT
-    region = region.difference(box(x0, y0, x1, y1).buffer(WINDOW_RIB))
+    region = region.difference(skirt_outer().buffer(WINDOW_RIB))
     region = region.difference(Point(FAN_X, FAN_Y).buffer(FAN_RING_R + WINDOW_RIB))
     for x0, x1, y0, y1 in MOTOR_WALLS:
         region = region.difference(box(x0, y0, x1, y1).buffer(WINDOW_RIB))
@@ -255,30 +294,24 @@ def check_tire_cut():
           f"切り欠きは ±{cut_half:.2f}mm（すき間 {cut_half - half:.2f}mm）")
 
 
-def skirt_inside():
-    """一次スカートの内側（吸う所）の x0, x1, y0, y1。"""
-    x0, x1, y0, y1 = SKIRT
-    return x0 + SKIRT_WALL, x1 - SKIRT_WALL, y0 + SKIRT_WALL, y1 - SKIRT_WALL
-
-
-def film_outside():
-    """フィルムの外のふちの x0, x1, y0, y1。"""
-    x0, x1, y0, y1 = SKIRT
-    return x0 - FILM_FLAP, x1 + FILM_FLAP, y0 - FILM_FLAP, y1 + FILM_FLAP
-
-
 def check_skirt():
-    """吸う所の広さと、スカートがねじの頭に重ならないか・フィルムが板からはみ出さないかを出す。"""
-    x0, x1, y0, y1 = skirt_inside()
-    print(f"一次スカート：内側 {x1 - x0:.1f} × {y1 - y0:.1f}mm ＝ {(x1 - x0) * (y1 - y0):.0f}mm²")
-    x0, x1, y0, y1 = SKIRT
-    skirt = box(x0, y0, x1, y1)
+    """吸う所の広さ・吸う力の中心と、スカートがねじの頭に重ならないか・フィルムが板からはみ出さないかを出す。"""
+    inner = skirt_inner()
+    skirt = skirt_outer()
+    film = film_outer()
+    print(f"一次スカート：吸う広さ {inner.area:.0f}mm²、まわり {skirt.length:.1f}mm")
+    # 力の中心は、枠の内側だけで数えた値と、袋の外のふちまで数えた値の間にある（袋にかかる力は、一部が枠に、残りが床に乗る）
+    inner_center = inner.centroid.y - AXLE_Y
+    film_center = film.centroid.y - AXLE_Y
+    mark = ""
+    if abs(inner_center) > SKIRT_CENTER_MAX or abs(film_center) > SKIRT_CENTER_MAX:
+        mark = "  ← ずれている（タイヤの荷重が減る）"
+    print(f"  吸う力の中心：タイヤの軸から {inner_center:+.2f}mm（枠の内側）〜 {film_center:+.2f}mm（袋まで）。+ が後ろ{mark}")
     for x, y, name in MOUNT_SCREWS:
         gap = skirt.distance(Point(x, y)) - SCREW_HEAD_D / 2
         print(f"  {name}のねじの頭まで {gap:.2f}mm")
-    x0, x1, y0, y1 = film_outside()
-    outside = box(x0, y0, x1, y1).difference(ShapelyPolygon(outline_points()))
-    print(f"フィルム：外の大きさ {x1 - x0:.1f} × {y1 - y0:.1f}mm、板からはみ出す広さ {outside.area:.1f}mm²")
+    outside = film.difference(ShapelyPolygon(outline_points()))
+    print(f"フィルム：板からはみ出す広さ {outside.area:.1f}mm²")
 
 
 def print_weight(solid):
@@ -308,10 +341,8 @@ def draw_preview(windows):
     for x0, x1 in TIRE_X:
         ax.add_patch(Rectangle((x0, AXLE_Y - TIRE_RADIUS), x1 - x0, 2 * TIRE_RADIUS,
                                fill=False, edgecolor="#d1495b", linewidth=1.2))
-    x0, x1, y0, y1 = SKIRT
-    ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, edgecolor="#3c8dbc", linewidth=1.4))
-    x0, x1, y0, y1 = film_outside()
-    ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, edgecolor="#d070a0", linewidth=1.2, linestyle="--"))
+    ax.add_patch(Polygon(list(skirt_outer().exterior.coords), closed=True, fill=False, edgecolor="#3c8dbc", linewidth=1.4))
+    ax.add_patch(Polygon(list(film_outer().exterior.coords), closed=True, fill=False, edgecolor="#d070a0", linewidth=1.2, linestyle="--"))
     for x, y, _name in MOUNT_SCREWS:
         ax.add_patch(Circle((x, y), SCREW_HEAD_D / 2, fill=False, edgecolor="#d1495b", linewidth=0.8))
     ax.add_patch(Circle((FAN_X, FAN_Y), FAN_RING_R, fill=False, edgecolor="#f0a202", linewidth=1.2))
