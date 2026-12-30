@@ -1,8 +1,10 @@
-"""負圧を測る板の、穴の位置と機体の置き場所の型紙（A4）と、装置の図を作る。
+"""負圧を測る装置の、型紙（A4）・印刷する部品・図を作る。
 
 出力:
-    template.pdf … 板に貼って、穴をあける位置と、機体を置く線をうつす型紙（縮めないで印刷する）
-    setup.png    … 装置の全体の図
+    template.pdf   … 板に貼って、穴をあける位置と、機体を置く線をうつす型紙（縮めないで印刷する）
+    sensor_box.stl … センサを入れて、板の裏に貼る箱（開いた面が上。そのままの向きで印刷する）
+    foot.stl       … 板の足（4 個印刷する）
+    setup.png      … 装置の図
 
 使い方: python3 pressure_jig.py
 """
@@ -10,6 +12,7 @@
 import sys
 from pathlib import Path
 
+import cadquery as cq
 import matplotlib
 matplotlib.use("Agg")   # 画面を出さずに、ファイルだけ作る
 import matplotlib.pyplot as plt
@@ -22,14 +25,36 @@ import lower_frame as frame   # 機体の外形・スカートの形は、下フ
 # ---- 調整用パラメータ ------------------------------------------------------
 HOLE_BEHIND_AXLE = 10.0   # 穴の位置。タイヤの軸から後ろへ [mm]（吸い込みの穴から離す。Mk3 でも Mk4 でもスカートの中に入る）
 HOLE_D = 1.5              # 穴の直径 [mm]
-WATER_G_PER_CM3 = 1.0     # 水の密度 [g/cm³]
 MK3_SKIRT_MM2 = 730.0     # Mk3 のスカートの吸う広さ [mm²]
+BOX_INNER = 14.0          # 箱の中の縦と横 [mm]（センサの基板は 12 × 12mm）
+BOX_DEPTH = 9.0           # 箱の中の深さ [mm]（基板・部品・裏のはんだと線が入る）
+BOX_WALL = 6.0            # 箱の横の壁の厚さ [mm]。上の面が、板に貼るのりしろになる
+BOX_BOTTOM = 2.0          # 箱の底の厚さ [mm]
+WIRE_HOLE_D = 4.0         # 線 4 本を通す穴の直径 [mm]。通したあと、すき間をふさぐ
+FOOT_D = 14.0             # 足の直径 [mm]
+FOOT_HEIGHT = 15.0        # 足の高さ [mm]（箱の高さ 11mm より高くする）
 
 
-def grams_per_cm(area_mm2):
-    """水が 1cm 上がったときの吸う力 [g]。水の重さ × 高さ 1cm × 吸う広さ。"""
-    area_cm2 = area_mm2 / 100.0
-    return WATER_G_PER_CM3 * 1.0 * area_cm2
+def grams_per_hpa(area_mm2):
+    """負圧 1hPa のときの吸う力 [g]。1hPa = 100Pa。"""
+    force_n = 100.0 * area_mm2 / 1000000.0
+    return force_n / 9.81 * 1000.0
+
+
+def sensor_box():
+    """センサを入れる箱。上が開いていて、板の裏に貼るとふたになる。"""
+    outer = BOX_INNER + 2 * BOX_WALL
+    height = BOX_BOTTOM + BOX_DEPTH
+    body = cq.Workplane("XY").rect(outer, outer).extrude(height).edges("|Z").fillet(3.0)
+    pocket = cq.Workplane("XY", origin=(0, 0, BOX_BOTTOM)).rect(BOX_INNER, BOX_INNER).extrude(BOX_DEPTH)
+    wire_hole = (cq.Workplane("YZ", origin=(0, 0, BOX_BOTTOM + WIRE_HOLE_D / 2 + 0.5))
+                 .circle(WIRE_HOLE_D / 2).extrude(outer))   # まん中から右の壁の外まで
+    return body.cut(pocket).cut(wire_hole)
+
+
+def foot():
+    """板の足。"""
+    return cq.Workplane("XY").circle(FOOT_D / 2).extrude(FOOT_HEIGHT)
 
 
 def draw_template():
@@ -80,39 +105,40 @@ def draw_template():
 
 
 def draw_setup():
-    """装置を横から見た図。長さの割合は本物とちがう。"""
-    fig, ax = plt.subplots(figsize=(11, 9), dpi=100)
-    ax.set_xlim(0, 110)
-    ax.set_ylim(0, 92)
+    """装置を横から切った図。高さは見やすいようにのばしてある。"""
+    fig, ax = plt.subplots(figsize=(12, 7), dpi=100)
+    ax.set_xlim(0, 120)
+    ax.set_ylim(0, 70)
     ax.axis("off")
-    # 机と板
-    ax.add_patch(Rectangle((5, 62), 62, 3, color="#b08d62"))
-    ax.add_patch(Rectangle((9, 40), 3, 22, color="#b08d62"))
-    ax.text(16, 58, "机（高さ 70cm 以上）", fontsize=13)
-    ax.add_patch(Rectangle((30, 65), 3, 5, color="#999999"))
-    ax.add_patch(Rectangle((80, 65), 3, 5, color="#999999"))
-    ax.add_patch(Rectangle((67, 62), 18, 3, color="#b08d62"))
-    ax.add_patch(Rectangle((26, 70), 28.5, 2, color="#30343a"))
-    ax.add_patch(Rectangle((55.5, 70), 31.5, 2, color="#30343a"))
-    ax.text(24, 70, "平らな板", ha="right", fontsize=13)
+    ax.add_patch(Rectangle((4, 4), 112, 3, color="#b08d62"))              # 机
+    ax.text(8, 1, "机", fontsize=13)
+    ax.add_patch(Rectangle((14, 7), 7, 22, color="#a0a5ad"))              # 足
+    ax.add_patch(Rectangle((82, 7), 7, 22, color="#a0a5ad"))
+    ax.add_patch(Rectangle((10, 29), 43.2, 4, color="#30343a"))           # 板（穴で 2 つに分かれて見える）
+    ax.add_patch(Rectangle((54.8, 29), 38.2, 4, color="#30343a"))
+    ax.text(9, 34.5, "平らな板", fontsize=13)
+    # センサの箱
+    ax.add_patch(Rectangle((40, 12), 28, 17, color="#e0803a"))
+    ax.add_patch(Rectangle((46, 15), 16, 14, color="#dff0fa"))
+    ax.add_patch(Rectangle((47.5, 19), 13, 1.8, color="#1f7a3c"))
+    ax.add_patch(Rectangle((52.7, 20.8), 2.8, 1.5, color="#111111"))
+    ax.annotate("気圧センサ", (52.7, 21.5), (25, 21), fontsize=13, va="center", arrowprops={"arrowstyle": "-"})
+    ax.text(54, 9, "印刷した箱（板の裏に貼る）", ha="center", fontsize=12)
+    ax.plot([60, 74, 78, 96], [18, 18, 14, 14], color="#c02030", linewidth=2.5)
+    ax.add_patch(Rectangle((96, 9), 16, 8, color="#2a9d3c"))
+    ax.text(104, 13, "Pico H", ha="center", va="center", fontsize=13, color="white")
+    ax.plot([112, 118], [13, 13], color="black", linewidth=3)
+    ax.text(104, 19, "USB で PC へ", ha="center", fontsize=12)
     # 機体
-    ax.add_patch(Rectangle((38, 75), 34, 1.2, color="#4a4c50"))
-    ax.add_patch(Circle((55, 77.5), 5.5, fill=False, edgecolor="#222222", linewidth=5))
-    ax.add_patch(Rectangle((43, 82), 24, 5, color="#5b8ed0"))
-    ax.plot([41, 38], [75, 72.2], color="#3c8dbc", linewidth=3)
-    ax.plot([69, 72], [75, 72.2], color="#3c8dbc", linewidth=3)
-    ax.text(74, 80, "機体（ふつうに置くだけ）", fontsize=13)
-    # チューブと水
-    ax.plot([55, 55, 89, 89, 94, 94], [71.5, 67.5, 67.5, 60, 57, 8], color="#7fb6d8", linewidth=6, solid_joinstyle="round")
-    ax.plot([94, 94], [8, 38], color="#c02030", linewidth=4)
-    ax.add_patch(Rectangle((87, 4), 14, 9, fill=False, edgecolor="#555555", linewidth=2))
-    ax.add_patch(Rectangle((87.3, 4.3), 13.4, 6, color="#c02030", alpha=0.5))
-    ax.text(85, 6, "床に置いたコップ\n（色を付けた水）", ha="right", fontsize=13)
-    ax.annotate("", (98, 38), (98, 10.3), arrowprops={"arrowstyle": "<->", "color": "black"})
-    ax.text(83, 26, "上がった高さを\nものさしで読む", ha="right", fontsize=15, color="#c02030")
-    ax.text(83, 18, f"Mk4：1cm ＝ 約 {grams_per_cm(frame.skirt_inner().area):.1f}g\nMk3：1cm ＝ 約 {grams_per_cm(MK3_SKIRT_MM2):.1f}g", ha="right", fontsize=14)
-    ax.text(45, 50, "板の裏から透明なチューブ\n（つなぎ目は空気が漏れないようにふさぐ）", ha="center", va="center", fontsize=13)
-    ax.set_title("負圧を測る装置（横から見た図。大きさの割合は本物とちがう）", fontsize=15)
+    ax.add_patch(Rectangle((30, 38), 46, 1.5, color="#4a4c50"))
+    ax.add_patch(Circle((50, 41.5), 8, fill=False, edgecolor="#222222", linewidth=6))
+    ax.add_patch(Rectangle((37, 50), 32, 7, color="#5b8ed0"))
+    ax.plot([34, 30], [38, 33.4], color="#3c8dbc", linewidth=3)
+    ax.plot([72, 76], [38, 33.4], color="#3c8dbc", linewidth=3)
+    ax.text(79, 46, "機体（ふつうに置くだけ）", fontsize=13)
+    ax.annotate("スカートの中の気圧が\n穴を通って箱に伝わる", (54, 32), (79, 38), fontsize=12, va="center", color="#c02030",
+                arrowprops={"arrowstyle": "->", "color": "#c02030"})
+    ax.set_title("負圧を測る装置（横から切った図。高さはのばして描いた）", fontsize=15)
     fig.tight_layout()
     fig.savefig(OUT / "setup.png")
 
@@ -121,6 +147,10 @@ if __name__ == "__main__":
     plt.rcParams["font.family"] = ["IPAGothic"]   # 日本語の字が出るフォント
     draw_template()
     draw_setup()
+    box = sensor_box()
+    cq.exporters.export(box, str(OUT / "sensor_box.stl"), tolerance=0.02, angularTolerance=0.1)
+    cq.exporters.export(foot(), str(OUT / "foot.stl"), tolerance=0.02, angularTolerance=0.1)
+    print(f"箱：かたまり {box.solids().size()} 個、形に問題なし {box.val().isValid()}")
     area = frame.skirt_inner().area
-    print(f"Mk4：吸う広さ {area:.0f}mm²、水 1cm で {grams_per_cm(area):.2f}g、500g は {500 / grams_per_cm(area):.1f}cm")
-    print(f"Mk3：吸う広さ {MK3_SKIRT_MM2:.0f}mm²、水 1cm で {grams_per_cm(MK3_SKIRT_MM2):.2f}g、130g は {130 / grams_per_cm(MK3_SKIRT_MM2):.1f}cm")
+    print(f"Mk4：吸う広さ {area:.0f}mm²、1hPa で {grams_per_hpa(area):.2f}g、500g は {500 / grams_per_hpa(area):.1f}hPa")
+    print(f"Mk3：吸う広さ {MK3_SKIRT_MM2:.0f}mm²、1hPa で {grams_per_hpa(MK3_SKIRT_MM2):.2f}g、130g は {130 / grams_per_hpa(MK3_SKIRT_MM2):.1f}hPa")
