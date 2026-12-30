@@ -261,7 +261,7 @@ def draw_preview():
             x0 = sign * r0
             x1 = sign * r1
             side.add_patch(Rectangle((min(x0, x1), z0), abs(x1 - x0), z1 - z0, facecolor=color, edgecolor="black", linewidth=0.4))
-        rect(4.5, 16.0, FRAME_TOP_Z - 0.5, FRAME_TOP_Z, "#2b2e33")                           # 下フレーム（穴 φ9 の外）
+        rect(4.0, 16.0, FRAME_TOP_Z - 0.5, FRAME_TOP_Z, "#2b2e33")                           # 下フレーム（穴 φ8 の外）
         rect(SHAFT_HOLE_D / 2, BLADE_R, BLADE_TOP_Z, PLATE_TOP_Z, "#8fd0f0")         # 上の板
         rect(SHAFT_HOLE_D / 2, HUB_R, IMPELLER_BOTTOM_Z, HUB_TOP_Z, "#8fd0f0")                # ハブ
         rect(HUB_R, BLADE_R, IMPELLER_BOTTOM_Z, BLADE_TOP_Z, "#cdeaf7")                       # 羽（切り口の奥に見える）
