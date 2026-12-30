@@ -103,7 +103,12 @@ def read_inside(case, time, name):
 
 def read_border(text, patch):
     start = re.search(r"\n\s*" + patch + r"\s*\{", text).start()
-    values, _ = read_list(text, text.index("value", start))
+    value_start = text.index("value", start)
+    # 境目の値がどこも同じときは「value uniform 0;」のように、数 1 つだけで書いてある
+    same = re.match(r"value\s+uniform\s+([-+.\deE]+);", text[value_start:])
+    if same:
+        return float(same.group(1))
+    values, _ = read_list(text, value_start)
     return np.array(values.split(), float)
 
 
