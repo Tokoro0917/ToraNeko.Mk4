@@ -8,7 +8,7 @@ Mk4 の吸引ファン。KOGUMA Mk4 の「C 案」にならった形（2026-12-0
 | ファイル | 内容 |
 |---|---|
 | `fan.py` | 生成スクリプト（CadQuery）。寸法はファイル先頭のパラメータで変える |
-| `impeller.step` / `impeller.stl` | 羽根 φ13.4。光造形で印刷する |
+| `impeller.step` / `impeller.stl` | 羽根 φ15。光造形で印刷する |
 | `impeller_134.stl` | 控えの羽根 φ13.4。スカートが漏れるとき、`fan_stand_wide.stl` と組で使う |
 | `fan_stand_wide.stl` | 控えの台。輪が羽根から離れている |
 | `fan_stand.step` / `fan_stand.stl` | ファンの台（止まった輪 ＋ 腕 4 本 ＋ モーターを差すハブ ＋ 前の耳 ＋ 左右の当て）。光造形で印刷する |

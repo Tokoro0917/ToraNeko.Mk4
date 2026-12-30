@@ -4315,7 +4315,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C408410"
+		(property "LCSC" "C177246"
 			(at 0 0 0)
 			(layer "B.SilkS")
 			(hide yes)
@@ -4326,7 +4326,7 @@
 				)
 			)
 		)
-		(property "型番" "MWSA0503S-4R7MT"
+		(property "型番" "FXL0530-4R7-M"
 			(at 0 0 0)
 			(layer "B.SilkS")
 			(hide yes)
