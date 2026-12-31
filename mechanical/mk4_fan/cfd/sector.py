@@ -44,6 +44,9 @@ DEFAULT = {
     "cover": 0,        # 0 でなければ、羽根の外に、羽の上の端の高さで動かないふたを付ける（この半径まで）
     "vane": 0,         # 0 でなければ、ふたの下に、動かない案内の羽を付ける（半径の線からの傾き [度]。70 くらい）
     "clock": 0.5,      # 案内の羽の置き場所（羽 1 枚分の中で、0〜1）
+    "spoke": 0,        # 0 でなければ、輪の上の端に、動かない腕を載せる（輪の内の端で、ぐるりのうち何割をふさぐか。0〜1）。
+                       # 実物の腕は 4 本だが、羽 1 枚分に 1 本ずつあるとして、ふさぐ割合だけを合わせる
+    "spoke_h": 1.2,    # その腕の高さ
     "hole": 4.5,       # 下フレームの吸い込みの穴の半径
     "floor": 0,        # 1：スカートの中を、実物どおり床から 1.5mm のすき間にする（空気は半径 12mm の細いすき間から入る）
     "leak": 0.10,      # スカートと床のすき間（漏れの大きさ）
@@ -148,6 +151,8 @@ class Grid:
         if s["band_h"] > 0:
             r_edges += [s["band_in"], s["band_out"]]
             z_edges.append(self.blade_bottom + s["band_h"])
+        if s["spoke"] > 0:
+            z_edges.append(ring_top + s["spoke_h"])
         slot_h = SKIRT_LENGTH * s["leak"] / (2 * math.pi * SKIRT_R)      # floor=1 のときの、スカートの下のすき間
         if s["floor"] == 1:
             r_edges += [SKIRT_R, SKIRT_R + 0.6]
@@ -223,6 +228,16 @@ class Grid:
         kind[(zc > socket_bottom) & (rc < SOCKET_R)] = 2
         if s["ring"] > 0:
             kind[(zc > FRAME_TOP_Z) & (zc < ring_top) & (rc > s["ring"]) & (rc < s["ring"] + 0.8)] = 2
+        if s["spoke"] > 0:
+            # 腕：羽 1 枚分の中の位置（0〜1）が、clock を真ん中に spoke の幅に入るマスを、壁にする
+            ring_i = int(np.argmin(np.abs(self.r - s["ring"])))
+            place = (theta[ring_i] - theta[ring_i][0]) / self.pitch
+            place = (place[1:] + place[:-1]) / 2
+            far = np.abs(place - s["clock"])
+            far = np.minimum(far, 1 - far)               # 切り口の両側はつながっているので、近いほうで測る
+            on_spoke = far < s["spoke"] / 2
+            self.spoke_share = np.diff(theta[ring_i])[on_spoke].sum() / self.pitch
+            kind[(zc > ring_top) & (zc < ring_top + s["spoke_h"]) & (rc > SOCKET_R) & (rc < s["ring"] + 0.8) & on_spoke[None, None, :]] = 2
         if s["cover"] > 0:
             under = (rc > cover_in) & (rc < s["cover"])
             kind[under & (zc > blade_top) & (zc < plate_top)] = 2
