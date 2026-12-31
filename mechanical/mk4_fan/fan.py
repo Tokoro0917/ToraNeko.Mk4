@@ -32,8 +32,11 @@ import cadquery as cq
 import matplotlib
 matplotlib.use("Agg")   # 画面を出さずに、画像のファイルだけ作る
 import matplotlib.pyplot as plt
-from shapely.geometry import LineString
+from shapely.affinity import scale, translate
+from shapely.geometry import LineString, Point
+from shapely.geometry import box as shapely_box
 from matplotlib.patches import Rectangle, Circle
+from matplotlib.patches import Polygon as PolygonPatch
 
 OUT = Path(__file__).resolve().parent
 FRAME_STEP = OUT.parent / "mk4_frame" / "lower_frame.step"
@@ -102,6 +105,13 @@ PAD_ARM_DEG = 134.0    # 輪から左の当てまで伸ばす足の向き（斜�
 PAD_ARM_R = 12.2       # その足の先の、ファンの中心からの距離（当ての中まで入れる）
 PAD_ARM_W = 1.5        # その足の幅
 
+# 角の丸み（2026-12-31。作者：「直して」。つなぎ目が直角だと力が集まって割れやすく、とがった角は欠けやすいため）
+SPOKE_FILLET_R = 0.5   # 腕の両はし（ハブと輪とのつなぎ目）の丸みの半径。大きくすると、空気の出口をふさぐ
+WALL_FILLET_R = 1.0    # 輪と、左右の当ての足のつなぎ目
+EAR_FILLET_R = 1.5     # 輪と、耳のつなぎ目
+SPOKE_END_INSET = 0.05 # 腕の先と根元を、輪の外の面・ハブの外の面よりこれだけ内側で止める（面をぴったり重ねると、STL に小さな穴があくため）
+PAD_CORNER_R = 0.35    # 左右の当ての角。輪の厚さ 0.8mm の半分より小さくする
+
 RESIN_DENSITY = 1.15   # 光造形の樹脂の密度 [g/cm³]（重さの見積もりに使う）
 
 
@@ -134,14 +144,6 @@ def ring(inner_r, outer_r, z0, z1):
     return cylinder(outer_r, z0, z1).cut(cylinder(inner_r, z0 - 1, z1 + 1))
 
 
-def radial_bar(angle_deg, r0, r1, width, z0, z1):
-    """ファンの中心から angle_deg の向きに伸びる棒（中心から r0〜r1、幅 width、高さ z0〜z1）。"""
-    bar = (cq.Workplane("XY", origin=(0, 0, z0))
-           .center((r0 + r1) / 2, 0).rect(r1 - r0, width).extrude(z1 - z0))
-    bar = bar.rotate((0, 0, 0), (0, 0, 1), angle_deg)   # 原点のまわりに回してから
-    return bar.translate((FAN_X, FAN_Y, 0))              # ファンの中心へ動かす
-
-
 def blade(blade_r, start_angle_deg):
     """羽 1 枚。ハブの中から羽の先まで、外ほど回る向きと逆へ曲がる。
     回る向きは、上から見て時計回り（Mk3 の羽根の曲がりと同じ。モーターの線のつなぎ方も Mk3 と同じにできる）。"""
@@ -171,43 +173,101 @@ def impeller(blade_r):
     return body
 
 
+def flat_circle(radius):
+    """上から見た円（中心はファンの中心）。"""
+    return Point(FAN_X, FAN_Y).buffer(radius, quad_segs=24)
+
+
+def flat_bar(angle_deg, r0, r1, width):
+    """上から見た棒（ファンの中心から angle_deg の向き、中心から r0〜r1、幅 width）。"""
+    angle = math.radians(angle_deg)
+    start = (FAN_X + r0 * math.cos(angle), FAN_Y + r0 * math.sin(angle))
+    end = (FAN_X + r1 * math.cos(angle), FAN_Y + r1 * math.sin(angle))
+    return LineString([start, end]).buffer(width / 2, cap_style=2)
+
+
+def fill_inner_corners(shape, radius):
+    """上から見た形の、へこんだ角（つなぎ目）を、半径 radius の丸みで埋める。いったん太らせてから、同じだけ細くする。"""
+    return shape.buffer(radius, quad_segs=6).buffer(-radius, quad_segs=6)
+
+
+def round_outer_corners(shape, radius):
+    """上から見た形の、出っぱった角を、半径 radius で丸める。いったん細くしてから、同じだけ太らせる。
+    幅が radius の 2 倍より細い所は消えるので、radius は輪の厚さの半分より小さくする"""
+    return shape.buffer(-radius, quad_segs=6).buffer(radius, quad_segs=6)
+
+
+def thicken(shape, z0, z1):
+    """上から見た形に、高さ z0〜z1 の厚みを付けて立体にする。"""
+    outline = list(shape.exterior.coords)[:-1]
+    solid = cq.Workplane("XY", origin=(0, 0, z0)).polyline(outline).close().extrude(z1 - z0)
+    for hole in shape.interiors:
+        hole_outline = list(hole.coords)[:-1]
+        solid = solid.cut(cq.Workplane("XY", origin=(0, 0, z0 - 1)).polyline(hole_outline).close().extrude(z1 - z0 + 2))
+    return solid
+
+
+def wall_shape(ring_in_r):
+    """上から見た、輪と、左右の当て（足つき）の形。つなぎ目に丸みを付ける。"""
+    ring_out_r = ring_in_r + RING_T
+    left = shapely_box(PAD_X[0], PAD_Y[0], PAD_X[1], PAD_Y[1])                       # 左の当ての箱
+    left = left.union(flat_bar(PAD_ARM_DEG, ring_in_r, PAD_ARM_R, PAD_ARM_W))         # 輪から箱までの足
+    # 足の角が、マウントの出っ張りの面より外や、当ての後ろへ出ないように切る
+    left = left.intersection(shapely_box(PAD_X[0], FAN_Y, FAN_X, PAD_Y[1]))
+    right = scale(left, xfact=-1, yfact=1, origin=(FAN_X, 0))                         # 右は、中心線で折り返す
+    shape = flat_circle(ring_out_r).union(left).union(right)
+    shape = fill_inner_corners(shape, WALL_FILLET_R)
+    shape = round_outer_corners(shape, PAD_CORNER_R)
+    return shape.difference(flat_circle(ring_in_r))                                   # 羽根が回る所をあける
+
+
+def spoke_shape(ring_in_r):
+    """上から見た、腕 4 本と、まん中のハブの形。腕の両はしを、丸みを付けて広げる。腕の先は、輪の外の円で切りそろえる。"""
+    ring_out_r = ring_in_r + RING_T
+    hub = flat_circle(SOCKET_OUT_R - SPOKE_END_INSET)   # あとで重ねる円柱より、少し小さくする
+    shape = hub
+    wide_bars = hub
+    for angle in SPOKE_ANGLES:
+        shape = shape.union(flat_bar(angle, 0, ring_out_r + 1, SPOKE_W))
+        wide_bars = wide_bars.union(flat_bar(angle, 0, ring_out_r + 1, SPOKE_W + 2 * SPOKE_FILLET_R))
+    # 輪も入れて角を埋めると、腕の先が輪へ向かって広がる。そのあと、腕の近くだけを残す（輪の上の端は低いまま）
+    outer_ring = flat_circle(ring_out_r).difference(flat_circle(ring_in_r))
+    shape = fill_inner_corners(shape.union(outer_ring), SPOKE_FILLET_R)
+    shape = shape.intersection(wide_bars.union(flat_circle(SOCKET_OUT_R + SPOKE_FILLET_R)))
+    shape = shape.intersection(flat_circle(ring_out_r - SPOKE_END_INSET))
+    return round_outer_corners(shape, PAD_CORNER_R)
+
+
+def ear_shape(ring_in_r, angle_deg):
+    """上から見た、耳の形。先はねじの円柱に合わせて丸くし、輪とのつなぎ目は丸みを付けて広げる。"""
+    ring_out_r = ring_in_r + RING_T
+    x, y = ear_point(angle_deg)
+    shape = flat_bar(angle_deg, ring_in_r, EAR_SCREW_R, EAR_W).union(Point(x, y).buffer(EAR_W / 2, quad_segs=12))
+    shape = fill_inner_corners(shape.union(flat_circle(ring_out_r)), EAR_FILLET_R)
+    return shape.difference(flat_circle(ring_in_r))
+
+
 def fan_stand(ring_in_r):
     """輪の内の半径が ring_in_r のファンの台：止まった輪 ＋ 腕 4 本 ＋ モーターを差すハブ（床付き）＋ 前の耳 ＋ 左右の当て。"""
-    ring_out_r = ring_in_r + RING_T
-    body = ring(ring_in_r, ring_out_r, FRAME_TOP_Z, RING_TOP_Z)                     # 止まった輪
-    for angle in SPOKE_ANGLES:
-        body = body.union(radial_bar(angle, SOCKET_OUT_R - 0.3, ring_out_r, SPOKE_W,
-                                     RING_TOP_Z, SPOKE_TOP_Z))                      # 腕（輪の上の端に載せる）
+    # 耳の高さまでは、輪と耳を上から見た形で 1 つにしてから厚みを付ける（別々の立体を重ねると、STL に小さな穴があくため）
+    wall = wall_shape(ring_in_r)
+    wall_with_ears = wall
+    for angle in EAR_ANGLES:
+        wall_with_ears = wall_with_ears.union(ear_shape(ring_in_r, angle))
+    ear_top_z = FRAME_TOP_Z + EAR_T
+    body = thicken(wall_with_ears, FRAME_TOP_Z, ear_top_z)                           # 輪・左右の当て・耳の板
+    body = body.union(thicken(wall, ear_top_z, RING_TOP_Z))                          # その上の、輪と左右の当て
+    body = body.union(thicken(spoke_shape(ring_in_r), RING_TOP_Z, SPOKE_TOP_Z))      # 腕（輪の上の端に載せる）
     body = body.union(cylinder(SOCKET_OUT_R, FLOOR_BOTTOM_Z, SOCKET_TOP_Z))         # モーターを差すハブ
     body = body.cut(cylinder(SOCKET_IN_R, MOTOR_BOTTOM_Z, SOCKET_TOP_Z + 1))         # モーターを差す穴
     body = body.cut(cylinder(SOCKET_FLOOR_HOLE_D / 2, FLOOR_BOTTOM_Z - 1, MOTOR_BOTTOM_Z + 0.1))  # 床の穴
     for angle in EAR_ANGLES:
-        body = body.union(radial_bar(angle, ring_out_r - 0.3, EAR_SCREW_R + EAR_W / 2, EAR_W,
-                                     FRAME_TOP_Z, FRAME_TOP_Z + EAR_T))             # 耳の板
         boss = ear_point(angle)
         body = body.union(cq.Workplane("XY", origin=(boss[0], boss[1], FRAME_TOP_Z))
                           .circle(EAR_BOSS_D / 2).extrude(EAR_BOSS_H))              # ねじを受ける円柱
         body = body.cut(cq.Workplane("XY", origin=(boss[0], boss[1], FRAME_TOP_Z - 1))
                         .circle(EAR_TAP_D / 2).extrude(EAR_BOSS_H + 2))             # ねじの下穴
-    left_pad = side_pad(ring_in_r)
-    body = body.union(left_pad)
-    body = body.union(left_pad.mirror("YZ", (FAN_X, 0, 0)))                         # 右の当て（折り返し）
     return body
-
-
-def box(x0, x1, y0, y1, z0, z1):
-    """x0〜x1、y0〜y1、z0〜z1 の箱。"""
-    return cq.Workplane("XY", origin=(x0, y0, z0)).box(x1 - x0, y1 - y0, z1 - z0, centered=False)
-
-
-def side_pad(ring_in_r):
-    """左の当て：輪から斜め後ろへ足を出し、その先の箱を、左のモーターマウントの出っ張りの内の面に当てる。
-    高さは下フレームの上の面から輪の上の端まで。羽根が回る所（輪の内）にはみ出さないよう、輪の内の円で切る"""
-    pad = box(PAD_X[0], PAD_X[1], PAD_Y[0], PAD_Y[1], FRAME_TOP_Z, RING_TOP_Z)
-    arm = radial_bar(PAD_ARM_DEG, ring_in_r, PAD_ARM_R, PAD_ARM_W, FRAME_TOP_Z, RING_TOP_Z)
-    # 足の角が、出っ張りの面より外や、当ての後ろへ出ないように切る
-    arm = arm.intersect(box(PAD_X[0], FAN_X, FAN_Y, PAD_Y[1], FRAME_TOP_Z, RING_TOP_Z))
-    return pad.union(arm).cut(cylinder(ring_in_r, FRAME_TOP_Z - 1, RING_TOP_Z + 1))
 
 
 def ear_point(angle_deg):
@@ -262,6 +322,17 @@ def print_weight(name, part):
     print(f"  {name}：体積 {volume_mm3:.0f}mm³ → 約 {weight_g:.2f}g（樹脂 {RESIN_DENSITY}g/cm³）")
 
 
+def draw_shape(axes, shape, color):
+    """上から見た形を、図に塗る。穴は、あとから白で塗る。図は、ファンの中心を 0 にして描く。"""
+    moved = translate(shape, -FAN_X, -FAN_Y)
+    axes.add_patch(PolygonPatch(list(moved.exterior.coords), facecolor=color, edgecolor="black", linewidth=0.5))
+    for hole in moved.interiors:
+        hole_color = "white"
+        if color == "#5b616e":      # 腕のあいだからは、下の羽根が見える
+            hole_color = "none"
+        axes.add_patch(PolygonPatch(list(hole.coords), facecolor=hole_color, edgecolor="black", linewidth=0.5))
+
+
 def draw_preview():
     """左：ファンの中心を通る、横から切った断面（左右の向き）。右：上から見た図。"""
     fig, (side, top) = plt.subplots(1, 2, figsize=(11, 5), dpi=150, gridspec_kw={"width_ratios": [1.4, 1]})
@@ -292,18 +363,8 @@ def draw_preview():
     side.set_ylabel("床からの高さ [mm]")
     side.set_title("横から切った断面（水色：羽根　灰色：ファンの台　白：モーター）", fontsize=9)
     # 上から見た図
-    # 左右の当て（モーターマウントの出っ張りに当てる）。輪の下に隠れる所も、先に四角で描いておく
-    for pad_x0, pad_x1 in [(PAD_X[0], PAD_X[1]), (2 * FAN_X - PAD_X[1], 2 * FAN_X - PAD_X[0])]:
-        top.add_patch(Rectangle((pad_x0 - FAN_X, PAD_Y[0] - FAN_Y), pad_x1 - pad_x0, PAD_Y[1] - PAD_Y[0],
-                                facecolor="#8d93a3", edgecolor="black", linewidth=0.5))
-    # 輪から、左右の当てと前の耳まで伸びる足
-    arm_ends = [(PAD_ARM_DEG, 11.5, PAD_ARM_W), (180 - PAD_ARM_DEG, 11.5, PAD_ARM_W), (270, EAR_SCREW_R, EAR_W)]
-    for angle_deg, end_r, width in arm_ends:
-        angle = math.radians(angle_deg)
-        top.plot([RING_IN_R * math.cos(angle), end_r * math.cos(angle)], [RING_IN_R * math.sin(angle), end_r * math.sin(angle)],
-                 color="#b9bdc7", linewidth=width * 6.4, solid_capstyle="butt")
-    top.add_patch(Circle((0, 0), RING_OUT_R, facecolor="#8d93a3", edgecolor="black", linewidth=0.5))
-    top.add_patch(Circle((0, 0), RING_IN_R, facecolor="white", edgecolor="black", linewidth=0.5))
+    # 輪・左右の当て・耳（立体を作るのと同じ形を、そのまま塗る）
+    draw_shape(top, wall_shape(RING_IN_R).union(ear_shape(RING_IN_R, 270)), "#8d93a3")
     top.add_patch(Circle((0, 0), BLADE_R, facecolor="#8fd0f0", edgecolor="black", linewidth=0.5))
     for i in range(BLADE_COUNT):
         # 羽の真ん中の線を、点をつないで描く（blade() と同じ曲線）
@@ -316,10 +377,7 @@ def draw_preview():
             xs.append(r * math.cos(angle))
             ys.append(-r * math.sin(angle))   # この図は y を下向きに描くので、ひっくり返して、実物を上から見た曲がりにする
         top.plot(xs, ys, color="#3a7ca5", linewidth=1.0, linestyle="--")
-    for angle_deg in SPOKE_ANGLES:
-        angle = math.radians(angle_deg)
-        top.plot([SOCKET_OUT_R * math.cos(angle), RING_IN_R * math.cos(angle)],
-                 [SOCKET_OUT_R * math.sin(angle), RING_IN_R * math.sin(angle)], color="#5b616e", linewidth=5)
+    draw_shape(top, spoke_shape(RING_IN_R), "#5b616e")
     for angle_deg in EAR_ANGLES:
         x, y = ear_point(angle_deg)
         top.add_patch(Circle((x - FAN_X, y - FAN_Y), EAR_BOSS_D / 2, facecolor="#8d93a3", edgecolor="black", linewidth=0.5))
@@ -332,7 +390,7 @@ def draw_preview():
     top.set_xlim(-17, 17)
     top.set_ylim(17, -17)   # 前（-y）を上にする
     top.set_aspect("equal")
-    top.set_title("上から見た図（上が前。点線は羽、太い線は腕）", fontsize=9)
+    top.set_title("上から見た図（上が前。点線は羽、濃い灰色は腕）", fontsize=9)
     top.set_xlabel("x [mm]（+ が機体の右）")
     fig.tight_layout()
     fig.savefig(OUT / "preview.png")
