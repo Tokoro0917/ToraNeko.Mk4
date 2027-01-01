@@ -1,0 +1,7 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "TORANEKO.Mk4_FanPower")(type "KiCad")(uri "${KIPRJMOD}/../TORANEKO.Mk4_FanPower/TORANEKO.Mk4_FanPower.pretty")(options "")(descr ""))
+  (lib (name "TORANEKO.Mk4_BLE")(type "KiCad")(uri "${KIPRJMOD}/../TORANEKO.Mk4_BLE/TORANEKO.Mk4_BLE.pretty")(options "")(descr ""))
+  (lib (name "TORANEKO.Mk4_ToF")(type "KiCad")(uri "${KIPRJMOD}/../TORANEKO.Mk4_ToF/TORANEKO.Mk4_ToF.pretty")(options "")(descr ""))
+  (lib (name "TORANEKO.Mk4_Encoder")(type "KiCad")(uri "${KIPRJMOD}/../TORANEKO.Mk4_Encoder/TORANEKO.Mk4_Encoder.pretty")(options "")(descr ""))
+)

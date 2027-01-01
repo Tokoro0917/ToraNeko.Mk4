@@ -13,8 +13,23 @@ KiCad のファイルを直接作るより、
 |---|---|
 | `footprints.py` | 部品の足（パッド）の形。データシートの推奨パッドと KiCad の標準ライブラリから |
 | `sketch.py` | 確かめる・図を描くところ（ふつうは触らない） |
-| `test_board_v1.py` | 試し基板 V1 の部品・つながり・線・ビア |
-| `test_board_v1.png` | 上を実行してできた図 |
+| `test_board_v1.py` | 試し基板 V1 の部品・つながり・線・ビア（作らないことにした。2026-12-24） |
+| `main_board_placement.py` | メイン基板の部品の置き方（1 段階目。四角で並べて、重なり・縁・電池の下の高さ・マイコンの向きを確かめる。線はまだ）。cadquery も要る |
+| `main_board_placement.png` | 上を実行してできた図 |
+| `main_board_4layer.py` | メイン基板の全部の線（4 層）。部品・つなぎ方・大きな電流の道。cadquery も要る |
+| `main_board_4layer_tracks.py` | 上が読む、細い信号の線とビアの座標（道を探すプログラムが出した。手では直さない） |
+| `main_board_4layer.png` | 上を実行してできた図 |
+| `check_signal_tracks.py` | メイン基板の小さな信号が、雑音の出る線の近くを何 mm 並んで通るかを数える |
+| `fan_power_board.py` | ファンの電源（MP8859）を別の基板にして、メイン基板の裏の後ろに立てる。四角で並べて、入るかを確かめる（線はまだ。はじめの 21 × 8.5mm の案） |
+| `fan_power_board.png` | 上を実行してできた図 |
+| `fan_power_layout.py` | 立てる基板に、本物の足の形で線を引いたもの（14.8 × 7.5mm・2 層。つながり・すき間・縁・部品の重なりを確かめる） |
+| `fan_power_layout.png` | 上を実行してできた図 |
+| `tof_board.py` | ToF センサ（VL53L4CD）の小さな基板。6.2 × 3.0mm・2 層。線まで引いた |
+| `encoder_board.py` | エンコーダの基板（左右で同じ）の部品・つながり・線・ビア |
+| `tof_board.png` | 上を実行してできた図 |
+| `ble_board.py` | BLE（無線）モジュール HY0020 の立てる基板。11.5 × 5.35mm・2 層。線まで引いた |
+| `ble_board.png` | 上を実行してできた図 |
+| `test_board_v1.png` | `test_board_v1.py` を実行してできた図 |
 
 ## 使い方
 

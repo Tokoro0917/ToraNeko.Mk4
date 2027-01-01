@@ -1,0 +1,12 @@
+(version 1)
+
+# ToF の基板を留めるパッド（J7 の 5 番と 6 番）は、前の縁にできるだけ寄せてある（作者：「固定用のNCは端にあったほうが強度が出る」）。
+# JLCPCB の決まり（縁から 0.2mm）まで許す。ほかの銅は 0.3mm のまま
+(rule "ToF NC pads near edge"
+  (constraint edge_clearance (min 0.2mm))
+  (condition "A.memberOfFootprint('J7') || B.memberOfFootprint('J7')"))
+
+# D3（表示 LED）は、2 つのパッドのあいだに細い線を 1 本通している。ここだけ 0.12mm まで許す（JLCPCB の 4 層は 0.09mm から）
+(rule "track between D3 pads"
+  (constraint clearance (min 0.12mm))
+  (condition "A.memberOfFootprint('D3') || B.memberOfFootprint('D3')"))

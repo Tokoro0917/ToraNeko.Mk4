@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "TORANEKO.Mk4")(type "KiCad")(uri "${KIPRJMOD}/TORANEKO.Mk4.pretty")(options "")(descr "Mk4 の専用の足の形"))
+)

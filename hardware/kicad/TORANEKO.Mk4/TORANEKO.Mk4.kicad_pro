@@ -1,0 +1,80 @@
+{
+  "meta": {
+    "filename": "TORANEKO.Mk4.kicad_pro",
+    "version": 3
+  },
+  "schematic": {},
+  "boards": [],
+  "sheets": [
+    [
+      "cb75bc7e-cb0c-5b55-8067-11d5276421d3",
+      "Root"
+    ],
+    [
+      "f3cbea60-929a-5508-9a66-db03c6c6e4d6",
+      "電源"
+    ],
+    [
+      "2ceb9d11-0d66-57a7-84f3-a4cb79bd9ba2",
+      "モーターと電流の測り"
+    ],
+    [
+      "3a1bd232-9823-52e0-9c06-348ed7ea8fa8",
+      "マイコン"
+    ],
+    [
+      "e3fdaf26-1f75-53f2-86f2-4f833ad1495b",
+      "センサ"
+    ],
+    [
+      "7f96ebd5-cf7d-5ecd-b504-be01acc77a8c",
+      "表示・スイッチ・通信"
+    ]
+  ],
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_clearance": 0.127,
+        "min_track_width": 0.127,
+        "min_via_diameter": 0.4,
+        "min_via_annular_width": 0.1,
+        "min_through_hole_diameter": 0.2,
+        "min_hole_to_hole": 0.2,
+        "min_hole_clearance": 0.2,
+        "min_copper_edge_clearance": 0.3,
+        "min_text_height": 0.6,
+        "min_text_thickness": 0.08,
+        "min_resolved_spokes": 1
+      }
+    }
+  },
+  "net_settings": {
+    "classes": [
+      {
+        "bus_width": 12,
+        "clearance": 0.13,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Default",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 2147483647,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.13,
+        "tuning_profile": "",
+        "via_diameter": 0.45,
+        "via_drill": 0.2,
+        "wire_width": 6
+      }
+    ],
+    "meta": {
+      "version": 5
+    },
+    "net_colors": null,
+    "netclass_assignments": null,
+    "netclass_patterns": []
+  }
+}

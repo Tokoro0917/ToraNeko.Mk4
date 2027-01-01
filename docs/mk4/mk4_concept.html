@@ -257,7 +257,7 @@ const PART_STYLE = [
   { start: '電池', group: 'battery', color: 0xd9a33a, opts: { roughness: 0.45 },
     note: '12 × 25 × 6mm（ヤシの木 100mAh、2 本で 2S）。メイン基板の上に直に置く（床から 12.24–18.24）。重さは仮 2.8g' },
   { start: 'ToF', group: 'sensor', color: 0xf4f4f0, opts: { roughness: 0.6 },
-    note: 'VL53L4CD を小さな基板（7 × 5mm・白）に付けて、前のえぐりの奥で、メイン基板の裏から下へつり下げる（2026-12-11 に作者が決めた：「レーザセンサは裏側」）。センサの中心は床から 10.04。視野 18°、1〜1300mm。視野の下の端は約 63mm 先で床に届く' },
+    note: 'VL53L4CD を小さな基板（6.2 × 3.0mm・白）に付けて、前のえぐりの奥で、メイン基板の裏から下へつり下げる（2026-12-11 に作者が決めた：「レーザセンサは裏側」）。センサの中心は床から 10.04。視野 18°、1〜1300mm。視野の下の端は約 63mm 先で床に届く' },
   { start: 'ホイール', group: 'drive', color: 0xe8e8e4, opts: { roughness: 0.6 },
     note: 'DMM の高精細アクリル。軸受 2 個をカップに入れ、ハブの先に磁石 φ4 を接着する' },
   { start: 'モーターマウント', group: 'mount', color: 0x8d93a3, opts: { transparent: true, opacity: 0.5, roughness: 0.7 },
@@ -339,15 +339,15 @@ function cadMesh(part, unit) {
 // 位置は CAD（mechanical/mk4_board/main_board.py の WALL_SENSORS・WALL_RECEIVERS）と同じ。x, y はレンズの先の点。
 // 受光は LED の真裏（基板の裏の同じ所）に置く（2026-12-11 に作者が決めた）
 // 向きは「前から外へ何度か」（0° がまっすぐ前、＋で外側、－で内側＝反対の壁のほうへ交差）。右の「壁センサの向き」で変えられる
-// （変えても CAD は変わらない。試すため）。CAD の向き：縁の 2 つは前へ 10° 外へ開き、角の 2 つは反対の壁へ内へ 70°（Mk3 と同じ並び）
+// （変えても CAD は変わらない。試すため）。CAD の向き：縁の 2 つは前へ 10° 外へ開き、角の 2 つは反対の壁へ内へ 65.7°
 const SENSORS = [
   { id: 'lf', name: '左の縁（前の壁を見る）',  x: -3.6, y: -10.9, side: 'L', theta: 10 },
   { id: 'rf', name: '右の縁（前の壁を見る）',  x: 30.4, y: -10.9, side: 'R', theta: 10 },
-  { id: 'ls', name: '左の角（右の壁を見る）',  x: 5.5,  y: -20.5, side: 'L', theta: -70, opv: true },
-  { id: 'rs', name: '右の角（左の壁を見る）',  x: 21.3, y: -20.5, side: 'R', theta: -70, opv: true },
+  { id: 'ls', name: '左の角（右の壁を見る）',  x: 5.5,  y: -20.5, side: 'L', theta: -65.7, opv: true },
+  { id: 'rs', name: '右の角（左の壁を見る）',  x: 21.3, y: -20.5, side: 'R', theta: -65.7, opv: true },
 ];
 const PRESETS = {
-  cad:   { lf: 10, rf: 10, ls: -70, rs: -70 },   // CAD の向き（Mk3 と同じ並び）
+  cad:   { lf: 10, rf: 10, ls: -65.7, rs: -65.7 },   // CAD の向き
   cross: { lf: 5,  rf: 5,  ls: -50, rs: -50 },   // KOGUMA Mk4 のように、角は浅く交差
   out:   { lf: 0,  rf: 0,  ls: 45,  rs: 45 },    // 縁はまっすぐ前、角は自分の側の壁へ斜め前
 };
@@ -586,7 +586,7 @@ function buildSensorUI() {
     const nm = document.createElement('b'); nm.textContent = s.name;
     s.valEl = document.createElement('span'); s.valEl.className = 'num';
     head.append(nm, s.valEl);
-    const sl = document.createElement('input'); sl.type = 'range'; sl.id = 'th-' + s.id; sl.min = -80; sl.max = 90; sl.step = 1; sl.value = s.theta;
+    const sl = document.createElement('input'); sl.type = 'range'; sl.id = 'th-' + s.id; sl.min = -80; sl.max = 90; sl.step = 0.1; sl.value = s.theta;
     sl.addEventListener('input', () => { s.theta = Number(sl.value); placeSensors(); });
     s.slider = sl;
     s.resEl = document.createElement('span'); s.resEl.className = 'res';

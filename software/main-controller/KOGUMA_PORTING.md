@@ -1,5 +1,7 @@
 # KOGUMA からの移植：棚卸しと判断
 
+> Mk3 で KOGUMA.MkIIl から写したときの記録。Mk4 では変えていない（ピン・タイマー・Flash の場所などは Mk3 のもの）
+
 ToraNeko.Mk3 のファームウェアは、KOGUMA.MkIIl のコード（[../reference/koguma-mkiil/](../reference/koguma-mkiil/)）をベースに作ります。
 このファイルは「KOGUMA のどの機能を持ち込み、どれを持ち込まないか」を決めるための表です。コードはここには書きません。
 

@@ -15,6 +15,7 @@ import assembly
 
 MK3_MEASURED_G = 26.0    # 2026-11-10 に吸引の力を測ったときの機体の重さ（docs/next-machine.md の 2 つ目）
 MK3_RESIN_DENSITY = 1.15 # Mk3 のホイール・マウント・センサホルダ・支柱の材料はわからないので、光造形の樹脂とした（仮）
+PLA_DENSITY = 1.24       # Mk3 のスカートの枠・バッテリーホルダー（PLA のふつうの値）
 LED_DENSITY = 1.2        # 3mm の砲弾型 LED（エポキシ）
 MK3_SCREW_COUNT = 8      # Mk3 のねじの数（仮）
 
@@ -53,8 +54,8 @@ def mk3_rows():
     rows.append(from_volume("支柱", 2, 53.6, MK3_RESIN_DENSITY, "CAD仮（材料がわからない）"))
     rows.append(from_volume("吸引ファンモータマウント", 1, 136.7, MK3_RESIN_DENSITY, "CAD仮"))
     rows.append(from_volume("吸引ファン（アクリル）", 1, 424.3, a.ACRYLIC_DENSITY, "CAD"))
-    rows.append(from_volume("スカートの枠（長方形）", 1, 367.0, a.PLA_DENSITY, "CAD"))
-    rows.append(from_volume("バッテリーホルダー", 1, 1039.8, a.PLA_DENSITY, "CAD（使っていたとして）"))
+    rows.append(from_volume("スカートの枠（長方形）", 1, 367.0, PLA_DENSITY, "CAD"))
+    rows.append(from_volume("バッテリーホルダー", 1, 1039.8, PLA_DENSITY, "CAD（使っていたとして）"))
     rows.append(row("電池 × 2", 2 * a.BATTERY_G, "assembly.py と同じ"))
     rows.append(row("モーター × 2", 2 * a.MOTOR_G, "assembly.py と同じ"))
     rows.append(row("ファンのモーター", a.FAN_MOTOR_G, "assembly.py と同じ"))

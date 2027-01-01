@@ -1,21 +1,21 @@
-"""Mk4 の下フレーム（カーボン 0.6mm）を生成する。
+"""Mk4 の下フレーム（カーボン 0.5mm）を生成する。
 
 使い方:  python3 lower_frame.py   （cadquery・matplotlib・shapely が必要: pip install cadquery matplotlib shapely）
 出力:    同じディレクトリに
          lower_frame.step  … Fusion 360 で読み込む 3D（床からの高さに置いてある）
          lower_frame.dxf   … 外形と穴の線（カーボンの切り出しを頼むときに使う）
-         preview.png       … 上から見た確認図（タイヤ・ファン・スカートの枠などを重ねて描く）
+         preview.png       … 上から見た確認図（タイヤ・ファン・スカートなどを重ねて描く）
          ターミナルには、穴がフレームの縁に近すぎないかの確かめと、窓の数・重さを出す
 
 【座標】Mk3 の配置ガイド DXF（KiCad）と同じ。docs/mk4/mk4_concept.html（暫定の 3D）とも同じ。
   上から見て、+x が機体の右、+y が機体の後ろ（前は -y）
   機体の中心線は x = 13.4、タイヤの軸は y = 5
-  z は床からの高さ。下フレームは z = 1.5〜2.1（車高 1.5mm）
+  z は床からの高さ。下フレームは z = 1.5〜2.0（車高 1.5mm）
   （Mk3 の STEP の座標〈右が -X、z = 0 がメイン基板の下の面〉とは違うので、Mk3 の機体とは重ねない）
 
 【形】KOGUMA Mk4 の形にならう（2026-12-01 に作者が決めた。docs/next-machine.md の 3 つ目）。
   縦 64mm、タイヤの所の幅 41mm、前後の端の幅 28mm。前後の端を斜めに細くし、タイヤの所を切り欠く。
-  スカートは Mk3 と同じ長方形の枠（2026-12-11 に作者が決めた）。
+  一次スカートは、前後を横へ広げた、くびれのある形（2026-12-30。作者：「広げていいけど、きちんとタイヤに荷重がかかるようにして」）。
   肉抜きの窓は、スカートの外にだけあける（2026-12-11 に作者が決めた）。スカートの内側と、ファンの台の輪の内側は、
   窓をあけると空気が漏れて吸う力が落ちるので、あけない。
   モーターマウントは ../mk4_drive/drive.py で作った（2026-12-11）。ねじの位置とマウントの壁は、それに合わせてある。
@@ -37,7 +37,7 @@ CENTER_X = 13.4        # 機体の中心線の x
 AXLE_Y = 5.0           # タイヤの軸の y
 FRAME_BOTTOM_Z = 1.5   # 下フレームの下の面の、床からの高さ＝車高（2026-12-11 に作者が決めた：「1.5mmにしてみて」。
                        # はじめは Mk3 のメイン基板の下の面と同じ 2.36。さくらねずみ玄3 は断面図から約 1.3）
-FRAME_T = 0.6          # 下フレームの厚さ（カーボン 0.6mm）
+FRAME_T = 0.5          # 下フレームの厚さ（カーボン 0.5mm。2026-12-27 に 0.6 から。作者：「0.5mmしか無理みたい」）
 
 LENGTH = 64.0          # 縦（前の端から後ろの端まで）
 WIDTH = 41.0           # いちばん広い所（タイヤの所）の幅。タイヤの外側より 0.8mm 外
@@ -49,7 +49,7 @@ CORNER_R = 1.0         # 角の丸み（外の角も、切り欠きの内の角�
 
 FAN_X = 13.4           # 吸い込みの穴・ファンの中心（Mk3 より 1.75mm 前）
 FAN_Y = -8.0
-SUCTION_HOLE_D = 9.0   # 吸い込みの穴（羽根 φ18 に φ9。KOGUMA Mk4 の φ30 に φ15 と同じ割合。2026-12-11 に羽根を φ20 から小さくしたので φ10 から）
+SUCTION_HOLE_D = 8.0   # 吸い込みの穴。流体の計算で、φ9 より電流が少なかった（2026-12-30［案］。../mk4_fan/cfd/README.md の 7）。φ9 に戻すときは、ドリルで広げればよい
 
 SCREW_HOLE_D = 1.7     # M1.4 のねじを通す穴（Mk3 のバッテリーホルダーと同じ）
 
@@ -70,15 +70,31 @@ FAN_EAR_SCREWS = [
     (FAN_X, FAN_Y - 12.9, "ファンの台の耳（前、270°）"),
 ]
 
-# スカートの枠（Mk3 と同じ長方形の枠。mechanical/skirt_slider/ の長方形の版）の外側 x0, x1, y0, y1。
-# 内側は約 730mm²（壁 1.2mm）。フレームの裏に両面テープで貼る
-SKIRT = (3.15, 23.65, -14.1, 28.7)
-FAN_RING_R = 10.9      # ファンの台の止まった輪の外の半径（フレームの上に載る。2026-12-11 に 12.3 から小さくした）
+# 一次スカート（吸う所を囲む枠）の外側の形。右半分の角の点（機体の中心線からの x, y）を、前から後ろへ並べる。左は折り返す。
+# 2026-12-27 はまっすぐな長方形（19.3 × 57.4）。2026-12-30 に、同じ力を弱い圧力で吸えるように、前と後ろを広げた。
+# 吸う所の中心がタイヤの軸（y 5.0）に来るように、前の広がりを選んである。ずれると、その分の力が前か後ろの床に逃げて、
+# タイヤにかかる荷重が減る。直したときは、下の check_skirt() が出す「吸う力の中心」を必ず見る
+SKIRT_HALF = [
+    (7.5, -23.7),      # 前の端
+    (17.2, -11.0),     # 前のいちばん広い所
+    (9.65, -1.9),      # モーターマウントの前のねじの頭をよけて、細くする
+    (9.65, 19.2),      # 後ろのねじの頭まで、まっすぐ
+    (15.1, 25.2),      # 後ろのいちばん広い所
+    (12.0, 33.7),      # 後ろの端
+]
+SKIRT_OUT_R = 3.0      # 出っぱった角の丸み [mm]
+SKIRT_IN_R = 8.0       # くびれの、へこんだ角の丸み [mm]。急に曲げると袋が床に付きにくいので、ゆるくする
+SKIRT_CENTER_MAX = 0.3 # 吸う力の中心が、タイヤの軸からこれより離れたら知らせる [mm]
+SKIRT_WALL = 1.2       # 一次スカートのふちの幅（../mk4_skirt/ の斜めの枠を貼る所）[mm]
+FILM_FLAP = 3.0        # フィルムが、一次スカートの外へ広がる幅（仮。型紙は ../mk4_skirt/skirt.py の FILM_WIDTH で作る。同じ値にする）[mm]
+SCREW_HEAD_D = 2.9     # 裏に出るねじの頭の直径（仮）[mm]
+FAN_RING_R = 10.9      # ファンの台の輪の外の半径。本番の台は 8.8 だが、控えの広い台も載せられるように、広いほうで窓をよける（2026-12-11 に 12.3 から小さくした）
 # モーターマウントが下フレームに載る所 x0, x1, y0, y1（../mk4_drive/drive.py の壁と、前のねじのまわりの出っ張り）
 MOTOR_WALLS = [(0.0, 3.0, -0.5, 20.0), (23.8, 26.8, -0.5, 20.0), (3.0, 3.8, 0.2, 1.8), (23.0, 23.8, 0.2, 1.8)]
 
 # 肉抜きの窓
-WINDOW_RIB = 1.5       # 窓のまわりに残す幅（外の縁・スカート・輪・マウントの壁から）[mm]
+WINDOW_RIB = 2.0       # 窓のまわりに残す幅（外の縁・スカート・輪・マウントの壁から）[mm]。柱に当たっても割れにくいように、2026-12-27 に 1.5 から太くした
+FRONT_RIB = 3.0        # 前の窓だけは、外の縁をこの幅まで太く残す [mm]。柱に当たりやすいので（2026-12-27。作者：「いい感じに前も肉抜きして」）
 SCREW_KEEP_R = 2.5     # ねじの中心から、この半径の中には窓をあけない（ねじの頭 φ2.9 ＋ 残す幅）[mm]
 WINDOW_MIN_WIDTH = 2.0 # これより細い所は窓にしない（角もこの半分の半径で丸まる）[mm]
 WINDOW_MIN_AREA = 4.0  # これより小さい窓は捨てる [mm²]
@@ -89,8 +105,9 @@ BRIDGES = [
     (12.4, 14.4, -28.0, -20.0),   # 前の真ん中（ファンの台の耳のねじから、前の端へ。2026-12-11 に輪を小さくしたら、前の窓が U 字につながったので足した）
     (-7.1, 1.5, 18.0, 19.5),      # 左の後ろのマウントのねじから、左の縁へ
     (25.3, 33.9, 18.0, 19.5),     # 右の後ろのマウントのねじから、右の縁へ
-    (-7.1, 4.0, -13.75, -12.25),  # 左の前（横の縁から、スカートの枠へ。2026-12-11 に支柱のねじの穴を消したら、前の窓が大きくなったので足した）
-    (22.8, 33.9, -13.75, -12.25), # 右の前（同じ）
+    # 前の桟 2 本。前の窓を左右 3 つずつに分ける（2026-12-27。作者：「桟2本の形にして」）
+    (-7.1, 33.9, -15.75, -13.25), # 前のほうの桟（幅 2.5mm）
+    (-7.1, 33.9, -10.25, -7.75),  # 後ろのほうの桟（幅 2.5mm）
 ]
 
 # 確かめ用（重ねて描くだけ。フレームの形には使わない）。値は暫定の 3D と同じ
@@ -146,6 +163,35 @@ def all_holes():
     return holes
 
 
+def skirt_points():
+    """一次スカートの外側の、角の点（丸める前）を 1 周ぶん並べる。右半分は前から後ろへ、左半分は後ろから前へ。"""
+    points = []
+    for x, y in SKIRT_HALF:
+        points.append((CENTER_X + x, y))
+    for x, y in reversed(SKIRT_HALF):
+        points.append((CENTER_X - x, y))
+    return points
+
+
+def skirt_outer():
+    """一次スカートの外側の形（角を丸めた shapely の多角形）。
+    太らせてからやせさせると、へこんだ角が丸まる。やせさせてから太らせると、出っぱった角が丸まる"""
+    shape = ShapelyPolygon(skirt_points())
+    shape = shape.buffer(SKIRT_IN_R, quad_segs=32).buffer(-SKIRT_IN_R, quad_segs=32)
+    shape = shape.buffer(-SKIRT_OUT_R, quad_segs=32).buffer(SKIRT_OUT_R, quad_segs=32)
+    return shape
+
+
+def skirt_inner():
+    """一次スカートの内側（吸う所）の形。"""
+    return skirt_outer().buffer(-SKIRT_WALL, quad_segs=32)
+
+
+def film_outer():
+    """フィルムの外のふちの形。"""
+    return skirt_outer().buffer(FILM_FLAP, quad_segs=32)
+
+
 def window_shapes():
     """肉抜きの窓の形の一覧を作る（shapely の多角形）。次の順で、上から見た 2D の形を足したり引いたりする。
     1) 外形を、内へ WINDOW_RIB 縮める（外の縁を残す。壁に当たる所なので）
@@ -155,8 +201,12 @@ def window_shapes():
     4) WINDOW_MIN_AREA より小さい窓は捨てる
     buffer(d) は「形のまわりを d だけ太らせる（d がマイナスならやせさせる）」shapely の機能"""
     region = ShapelyPolygon(outline_points()).buffer(-WINDOW_RIB, join_style=2)   # join_style=2：角をとがらせたまま縮める
-    x0, x1, y0, y1 = SKIRT
-    region = region.difference(box(x0, y0, x1, y1).buffer(WINDOW_RIB))
+    # タイヤの切り欠きより前は、外の縁を FRONT_RIB まで太く残す
+    front_y = AXLE_Y - CUT_LENGTH / 2
+    front_plate = ShapelyPolygon(outline_points()).intersection(box(-100, -100, 100, front_y))
+    front_rim = front_plate.difference(front_plate.buffer(-FRONT_RIB, join_style=2))
+    region = region.difference(front_rim)
+    region = region.difference(skirt_outer().buffer(WINDOW_RIB))
     region = region.difference(Point(FAN_X, FAN_Y).buffer(FAN_RING_R + WINDOW_RIB))
     for x0, x1, y0, y1 in MOTOR_WALLS:
         region = region.difference(box(x0, y0, x1, y1).buffer(WINDOW_RIB))
@@ -244,6 +294,26 @@ def check_tire_cut():
           f"切り欠きは ±{cut_half:.2f}mm（すき間 {cut_half - half:.2f}mm）")
 
 
+def check_skirt():
+    """吸う所の広さ・吸う力の中心と、スカートがねじの頭に重ならないか・フィルムが板からはみ出さないかを出す。"""
+    inner = skirt_inner()
+    skirt = skirt_outer()
+    film = film_outer()
+    print(f"一次スカート：吸う広さ {inner.area:.0f}mm²、まわり {skirt.length:.1f}mm")
+    # 力の中心は、枠の内側だけで数えた値と、袋の外のふちまで数えた値の間にある（袋にかかる力は、一部が枠に、残りが床に乗る）
+    inner_center = inner.centroid.y - AXLE_Y
+    film_center = film.centroid.y - AXLE_Y
+    mark = ""
+    if abs(inner_center) > SKIRT_CENTER_MAX or abs(film_center) > SKIRT_CENTER_MAX:
+        mark = "  ← ずれている（タイヤの荷重が減る）"
+    print(f"  吸う力の中心：タイヤの軸から {inner_center:+.2f}mm（枠の内側）〜 {film_center:+.2f}mm（袋まで）。+ が後ろ{mark}")
+    for x, y, name in MOUNT_SCREWS:
+        gap = skirt.distance(Point(x, y)) - SCREW_HEAD_D / 2
+        print(f"  {name}のねじの頭まで {gap:.2f}mm")
+    outside = film.difference(ShapelyPolygon(outline_points()))
+    print(f"フィルム：板からはみ出す広さ {outside.area:.1f}mm²")
+
+
 def print_weight(solid):
     """体積と密度から、重さの見積もりを出す（25g の目標の見積もりに使う）。"""
     volume_mm3 = solid.val().Volume()
@@ -271,8 +341,10 @@ def draw_preview(windows):
     for x0, x1 in TIRE_X:
         ax.add_patch(Rectangle((x0, AXLE_Y - TIRE_RADIUS), x1 - x0, 2 * TIRE_RADIUS,
                                fill=False, edgecolor="#d1495b", linewidth=1.2))
-    x0, x1, y0, y1 = SKIRT
-    ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, edgecolor="#3c8dbc", linewidth=1.2, linestyle="--"))
+    ax.add_patch(Polygon(list(skirt_outer().exterior.coords), closed=True, fill=False, edgecolor="#3c8dbc", linewidth=1.4))
+    ax.add_patch(Polygon(list(film_outer().exterior.coords), closed=True, fill=False, edgecolor="#d070a0", linewidth=1.2, linestyle="--"))
+    for x, y, _name in MOUNT_SCREWS:
+        ax.add_patch(Circle((x, y), SCREW_HEAD_D / 2, fill=False, edgecolor="#d1495b", linewidth=0.8))
     ax.add_patch(Circle((FAN_X, FAN_Y), FAN_RING_R, fill=False, edgecolor="#f0a202", linewidth=1.2))
     for x0, x1, y0, y1 in MOTOR_WALLS:
         ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False, edgecolor="#7a7f8c", linewidth=1.0, linestyle=":"))
@@ -283,9 +355,9 @@ def draw_preview(windows):
     ax.set_aspect("equal")
     ax.set_xlabel("x [mm]（+ が機体の右）")
     ax.set_ylabel("y [mm]（- が前）")
-    ax.set_title("Mk4 下フレーム（カーボン 0.6mm）", fontsize=11)
+    ax.set_title("Mk4 下フレーム（カーボン 0.5mm）", fontsize=11)
     note = ("黒：下フレーム（3D では角を 1mm 丸めてある）　白：穴と肉抜きの窓　赤：タイヤ　橙：ファンの台の輪\n"
-            "青の破線：スカートの枠（Mk3）　灰の点線：モーターマウントが載る所")
+            "青：一次スカート　桃の破線：フィルムの外のふち　赤い丸：ねじの頭　灰の点線：モーターマウントが載る所")
     fig.text(0.5, 0.01, note, ha="center", fontsize=8)
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(OUT / "preview.png")
@@ -300,6 +372,7 @@ if __name__ == "__main__":
     draw_preview(windows)
     check_hole_edges()
     check_tire_cut()
+    check_skirt()
     window_area = 0.0
     for window in windows:
         window_area += window.area

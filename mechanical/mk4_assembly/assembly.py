@@ -1,6 +1,7 @@
 """Mk4 の機体全体を組み立てて、重さと重心を見積もる。
 
 使い方:  python3 assembly.py   （cadquery と matplotlib が必要）
+         python3 assembly.py --3s  （電池 3 本 = 3S のときの重さ・重心・ぶつかりだけを出す。ファイルは書かない）
          先に ../mk4_frame/lower_frame.py・../mk4_fan/fan.py・../mk4_drive/drive.py・../mk4_board/main_board.py を
          動かして、それぞれの STEP を作っておく
 出力:    同じディレクトリに
@@ -45,11 +46,12 @@ AXLE_Y = 5.0             # タイヤの軸の y
 # 材料の密度 [g/cm³]
 CARBON_DENSITY = 1.55    # カーボン板（../mk4_frame/lower_frame.py と同じ）
 PCB_DENSITY = 1.87       # 基板（../mk4_board/main_board.py と同じ）
-ACRYLIC_DENSITY = 1.18   # DMM の高精細アクリル（../mk4_drive/drive.py と同じ。仮）
+ACRYLIC_DENSITY = 1.19   # DMM の高精細アクリル（../mk4_drive/drive.py と同じ。DMM の物性表）
 RESIN_DENSITY = 1.15     # 光造形の樹脂（../mk4_fan/fan.py と同じ）
-BRASS_DENSITY = 8.5      # 真鍮（43T・ピニオン）
+BRASS_DENSITY = 8.5      # 真鍮（41T・ピニオン）
 STEEL_DENSITY = 7.8      # 鉄（軸受）
 MAGNET_DENSITY = 7.5     # ネオジム磁石
+PLA_DENSITY = 1.24       # スカートの枠の材料（../mk4_skirt/skirt.py と同じ）
 TIRE_DENSITY = 1.15      # タイヤ（ウレタン・シリコーンのふつうの値。仮）
 BEARING_FILL = 0.6       # 軸受は、内輪と外輪のあいだに玉と空きがあるので、管の体積の 6 割を鉄とする（仮）
 
@@ -63,8 +65,10 @@ BATTERY_G = 2.8          # 電池 1 本（ヤシの木 100mAh、12 × 25 × 6mm�
 ENCODER_BOARD_G = 0.2    # エンコーダの基板 1 枚（AS5047P・コンデンサ・線を含む）
 BOARD_PARTS_G = 1.9      # メイン基板に載せる部品（マイコン・ジャイロ・モーターのドライバ・ファンの昇圧・
                          # コネクタ・はんだ）。壁センサは下の SENSORS_G に分けた
-SENSORS_G = 0.25         # 壁センサ 8 個と OPV 基板 2 枚。LED（SFH 4045N）はデータシートで 1 個 14mg、受光（前の 2 つは HST9-B400、横の 2 つは VEMD2023SLX01）は載っていないので同じくらいとした。
-                         # OPV322 は重さが載っていないので 1 個 30mg（金属のピル形）と仮に置いた。OPV 基板は 3.6 × 3.6 × 1.6mm で 1 枚 約 0.04g
+SENSORS_G = 0.17         # 壁センサ 8 個。LED（SFH 4045N）はデータシートで 1 個 14mg、受光（前の 2 つは HST9-B400、横の 2 つは VEMD2023SLX01）は載っていないので同じくらいとした。
+                         # OPV322 は重さが載っていないので 1 個 30mg（金属のピル形）と仮に置いた
+FAN_BOARD_G = 0.17       # ファンの電源の立てる基板（板だけ。14.8 × 7.5 × 0.8mm × 1.87g/cm³）。部品は BOARD_PARTS_G に入っている
+BLE_G = 0.2              # BLE の立てる基板（板 約 0.09g ＋ HY0020 約 0.08g ＋ ダイオードなど）
 TOF_G = 0.3              # ToF（VL53L4CD）の小さな基板と線
 SCREW_G = 0.07           # M1.4 × 3 のねじ 1 本（鉄。体積 約 9.5mm³ × 7.8）
 SCREW_COUNT = 9          # モーターマウント 8（下から 4・上から 4）＋ ファンの台の耳 1（左右の耳は 2026-12-11 にやめた）
@@ -74,10 +78,11 @@ OTHERS_G = 0.2           # 両面テープ・スカートの袋・接着剤
 # 電池（../mk4_board/main_board.py の BATTERIES と同じ。メイン基板の上に直に置く）
 BATTERIES = [(1.4, 13.2, -2.78, 22.22), (13.6, 25.4, -2.78, 22.22)]   # x0, x1, y0, y1
 BATTERY_T = 6.0
+THIRD_BATTERY = (7.5, 19.3, -2.78, 22.22)   # 3S のときだけ。2 本の上のまん中に重ねる［案］
 BOARD_TOP_Z = 12.24      # メイン基板の上の面（車高を 2.36 → 1.5 にしたので、13.1 から 0.86 下げた）
 
 # スカート：車高を 1.5mm にしたので、Mk3 の硬い枠（高さ 1.6mm）は入らない。
-# フィルムを下フレームに直接貼る（さくらねずみ玄3・XM702 carmine と同じ）。フィルムの重さは OTHERS_G に入れてある
+# 厚さ 0.55mm の斜めの枠（../mk4_skirt/）を貼り、その下に袋を貼る。袋の重さは OTHERS_G に入れてある
 
 # ぶつかりの確かめで、これより小さい重なりは、ぴったり接している所の計算のずれとみなす [mm³]
 OVERLAP_IGNORE_MM3 = 0.01
@@ -139,9 +144,9 @@ def fixed_part(name, group, shape, weight, how, point=None):
     return {"name": name, "group": group, "shape": shape, "weight": weight, "how": how, "point": point}
 
 
-def battery_shape(x0, x1, y0, y1):
-    """電池の形（箱）。メイン基板の上に置く。"""
-    return cq.Workplane("XY").box(x1 - x0, y1 - y0, BATTERY_T, centered=False).translate((x0, y0, BOARD_TOP_Z))
+def battery_shape(x0, x1, y0, y1, bottom_z=BOARD_TOP_Z):
+    """電池の形（箱）。ふつうはメイン基板の上に置く。"""
+    return cq.Workplane("XY").box(x1 - x0, y1 - y0, BATTERY_T, centered=False).translate((x0, y0, bottom_z))
 
 
 def frame_and_board_parts():
@@ -153,6 +158,9 @@ def frame_and_board_parts():
                           PCB_DENSITY, f"CAD（基板 {PCB_DENSITY}）"))
     parts.append(fixed_part("電池（左）", "電池", battery_shape(*BATTERIES[0]), BATTERY_G, "仮（似た電池の値）"))
     parts.append(fixed_part("電池（右）", "電池", battery_shape(*BATTERIES[1]), BATTERY_G, "仮（似た電池の値）"))
+    if "--3s" in sys.argv:
+        third = battery_shape(*THIRD_BATTERY, bottom_z=BOARD_TOP_Z + BATTERY_T)
+        parts.append(fixed_part("電池（上）", "電池", third, BATTERY_G, "仮（似た電池の値）"))
     return parts
 
 
@@ -165,7 +173,7 @@ def drive_parts_one_side(side_name, wheel_shape, mount, drive_shapes):
                           ACRYLIC_DENSITY, f"CAD（アクリル {ACRYLIC_DENSITY}）"))
     parts.append(cad_part(f"タイヤ（{side_name}）", "足回り", drive_shapes["タイヤ"],
                           TIRE_DENSITY, f"CAD仮（{TIRE_DENSITY} と置いた）"))
-    parts.append(cad_part(f"43T（{side_name}）", "足回り", drive_shapes["43T"],
+    parts.append(cad_part(f"41T（{side_name}）", "足回り", drive_shapes["41T"],
                           BRASS_DENSITY, f"CAD仮（真鍮 {BRASS_DENSITY}。歯の代わりにピッチ円）"))
     parts.append(cad_part(f"ピニオン（{side_name}）", "足回り", drive_shapes["ピニオン"],
                           BRASS_DENSITY, f"CAD仮（真鍮 {BRASS_DENSITY}。歯の代わりにピッチ円）"))
@@ -178,6 +186,7 @@ def drive_parts_one_side(side_name, wheel_shape, mount, drive_shapes):
                             MOTOR_G, "データシート（NFP）"))
     # エンコーダは IC と基板を 1 つの形にまとめる（重さは 1 枚ぶんで決めた値）
     encoder = drive_shapes["エンコーダの IC"].union(drive_shapes["エンコーダの基板"])
+    encoder = encoder.union(drive_shapes["エンコーダのコンデンサ"])
     parts.append(fixed_part(f"エンコーダの基板（{side_name}）", "基板", encoder,
                             ENCODER_BOARD_G, "仮（部品・線を含む）"))
     return parts
@@ -205,6 +214,10 @@ def fan_parts():
     parts.append(cad_part("ファンの台", "ファン", load_step("mk4_fan", "fan_stand.step"),
                           RESIN_DENSITY, f"CAD（樹脂 {RESIN_DENSITY}）"))
     parts.append(fixed_part("ファンのモーター", "モーター", fan.motor(), FAN_MOTOR_G, "データシート（Chaoli）"))
+    parts.append(fixed_part("BLE の基板", "基板", main_board.ble_board_shape(), BLE_G, "仮（板とモジュール）"))
+    parts.append(fixed_part("ファンの電源の基板", "基板", main_board.fan_board_shape(), FAN_BOARD_G,
+                            "CAD（板だけ。部品は「メイン基板の部品」に入れてある）"))
+    parts.append(fixed_part("ファンの線", "基板", main_board.fan_wires(), 0.0, "重さは「線」に入れてある。太さ 0.8mm は仮"))
     return parts
 
 
@@ -216,12 +229,14 @@ def parts_without_shape():
     parts.append(fixed_part(f"ねじ M1.4 × {SCREW_COUNT}", "フレーム", None, SCREW_G * SCREW_COUNT,
                             f"仮（1 本 {SCREW_G}g）", (CENTER_X, 4.0, 6.14)))
     parts.append(fixed_part("線", "基板", None, WIRES_G, "仮", (CENTER_X, 10.0, 11.14)))
+    parts.append(cad_part("スカートの枠", "フレーム", load_step("mk4_skirt", "skirt_frame.step"),
+                          PLA_DENSITY, f"CAD（PLA {PLA_DENSITY}）"))
     parts.append(fixed_part("両面テープ・スカートの袋など", "フレーム", None, OTHERS_G, "仮", (CENTER_X, 8.0, 1.5)))
     return parts
 
 
 def sensor_parts():
-    """壁センサ（発光 4・受光 4・OPV 基板 2）と ToF。位置と形は ../mk4_board/main_board.py で決めている。
+    """壁センサ（発光 4・受光 4）と ToF。位置と形は ../mk4_board/main_board.py で決めている。
     壁センサの 8 個は、表が長くならないように、1 つの部品にまとめる"""
     wall_sensors = None
     tof = None
@@ -234,7 +249,7 @@ def sensor_parts():
         else:
             wall_sensors = wall_sensors.union(shape)
     parts = []
-    parts.append(fixed_part("壁センサ（発光 4・受光 4・OPV 基板 2）", "センサ", wall_sensors, SENSORS_G, "データシート・仮"))
+    parts.append(fixed_part("壁センサ（発光 4・受光 4）", "センサ", wall_sensors, SENSORS_G, "データシート・仮"))
     parts.append(fixed_part("ToF の基板", "センサ", tof, TOF_G, "仮（小さな基板と線）"))
     return parts
 
@@ -495,6 +510,7 @@ if __name__ == "__main__":
     print_center_of_gravity(cog)
     check_overlaps(parts)
     check_beams(parts)
-    export_step(parts)
-    draw_preview(parts, cog)
-    print(f"出力: {OUT}")
+    if "--3s" not in sys.argv:
+        export_step(parts)
+        draw_preview(parts, cog)
+        print(f"出力: {OUT}")

@@ -14,6 +14,7 @@
  *   7. 動きと動きのあいだ（探索の計算のあいだ）に進んだ分は、次の直進から引く
  *   6. スラローム：前に進む速さは一定のまま、角速度を台形にして 90° 曲がる。曲がったあとの直進は、その速さから始まる
  *   8. 直進の途中で距離を足し引きする（壁切れ）：足した分だけ長く・短く進み、終わりの速さで終わる
+ *   11. 今の速さから止まる直進（モーターの定数を測るテスト。2026-12-15）：決めた速さから始め、決めた加速度でちょうど止まる
  */
 #include <math.h>
 #include <stdbool.h>
@@ -21,6 +22,16 @@
 
 #include "config/robot_params.h"
 #include "ctrl/trajectory.h"
+#include "drv/irq.h"
+
+/* 割り込みを止める・戻す（drv/irq.h）。PC では割り込みがないので、何もしない */
+void irq_disable(void)
+{
+}
+
+void irq_enable(void)
+{
+}
 
 #define MAX_STEPS 100000  /* これだけ回しても終わらなければ失敗（50 秒ぶん） */
 
@@ -95,6 +106,20 @@ static void test_trapezoid(void)
   /* 終わったあとに回しても、止まったまま */
   trajectory_update();
   check(trajectory_get_speed_mm_s() == 0.0f && trajectory_get_distance_mm() == 360.0f, "終わったあとは止まったまま");
+  check(trajectory_get_remaining_mm() == 0.0f, "終わったあとは、残りの距離は 0");
+
+  /* 残りの距離（2026-12-21。ctrl/run.c が、大回り 90° の前の直進の終わり近くで横のずれを測るのに使う） */
+  trajectory_reset();
+  trajectory_start_straight(360.0f, 200.0f, 0.0f, 1000.0f);
+  check(fabsf(trajectory_get_remaining_mm() - 360.0f) < 0.001f, "始めたときは、残りの距離は 360mm");
+  for (int i = 0; i < 1000; i++) {
+    trajectory_update();  /* 0.5 秒ぶん進める */
+  }
+  float traveled_mm = trajectory_get_distance_mm();
+  check(fabsf(trajectory_get_remaining_mm() - (360.0f - traveled_mm)) < 0.001f, "途中では、残りの距離 ＝ 360mm − 進んだ距離");
+  trajectory_add_distance(10.0f);
+  check(fabsf(trajectory_get_remaining_mm() - (370.0f - traveled_mm)) < 0.001f, "長くしたら、残りの距離もその分ふえる");
+  run_until_done();
 }
 
 /* 2. 三角形：30mm、最高速 500mm/s、加速度 1000mm/s²（最高速まで届かない） */
@@ -351,6 +376,44 @@ static void test_speed_dependent_accel(void)
         "実際の走りは、頼んだ終わりの速さに届く（少し速くなっても 2% まで）");
   check(result.max_change < 40.0f, "着いたときに速さが飛ばない（1 周期で 60000 × 0.0005 = 30mm/s ほどしか変わらない）");
   check(fabsf(trajectory_get_speed_mm_s() - reach_mm_s) < 0.01f, "頼んだ終わりの速さで終わる");
+
+  /* 距離が 0 以下（2026-12-14 に足した）：前は平方根の中が負になって、答えが数でなくなることがあった */
+  float zero_mm_s = trajectory_reachable_speed_mm_s(500.0f, 0.0f, 6000.0f, 1000.0f);
+  float minus_mm_s = trajectory_reachable_speed_mm_s(100.0f, -2.0f, 6000.0f, 1000.0f);
+  float over_max_mm_s = trajectory_reachable_speed_mm_s(1200.0f, -2.0f, 6000.0f, 1000.0f);
+  check(zero_mm_s == 500.0f && minus_mm_s == 100.0f && over_max_mm_s == 1000.0f,
+        "距離が 0 以下なら、今の速さのまま（最高速で頭打ち）");
+}
+
+/* 11. 今の速さから止まる直進（2026-12-15。モーターの定数を測るテストで、電圧を決めたまま進んだあとに止める） */
+static void test_stop_from_speed(void)
+{
+  printf("[11] 今の速さから止まる直進\n");
+  trajectory_reset();  /* 前の目標の速さは 0。それでも 600mm/s から始まること */
+  trajectory_start_stop_from_speed(600.0f, 6000.0f);
+  check(fabsf(trajectory_get_speed_mm_s() - 600.0f) < 0.001f, "始めは、渡した速さ 600mm/s（前の目標の速さ 0 ではない）");
+  run_result_t result = run_until_done();
+
+  /* 止まるのに要る距離は 600² ÷ (2 × 6000) = 30mm、時間は 600 ÷ 6000 = 0.1 秒 */
+  float time_s = result.steps * CTRL_PERIOD_S;
+  printf("  かかった時間 %.4f 秒（計算 0.1 秒）、進んだ距離 %.3f mm（計算 30）\n", time_s, trajectory_get_distance_mm());
+  check(fabsf(trajectory_get_distance_mm() - 30.0f) < 0.001f, "ちょうど 30mm で止まる");
+  check(trajectory_get_speed_mm_s() == 0.0f, "止まったら速さ 0");
+  check(result.top_speed <= 600.0f + 0.001f, "600mm/s より速くしない");
+  check(fabsf(time_s - 0.1f) < 0.005f, "かかる時間が約 0.1 秒");
+  check(!result.went_negative, "速さがマイナスにならない");
+
+  /* 速さ 0（または負）を渡したら、動きを始めずに止まったまま（2026-12-15。最初は最高速 0 の直進を始めてしまい、いつまでも終わらなかった） */
+  trajectory_reset();
+  trajectory_start_stop_from_speed(0.0f, 6000.0f);
+  check(trajectory_is_done() && trajectory_get_speed_mm_s() == 0.0f, "速さ 0 なら、すぐに終わっていて、止まったまま");
+  trajectory_start_stop_from_speed(-5.0f, 6000.0f);
+  check(trajectory_is_done() && trajectory_get_speed_mm_s() == 0.0f, "負の速さでも、すぐに終わっていて、止まったまま");
+  /* とても遅い速さでも、いつかは終わる */
+  trajectory_reset();
+  trajectory_start_stop_from_speed(0.5f, 6000.0f);
+  run_result_t slow = run_until_done();
+  check(trajectory_is_done() && slow.steps < 1000, "0.5mm/s からでも、0.5 秒以内に終わる");
 }
 
 int main(void)
@@ -366,6 +429,7 @@ int main(void)
 
   test_straight_back();
   test_speed_dependent_accel();
+  test_stop_from_speed();
 
   if (s_fail_count == 0) {
     printf("すべて成功\n");

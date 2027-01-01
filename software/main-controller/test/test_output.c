@@ -17,7 +17,7 @@
  *   1. 迷路：出力を読み直して作った迷路が、元の迷路と同じか（壁・見たことのある壁）。まだ見ていない壁の数
  *   2. 迷路：読み直した迷路でもう一度出力すると、まったく同じ文字になるか（--dump の確かめ方と同じ）
  *   3. 走行ログ：行数、間隔、列、値（単位を戻して四捨五入した値）
- *   4. 走行ログ：最短走行（8ms おき）で 8 秒を超えたら、1000 行で記録をやめて full=1 になる。走行は止めない
+ *   4. 走行ログ：最短走行（8ms おき）で 16 秒を超えたら、2000 行で記録をやめて full=1 になる。走行は止めない
  *   5. 出力全部：迷路 → 走行ログ → #DONE の順。ログがなければ迷路と #DONE だけ
  */
 /* 標準出力の付け替え（dup、dup2、fileno）は C の決まりではなく POSIX（Linux などの決まり）の関数なので、
@@ -66,7 +66,7 @@ void uart_wait_free(uint32_t count)
  * 出力を一時ファイルに受け取って、1 行ずつ読み直す
  * ------------------------------------------------------------------------- */
 
-#define LINE_MAX_COUNT 1300   /* 読み直す行の数の上限（ログ 1000 行 + 迷路） */
+#define LINE_MAX_COUNT 2300   /* 読み直す行の数の上限（ログ 2000 行 + 迷路） */
 #define LINE_LENGTH 4096      /* 1 行の長さの上限（最短経路の行は長い） */
 
 static char s_lines[LINE_MAX_COUNT][LINE_LENGTH];
@@ -516,7 +516,10 @@ static log_values_t make_values(int i)
   values.battery_v = 8.123f;
   values.accel_y_mm_s2 = -9806.6f;  /* 10 mm/s² 単位なので -9810 になる */
   values.angle_target_deg = 91.26f;  /* 0.1 deg 単位なので 91.3 になる */
+  values.left_speed_mm_s = 480.4f;   /* 1 mm/s 単位なので 480 になる */
+  values.right_speed_mm_s = 519.6f;  /* 520 になる */
   values.phase = LOG_PHASE_TURN;
+  values.suction_v = 0.0f;           /* 吸引なし（[4] では 5V にする） */
   return values;
 }
 
@@ -537,18 +540,18 @@ static void test_log(void)
   log_print();
   end_capture();
   int begin = find_line("#BEGIN LOG");
-  check(begin >= 0 && strcmp(s_lines[begin], "#BEGIN LOG dt=0.001 n=300 div=1 full=0") == 0,
-        "1 行目は #BEGIN LOG dt=0.001 n=300 div=1 full=0");
+  check(begin >= 0 && strcmp(s_lines[begin], "#BEGIN LOG dt=0.001 n=300 div=1 full=0 turn_acc=1 suction=0.0") == 0,
+        "1 行目は #BEGIN LOG dt=0.001 n=300 div=1 full=0 turn_acc=1 suction=0.0");
   check(begin >= 0 && strcmp(s_lines[begin + 1],
-        "t,x,v,v_target,w,w_target,angle,sensor_L,sensor_R,dist_L,dist_R,wall,wall_err,wall_p,wall_d,wall_out,volt_L,volt_R,batt,phase,acc_y,angle_target") == 0,
-        "2 行目は KOGUMA と同じ列名と、前後の加速度・目標の向きの列");
+        "t,x,v,v_target,w,w_target,angle,sensor_L,sensor_R,dist_L,dist_R,wall,wall_err,wall_p,wall_d,wall_out,volt_L,volt_R,batt,phase,acc_y,angle_target,v_L,v_R") == 0,
+        "2 行目は KOGUMA と同じ列名と、前後の加速度・目標の向き・左右のタイヤの速さの列");
   int end = find_line("#END LOG");
   check(end - begin - 2 == 300, "値の行が 300 行");
 
   /* 1 行目は最初に呼んだときの値（i = 0）。11 行目は i = 20 */
-  check(strcmp(s_lines[begin + 2], "0.000,0.0,0,500,12.3,-45.7,90.0,1200,34,41.3,48.0,3,-2.5,0.12,-0.05,0.07,3.2,-1.0,8.12,4,-9810,91.3") == 0,
+  check(strcmp(s_lines[begin + 2], "0.000,0.0,0,500,12.3,-45.7,90.0,1200,34,41.3,48.0,3,-2.5,0.12,-0.05,0.07,3.2,-1.0,8.12,4,-9810,91.3,480,520") == 0,
         "1 行目：単位を戻した値（四捨五入）");
-  check(strcmp(s_lines[begin + 12], "0.010,10.0,20,500,12.3,-45.7,90.0,1200,34,41.3,48.0,3,-2.5,0.12,-0.05,0.07,3.2,-1.0,8.12,4,-9810,91.3") == 0,
+  check(strcmp(s_lines[begin + 12], "0.010,10.0,20,500,12.3,-45.7,90.0,1200,34,41.3,48.0,3,-2.5,0.12,-0.05,0.07,3.2,-1.0,8.12,4,-9810,91.3,480,520") == 0,
         "11 行目：時刻 0.010 s、走った距離 10mm（記録を始めてから）、速度 20");
   if (begin >= 0) {
     printf("  例: %s\n", s_lines[begin + 12]);
@@ -568,13 +571,15 @@ static void test_log(void)
   check(begin >= 0 && strncmp(s_lines[begin + 2], "0.000,0.0,32767,500,-3276.7,", 28) == 0,
         "入りきらない値は 32767（角速度は 0.1 単位なので -3276.7）にそろえる");
 
-  printf("[4] 走行ログ：最短走行（8ms おき）で 8 秒を超えたとき\n");
+  printf("[4] 走行ログ：最短走行（8ms おき）で 16 秒を超えたとき\n");
   log_start(8);
-  int call_count = 9 * CTRL_FREQ_HZ;   /* 9 秒ぶん */
+  int call_count = 17 * CTRL_FREQ_HZ;  /* 17 秒ぶん */
   for (int i = 0; i < call_count; i++) {
-    log_record(make_values(i));
+    log_values_t values = make_values(i);
+    values.suction_v = 5.0f;  /* 吸引あり。#BEGIN LOG の行に suction=5.0 と出る */
+    log_record(values);
   }
-  check(log_get_count() == LOG_ROW_MAX, "1000 行で記録をやめる");
+  check(log_get_count() == LOG_ROW_MAX, "2000 行で記録をやめる");
   check(log_is_full(), "いっぱいになったことを覚えている");
   log_stop();
 
@@ -583,10 +588,10 @@ static void test_log(void)
   end_capture();
   begin = find_line("#BEGIN LOG");
   end = find_line("#END LOG");
-  check(begin >= 0 && strcmp(s_lines[begin], "#BEGIN LOG dt=0.008 n=1000 div=8 full=1") == 0,
-        "1 行目は #BEGIN LOG dt=0.008 n=1000 div=8 full=1");
-  check(end - begin - 2 == LOG_ROW_MAX, "値の行が 1000 行");
-  check(end > 0 && strncmp(s_lines[end - 1], "7.992,", 6) == 0, "最後の行は 7.992 秒（8 秒ぶん）");
+  check(begin >= 0 && strcmp(s_lines[begin], "#BEGIN LOG dt=0.008 n=2000 div=8 full=1 turn_acc=1 suction=5.0") == 0,
+        "1 行目は #BEGIN LOG dt=0.008 n=2000 div=8 full=1 turn_acc=1 suction=5.0");
+  check(end - begin - 2 == LOG_ROW_MAX, "値の行が 2000 行");
+  check(end > 0 && strncmp(s_lines[end - 1], "15.992,", 7) == 0, "最後の行は 15.992 秒（16 秒ぶん）");
   if (end > 0) {
     printf("  最後の行: %s\n", s_lines[end - 1]);
   }

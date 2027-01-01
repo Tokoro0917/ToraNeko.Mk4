@@ -32,11 +32,11 @@
 
 ## ファームウェア（software/main-controller/）
 
-- **今入っているのは Mk3（STM32F411）のファームウェア**。これを出発点にして、STM32H562RGV6 に移して Mk4 のものにする（KOGUMA Mk4 が同じ作りのまま H562 に移しているので、それを参考にする）
-- ビルドは `software/main-controller/TORANEKO.Mk3/` で `cmake --preset Debug && cmake --build --preset Debug`。push 前に必ずビルドを通す（`App/` は `-Wall -Wextra` で警告なし）
+- Mk3（STM32F411）の最新のファームウェアを、2026-12-26 に STM32H562RGV6 へ移したもの（KOGUMA Mk4 の H562 の作りを参考にした）。**実機ではまだ動かしていない**。立ち上げの手順は `software/main-controller/BRINGUP.md`
+- ビルドは `software/main-controller/TORANEKO.Mk4/` で `cmake --preset Debug && cmake --build --preset Debug`。push 前に必ずビルドを通す（`App/` は `-Wall -Wextra` で警告なし）。PC のテストは `software/main-controller/test/` で `make`（`test_maze` は 2 分以上かかる）
 - 実機の出力（Mk3 のもの）は `software/main-controller/logs/` に残してある（形は `logs/README.md`）。値を決めるときは、まずここのデータを見る
 - **モードを足したり、中身・番号・置き方を変えたりしたら、必ず同じコミットで次の 3 つを直す**
   - `software/main-controller/README.md` の「モード一覧」
   - `software/main-controller/MODES.md` の、そのモードの節
-  - `TORANEKO.Mk3/App/sys/mode.c` の先頭のコメント（今あるモードの一覧）
-- CubeMX の生成コード（`Core/`、`Drivers/`、`cmake/stm32cubemx/`）は `USER CODE` 欄以外を編集しない
+  - `TORANEKO.Mk4/App/sys/mode.c` の先頭のコメント（今あるモードの一覧）
+- CubeMX（.ioc）は使わない。マイコンの設定は `Core/Src/` を直接直し、`software/main-controller/CUBEMX_SETUP.md` の表も直す。`Drivers/`（ST のライブラリ）は編集しない

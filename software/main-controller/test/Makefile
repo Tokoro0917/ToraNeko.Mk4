@@ -13,7 +13,7 @@
 #   test_wall_ctrl  壁の終わりの見分け（App/ctrl/wall_ctrl.c）、壁の終わり・柱の端（App/ctrl/side_edge.c）。壁センサは仮。
 #                   ./test_wall_ctrl --replay ファイル… で、実機の走行ログから端を見つける
 
-APP_DIR = ../TORANEKO.Mk3/App
+APP_DIR = ../TORANEKO.Mk4/App
 
 CFLAGS = -std=c11 -Wall -Wextra -Werror -O2 -g -I$(APP_DIR)
 

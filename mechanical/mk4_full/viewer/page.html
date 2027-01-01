@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ToraNeko.Mk4 の 3D</title>
+<style>
+:root { --bg:#e9ebe8; --panel:#fbfbf9; --fg:#20262a; --muted:#66706f; --line:#cfd4d0; --accent:#c2410c; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1b1f21; --panel:#262b2d; --fg:#e8ebe9; --muted:#9ba6a4; --line:#3b4244; --accent:#ff9254; } }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif; }
+body { display:grid; grid-template-columns:minmax(0,1fr) 280px; height:100dvh; }
+#stage { position:relative; min-width:0; min-height:0; overflow:hidden; }
+#view { display:block; width:100%; height:100%; touch-action:none; }
+#name { position:absolute; left:12px; bottom:12px; max-width:calc(100% - 24px); padding:8px 12px; background:var(--panel); border:1px solid var(--line); border-radius:6px; font-size:14px; }
+aside { padding:16px; background:var(--panel); border-left:1px solid var(--line); overflow:auto; }
+h1 { font-size:17px; margin:0 0 4px; }
+h2 { font-size:13px; margin:18px 0 8px; color:var(--muted); font-weight:600; }
+p { font-size:13px; line-height:1.6; margin:0; color:var(--muted); }
+.row { display:flex; flex-wrap:wrap; gap:6px; }
+button { font:inherit; font-size:13px; min-height:36px; padding:4px 12px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--fg); cursor:pointer; }
+button:hover { border-color:var(--accent); }
+button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+label { display:flex; align-items:center; gap:8px; font-size:14px; min-height:32px; cursor:pointer; }
+input { accent-color:var(--accent); }
+input[type=range] { width:100%; }
+@media (max-width:760px) { body { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; } aside { border-left:0; border-top:1px solid var(--line); max-height:40dvh; } #groups { display:grid; grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="view"></canvas><div id="name" role="status">読みこみ中…</div></div>
+<aside>
+  <h1>ToraNeko.Mk4</h1>
+  <p>ドラッグで回す、ホイールか 2 本指で大きさを変える。部品を押すと名前が出る。</p>
+  <h2>見る向き</h2>
+  <div class="row" id="views"></div>
+  <h2>ばらす</h2>
+  <input type="range" id="explode" min="0" max="100" value="0" aria-label="部品をはなす">
+  <h2>見せるもの</h2>
+  <div id="groups"></div>
+</aside>
+<script>/*THREE_BUNDLE*/</script>
+<script id="data" type="text/plain">/*MODEL_DATA*/</script>
+<script>
+// ---- 読みこみ --------------------------------------------------------------
+function toBytes(text) {
+  const raw = atob(text);
+  const bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) { bytes[i] = raw.charCodeAt(i); }
+  return bytes;
+}
+async function readData() {
+  const bytes = toBytes(document.getElementById('data').textContent.trim());
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return JSON.parse(await new Response(stream).text());
+}
+
+// ---- 基板の模様 --------------------------------------------------------------
+// KiCad の白黒の絵を重ねる。白いレジスト → 下に透ける銅 → 黒い印刷 → 窓の中の金メッキ
+function loadSvg(text) {
+  return new Promise((done, failed) => {
+    const image = new Image();
+    image.onload = () => done(image);
+    image.onerror = () => failed(new Error('基板の絵が読めない'));
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
+  });
+}
+function tinted(image, width, height, color, clip) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width; canvas.height = height;
+  const pen = canvas.getContext('2d');
+  pen.drawImage(image, 0, 0, width, height);
+  if (clip) { pen.globalCompositeOperation = 'destination-in'; pen.drawImage(clip, 0, 0, width, height); }
+  pen.globalCompositeOperation = 'source-in';
+  pen.fillStyle = color; pen.fillRect(0, 0, width, height);
+  return canvas;
+}
+async function boardTexture(layers, side, width_mm, height_mm) {
+  const scale = Math.min(60, 2000 / Math.max(width_mm, height_mm));
+  const width = Math.round(width_mm * scale), height = Math.round(height_mm * scale);
+  const copper = await loadSvg(layers[side + '.Cu']);
+  const mask = await loadSvg(layers[side + '.Mask']);
+  const silk = await loadSvg(layers[side + '.SilkS']);
+  const canvas = document.createElement('canvas');
+  canvas.width = width; canvas.height = height;
+  const pen = canvas.getContext('2d');
+  pen.fillStyle = '#f4f4ef'; pen.fillRect(0, 0, width, height);
+  pen.drawImage(tinted(copper, width, height, '#dcdcd2'), 0, 0);
+  pen.drawImage(tinted(silk, width, height, '#1d1d1d'), 0, 0);
+  pen.drawImage(tinted(mask, width, height, '#cdbb86'), 0, 0);
+  pen.drawImage(tinted(copper, width, height, '#e0b64f', mask), 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+// ---- 形 ----------------------------------------------------------------------
+const METALS = ['金属', '金', '真鍮', '鉄', '磁石', 'モーター', 'ねじ', 'シールド'];
+const materials = {};
+function materialFor(color, colors) {
+  if (materials[color]) { return materials[color]; }
+  const material = new THREE.MeshStandardMaterial({ color: colors[color], roughness: 0.6, metalness: 0 });
+  if (METALS.includes(color)) { material.metalness = 0.85; material.roughness = 0.38; }
+  if (color === 'ゴム') { material.roughness = 0.95; }
+  if (color === 'アクリル') { material.transparent = true; material.opacity = 0.55; material.roughness = 0.2; }
+  if (color === '袋') { material.transparent = true; material.opacity = 0.6; }
+  if (color === 'シート') { material.transparent = true; material.opacity = 0.7; }
+  materials[color] = material;
+  return material;
+}
+function geometryOf(piece, unit) {
+  const numbers = new Int16Array(toBytes(piece.pos).buffer);
+  const positions = new Float32Array(numbers.length);
+  for (let i = 0; i < numbers.length; i++) { positions[i] = numbers[i] * unit; }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(toBytes(piece.idx).buffer), 1));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+// 板の三角形を、表・裏・横に分けて、表と裏に模様を貼れるようにする
+function boardMeshes(piece, unit, board, front, back) {
+  const geometry = geometryOf(piece, unit).toNonIndexed();
+  geometry.computeVertexNormals();
+  const position = geometry.attributes.position, normal = geometry.attributes.normal;
+  const origin = new THREE.Vector3(...board.origin), xDir = new THREE.Vector3(...board.x);
+  const yDir = new THREE.Vector3(...board.y), up = new THREE.Vector3(...board.normal);
+  const [x0, x1, y0, y1] = board.range;
+  const lists = { front: [], back: [], side: [] };
+  const uv = new Float32Array(position.count * 2);
+  const point = new THREE.Vector3(), direction = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i).sub(origin);
+    uv[2 * i] = (point.dot(xDir) - x0) / (x1 - x0);
+    uv[2 * i + 1] = (point.dot(yDir) - y0) / (y1 - y0);
+    direction.fromBufferAttribute(normal, i);
+    const facing = direction.dot(up);
+    if (facing > 0.9) { lists.front.push(i); } else if (facing < -0.9) { lists.back.push(i); } else { lists.side.push(i); }
+  }
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  const looks = {
+    front: new THREE.MeshStandardMaterial({ map: front, roughness: 0.5 }),
+    back: new THREE.MeshStandardMaterial({ map: back, roughness: 0.5 }),
+    side: new THREE.MeshStandardMaterial({ color: '#c9bd92', roughness: 0.8 }),
+  };
+  return Object.keys(lists).map((key) => {
+    const one = geometry.clone();
+    one.setIndex(lists[key]);
+    return new THREE.Mesh(one, looks[key]);
+  });
+}
+
+// ばらしたときに動かす向きと量 [mm]
+function explodeOffset(part) {
+  const name = part.name;
+  if (part.group === '電池') { return [0, 0, 34]; }
+  if (name.startsWith('電池の線')) { return [0, -8, 34]; }
+  if (name.startsWith('ねじ（上')) { return [0, 0, 26]; }
+  if (name.startsWith('ねじ（下')) { return [0, 0, -18]; }
+  if (part.group === '基板' || part.group === '電気の部品') { return [0, 0, 17]; }
+  if (name.startsWith('ファンの線')) { return [0, 0, 17]; }
+  if (part.group === 'フレーム') { return [0, 0, -9]; }
+  if (name.startsWith('羽根')) { return [0, 0, -4]; }
+  if (part.group === '足回り') {
+    let side = 1;
+    if (name.includes('左')) { side = -1; }
+    if (name.startsWith('ホイール') || name.startsWith('タイヤ')) { return [side * 20, 0, 0]; }
+    if (name.startsWith('43T')) { return [side * 13, 0, 0]; }
+    if (name.startsWith('磁石')) { return [side * 10, 0, 0]; }
+    if (name.startsWith('軸受（外')) { return [side * 9, 0, 0]; }
+    if (name.startsWith('軸受（内')) { return [side * 5, 0, 0]; }
+    if (name.startsWith('ピニオン')) { return [side * 5, 0, 0]; }
+  }
+  return [0, 0, 0];
+}
+
+// ---- 画面 ----------------------------------------------------------------------
+const canvas = document.getElementById('view');
+const stage = document.getElementById('stage');
+const label = document.getElementById('name');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.85;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(28, 1, 1, 1000);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, canvas);
+const CENTER = new THREE.Vector3(13.4, -5, 9);
+const sun = new THREE.DirectionalLight('#ffffff', 1.6);
+sun.position.set(-30, 40, 90);
+sun.target.position.copy(CENTER);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, near: 1, far: 220 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.05;
+scene.add(sun, sun.target);
+// 裏も見えるように、下からも弱い光を当てる
+const underLight = new THREE.DirectionalLight('#ffffff', 1.5);
+underLight.position.set(50, 30, -80);
+underLight.target.position.copy(CENTER);
+scene.add(underLight, underLight.target, new THREE.HemisphereLight('#ffffff', '#ffffff', 0.7));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.ShadowMaterial({ opacity: 0.22 }));
+floor.receiveShadow = true;
+scene.add(floor);
+
+function draw() { renderer.render(scene, camera); }
+function resize() {
+  const width = stage.clientWidth, height = stage.clientHeight;
+  renderer.setSize(width, height, false);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  draw();
+}
+controls.addEventListener('change', draw);
+new ResizeObserver(resize).observe(stage);
+
+let exploded = 0;   // ばらした割合（0〜1）
+const VIEWS = [
+  ['ななめ前', [-0.75, 1.1, 0.85]], ['ななめ後ろ', [0.8, -1.1, 0.8]], ['上', [0, -0.001, 1]], ['下', [0, 0.001, -1]],
+  ['前', [0, 1, 0.02]], ['後ろ', [0, -1, 0.02]], ['左', [-1, 0, 0.02]], ['右', [1, 0, 0.02]],
+];
+function look(direction) {
+  let distance = 150 + 90 * exploded;
+  if (camera.aspect < 1) { distance = distance / camera.aspect; }
+  controls.target.copy(CENTER);
+  controls.target.z += 10 * exploded;
+  camera.position.copy(controls.target).add(new THREE.Vector3(...direction).normalize().multiplyScalar(distance));
+  floor.visible = direction[2] >= 0;
+  controls.update();
+  draw();
+}
+controls.addEventListener('change', () => { floor.visible = camera.position.z > 0; });
+for (const [name, direction] of VIEWS) {
+  const button = document.createElement('button');
+  button.textContent = name;
+  button.addEventListener('click', () => look(direction));
+  document.getElementById('views').append(button);
+}
+
+const objects = [];
+function setExplode(value) {
+  // はなした部品が画面に入るように、カメラも同じ割合で遠ざける
+  const away = camera.position.clone().sub(controls.target).multiplyScalar((150 + 90 * value) / (150 + 90 * exploded));
+  controls.target.z += 10 * (value - exploded);
+  camera.position.copy(controls.target).add(away);
+  exploded = value;
+  controls.update();
+  for (const object of objects) {
+    const [x, y, z] = object.userData.offset;
+    object.position.set(x * value, y * value, z * value);
+  }
+  floor.position.z = -20 * value;
+  draw();
+}
+document.getElementById('explode').addEventListener('input', (event) => setExplode(event.target.value / 100));
+
+// 押した部品の名前を出す
+let pressed = null;
+canvas.addEventListener('pointerdown', (event) => { pressed = [event.clientX, event.clientY]; });
+canvas.addEventListener('pointerup', (event) => {
+  if (!pressed || Math.hypot(event.clientX - pressed[0], event.clientY - pressed[1]) > 5) { return; }
+  const box = canvas.getBoundingClientRect();
+  const point = new THREE.Vector2((event.clientX - box.left) / box.width * 2 - 1, 1 - (event.clientY - box.top) / box.height * 2);
+  const ray = new THREE.Raycaster();
+  ray.setFromCamera(point, camera);
+  const hits = ray.intersectObjects(objects.filter((object) => object.visible), true);
+  if (hits.length > 0) { label.textContent = hits[0].object.parent.name; } else { label.textContent = '部品を押すと名前が出る'; }
+});
+
+async function start() {
+  const data = await readData();
+  const groups = {};
+  for (const part of data.parts) {
+    const object = new THREE.Group();
+    object.name = part.name;
+    object.userData.offset = explodeOffset(part);
+    for (const piece of part.pieces) {
+      if (part.board) {
+        const [x0, x1, y0, y1] = part.board.range;
+        const layers = data.layers[part.board.name];
+        const front = await boardTexture(layers, 'F', x1 - x0, y1 - y0);
+        const back = await boardTexture(layers, 'B', x1 - x0, y1 - y0);
+        object.add(...boardMeshes(piece, data.unit_mm, part.board, front, back));
+      } else {
+        object.add(new THREE.Mesh(geometryOf(piece, data.unit_mm), materialFor(piece.color, data.colors)));
+      }
+    }
+    object.traverse((child) => { child.castShadow = true; child.receiveShadow = true; });
+    scene.add(object);
+    objects.push(object);
+    if (!groups[part.group]) { groups[part.group] = []; }
+    groups[part.group].push(object);
+  }
+  for (const group of Object.keys(groups)) {
+    const row = document.createElement('label');
+    const check = document.createElement('input');
+    check.type = 'checkbox'; check.checked = true; check.dataset.group = group;
+    check.addEventListener('change', () => { for (const object of groups[group]) { object.visible = check.checked; } draw(); });
+    row.append(check, `${group}（${groups[group].length}）`);
+    document.getElementById('groups').append(row);
+  }
+  label.textContent = '部品を押すと名前が出る';
+  resize();
+  look(VIEWS[0][1]);
+  document.body.dataset.ready = '1';
+}
+start().catch((error) => { label.textContent = '読みこめなかった：' + error.message; });
+</script>
+</body>
+</html>

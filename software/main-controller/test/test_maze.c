@@ -45,6 +45,7 @@
 #include "ctrl/run.h"
 #include "ctrl/trajectory.h"
 #include "ctrl/wall_ctrl.h"
+#include "drv/timebase.h"
 #include "sys/explore.h"
 #include "sys/failsafe.h"
 #include "sys/flash.h"
@@ -56,6 +57,16 @@
 /* ダイクストラの中だけで使う関数（move_from など）を、8 のテストで使うため、dijkstra.c をファイルごと取り込む。
  * そのため Makefile では dijkstra.c を別にコンパイルしない */
 #include "maze/dijkstra.c"
+#include "drv/irq.h"
+
+/* 割り込みを止める・戻す（drv/irq.h）。PC では割り込みがないので、何もしない */
+void irq_disable(void)
+{
+}
+
+void irq_enable(void)
+{
+}
 
 /* ---------------------------------------------------------------------------
  * テスト結果の数え方
@@ -243,6 +254,59 @@ static void test_undo_recent_cells(void)
  * 2. 歩数マップのテスト
  * ------------------------------------------------------------------------- */
 
+
+/* スタート区画と、その北の (0,1) を壁で囲む（閉じ込められたときのテスト用。スタート区画の北の壁は規則で必ず開いているので、
+ * (0,1) の北と東をふさいで、2 区画から出られないようにする。西は外周） */
+static void close_start_area(void)
+{
+  maze_map_set_wall(0, 1, DIR_NORTH, WALL_EXIST);
+  maze_map_set_wall(0, 1, DIR_EAST, WALL_EXIST);
+}
+
+/* 全面探索で、3 方向が壁の区画（行き止まり）を塞ぐ。塞いだ区画のとなりも 3 方向が壁になれば塞ぐ（連鎖） */
+static void test_dead_ends(void)
+{
+  printf("[2] 歩数マップ：全面探索で、行き止まりを塞ぐ（連鎖する）\n");
+  maze_map_init();
+  /* (5, 5)〜(5, 7) の、北へのびる行き止まりの通路を作る。入口は (5, 4) との境目（まだ見ていない）。
+   * 通路の東西は壁、いちばん奥の (5, 7) の北も壁。通路の中の南北の境目は、まだ見ていない */
+  for (int y = 5; y <= 7; y++) {
+    maze_map_set_wall(5, y, DIR_EAST, WALL_EXIST);
+    maze_map_set_wall(5, y, DIR_WEST, WALL_EXIST);
+  }
+  maze_map_set_wall(5, 7, DIR_NORTH, WALL_EXIST);
+  /* ゴール (10, 10) も、3 方向を壁にしておく（ゴールは塞がない） */
+  maze_map_set_wall(10, 10, DIR_EAST, WALL_EXIST);
+  maze_map_set_wall(10, 10, DIR_WEST, WALL_EXIST);
+  maze_map_set_wall(10, 10, DIR_NORTH, WALL_EXIST);
+  /* 外周の角 (31, 0) は、外周の 2 枚と、北に 1 枚で行き止まり */
+  maze_map_set_wall(MAZE_SIZE - 1, 0, DIR_NORTH, WALL_EXIST);
+
+  search_set_target_unknown_cells(10, 10, 1, 1);
+  search_update_step_map();  /* 全面探索のときは、歩数マップを作るときに塞ぎ直す */
+  check(search_is_dead_end(5, 7), "いちばん奥の (5,7) は、3 方向が壁なので塞ぐ");
+  check(search_is_dead_end(5, 6), "(5,6) は、2 方向が壁で、奥の (5,7) を塞いだので、連鎖して塞ぐ");
+  check(search_is_dead_end(5, 5), "(5,5) も、連鎖して塞ぐ");
+  check(!search_is_dead_end(5, 4), "通路の入口の手前 (5,4) は、塞いだ側が 1 つだけなので塞がない");
+  check(!search_is_in_target(5, 6), "塞いだ区画は、まだ見ていない壁があっても目的地にしない");
+  check(search_is_in_target(5, 4), "塞いでいない区画は、まだ見ていない壁があれば目的地");
+  check(search_is_dead_end(MAZE_SIZE - 1, 0), "外周の壁も数える（角の (31,0) は、外周の 2 枚と北の 1 枚で塞ぐ）");
+  check(!search_is_dead_end(10, 10), "ゴールは、3 方向が壁でも塞がない");
+  check(!search_is_dead_end(0, 0), "スタートは、3 方向が壁でも塞がない");
+  check(search_get_step(5, 7) != STEP_MAX, "塞いだ区画も歩数マップでは通れるままにする（中にいても出てこられる）");
+
+  /* 通路の入口に壁があるとわかったら、(5,4) 側からは入れない。(5,4) の南と東も壁なら、(5,4) も連鎖して塞ぐ */
+  maze_map_set_wall(5, 4, DIR_SOUTH, WALL_EXIST);
+  maze_map_set_wall(5, 4, DIR_EAST, WALL_EXIST);
+  search_update_step_map();
+  check(search_is_dead_end(5, 4), "(5,4) は、南・東の壁と、北の塞いだ (5,5) で 3 方向になるので塞ぐ");
+  check(!search_is_dead_end(4, 4), "その先の (4,4) は塞がない");
+
+  /* 全面探索でないとき（目的地が長方形）は、塞ぎ直さない（塞いだ区画も目的地になりうる） */
+  search_set_target(5, 6, 1, 1);
+  check(search_is_in_target(5, 6), "全面探索でないときは、塞いだ区画も目的地にできる");
+}
+
 static void test_step_map(void)
 {
   printf("[2] 歩数マップ\n");
@@ -265,19 +329,26 @@ static void test_step_map(void)
   check(search_decide_action(3, 0, DIR_NORTH) == ACTION_FORWARD, "前・左・右の歩数が同じなら、直進を選ぶ（前 → 左 → 右 → 後ろの順）");
   check(search_decide_action(0, 2, DIR_NORTH) == ACTION_TURN_RIGHT, "右が近ければ右");
 
+  /* スタート区画の北の壁は、規則で必ず開いているので、「あり」を書き込んでも「なし」のまま（2026-12-13） */
+  maze_map_init();
+  maze_map_set_wall(0, 0, DIR_NORTH, WALL_EXIST);
+  check(maze_map_get_wall(0, 0, DIR_NORTH) == WALL_NONE, "スタート区画の北の壁は、あり を書き込んでも なし のまま");
+  maze_map_set_wall(0, 1, DIR_SOUTH, WALL_EXIST);
+  check(maze_map_get_wall(0, 0, DIR_NORTH) == WALL_NONE, "(0,1) の南から書き込んでも なし のまま");
+
   /* 未知壁探索の経路を計算していないときは「全部見た」ではなく「経路がない」 */
   int cell_x;
   int cell_y;
   direction_t wall_dir;
   maze_map_init();
-  maze_map_set_wall(0, 0, DIR_NORTH, WALL_EXIST);
+  close_start_area();
   check(!search_plan_unknown_walls(10, 10, 1, 1), "閉じ込められていたら未知壁探索の経路は計算できない");
   check(search_check_unknown_walls(&cell_x, &cell_y, &wall_dir) == UNKNOWN_WALL_NO_PLAN,
         "経路が計算できなかったら UNKNOWN_WALL_NO_PLAN（「全部見た」と区別する）");
 
   /* 囲まれていてたどり着けないときは止まる */
   maze_map_init();
-  maze_map_set_wall(0, 0, DIR_NORTH, WALL_EXIST);
+  close_start_area();
   search_set_target(10, 10, 1, 1);
   search_update_step_map();
   check(search_decide_action(0, 0, DIR_NORTH) == ACTION_STOP, "閉じ込められたら ACTION_STOP");
@@ -1734,9 +1805,19 @@ static direction_t s_sim_dir = DIR_NORTH;
 static bool s_sim_stopped = true;      /* 区画の真ん中で止まっているか */
 static bool s_sim_at_start = false;    /* スタート区画に置かれて、まだ走り出していないか */
 static int s_sim_motion_count = 0;     /* 動きを頼まれた回数 */
+static uint32_t s_sim_time_ms = 0;          /* 仮の時計 [ms]（timebase_get_ms() が返す。探索の時間の上限のテストで使う） */
+static uint32_t s_sim_ms_per_motion = 0;    /* 動き 1 つで進める仮の時計 [ms]（ふだんは 0：時計は進まず、時間で帰らない） */
 static int s_sim_failsafe_at = -1;     /* この回数目の動きでフェイルセーフを起こす（-1 なら起こさない） */
 static bool s_sim_failsafe = false;    /* フェイルセーフで止まっているか */
 static bool s_sim_all_walls = false;   /* true なら、センサがいつも「前・左・右とも壁あり」と答える（読み間違いの試験） */
+static int s_sim_miss_front_every = 0; /* 前に壁がある区画に入ったとき、この回数に 1 回だけ前の壁を見落とす（0 なら見落とさない） */
+static int s_sim_miss_front_wait = 0;  /* 次に見落とすまでの回数 */
+static bool s_sim_front_missed = false;  /* 今いる区画の入口で、前の壁を見落としたか（次の直進で読み直して見つける） */
+static int s_sim_recheck_count = 0;    /* 直進で前の壁を読み直して、まん中で止まった回数 */
+#define SIM_RECHECK_MAX 64
+static int s_sim_recheck_x[SIM_RECHECK_MAX];  /* 読み直して止まった区画と、そのときの向き（最初の SIM_RECHECK_MAX 回） */
+static int s_sim_recheck_y[SIM_RECHECK_MAX];
+static direction_t s_sim_recheck_dir[SIM_RECHECK_MAX];
 static int s_sim_error_count = 0;      /* おかしな使い方をされた回数 */
 static int s_sim_stop_count = 0;       /* 止まった回数（U ターンと、未知壁探索で計算するときなど） */
 static int s_sim_known_count = 0;      /* 既知区間加速（run_search_known_straight）で走った回数 */
@@ -1820,7 +1901,24 @@ static void sim_place_at_start(int failsafe_at)
   s_sim_save_count = 0;
   s_sim_after_failsafe_count = 0;
   s_sim_before_record_count = 0;
+  s_sim_miss_front_wait = s_sim_miss_front_every;
+  s_sim_front_missed = false;
+  s_sim_recheck_count = 0;
   copy_map(&s_sim_at_place);
+}
+
+/* 仮の大会の迷路の大きさ（sys/goal.c の代わり。sys/explore.c の「時間で帰る」が、時間の上限を選ぶのに読む） */
+static int s_sim_contest_size = CONTEST_SIZE_16;
+
+int goal_get_contest_size(void)
+{
+  return s_sim_contest_size;
+}
+
+/* 仮の時計（sys/explore.c の「時間で帰る」が読む） */
+uint32_t timebase_get_ms(void)
+{
+  return s_sim_time_ms;
 }
 
 /* 動きを 1 つ頼まれた。フェイルセーフを起こす回数になったら起こす。
@@ -1832,6 +1930,7 @@ static bool sim_begin_motion(void)
     return false;
   }
   s_sim_motion_count = s_sim_motion_count + 1;
+  s_sim_time_ms = s_sim_time_ms + s_sim_ms_per_motion;
   if (s_sim_motion_count == s_sim_failsafe_at) {
     s_sim_failsafe = true;
     s_sim_stopped = true;
@@ -1874,14 +1973,28 @@ void run_search_start(void)
   sim_go(DIR_NORTH);
 }
 
-/* 走っている → 1 区画まっすぐ進む */
-void run_search_straight(void)
+/* 走っている → 1 区画まっすぐ進む。入口で前の壁を見落としていたら、本物と同じく進み始めてすぐに読み直して見つけ、
+ * 今の区画の真ん中で止まって true を返す（ctrl/run.c の go_straight_one_cell()） */
+bool run_search_straight(void)
 {
   if (!sim_begin_motion()) {
-    return;
+    return false;
   }
   sim_must_be_moving("止まっているのに直進した");
+  if (s_sim_front_missed && s_true_wall[s_sim_x][s_sim_y][s_sim_dir]) {
+    s_sim_front_missed = false;
+    s_sim_stopped = true;
+    s_sim_stop_count = s_sim_stop_count + 1;
+    if (s_sim_recheck_count < SIM_RECHECK_MAX) {
+      s_sim_recheck_x[s_sim_recheck_count] = s_sim_x;
+      s_sim_recheck_y[s_sim_recheck_count] = s_sim_y;
+      s_sim_recheck_dir[s_sim_recheck_count] = s_sim_dir;
+    }
+    s_sim_recheck_count = s_sim_recheck_count + 1;
+    return true;
+  }
   sim_go(s_sim_dir);
+  return false;
 }
 
 /* 走っている → 見たことのある区画を cells 区画まっすぐ進む（既知区間加速）。
@@ -2033,6 +2146,21 @@ void run_search_back_to_wall(void)
   s_sim_back_to_wall_count = s_sim_back_to_wall_count + 1;
 }
 
+/* 区画のまん中で止まっているときの前の壁（sys/shortest.c のゴール）。シミュレーションでは、入口で見るときと同じにする */
+/* 区画のまん中で止まっているときに、前に壁があるか。最短走行がゴールで止まったときは、その 2 の位置で答える。
+ * 探索では、止まっていてまっすぐ発進する前に見直すとき（sys/explore.c の front_wall_seen_at_center()）に呼ばれる。
+ * まん中からは前の壁が近いので、見落とさずに本当の迷路のとおり答える */
+bool wall_ctrl_has_wall_front_at_center(void)
+{
+  if (s_fast_mode) {
+    return wall_ctrl_has_wall_front();
+  }
+  if (!s_sim_stopped) {
+    sim_error("走っているのに、まん中用の前の壁を見た");
+  }
+  return s_true_wall[s_sim_x][s_sim_y][s_sim_dir];
+}
+
 /* 壁を見る。explore.c は前・左・右の順に見てから記録するので、前を見たときに「記録する直前の地図」を写しておく */
 bool wall_ctrl_has_wall_front(void)
 {
@@ -2054,7 +2182,18 @@ bool wall_ctrl_has_wall_front(void)
   if (s_sim_all_walls) {
     return true;
   }
-  return s_true_wall[s_sim_x][s_sim_y][s_sim_dir];
+  s_sim_front_missed = false;
+  bool has_wall = s_true_wall[s_sim_x][s_sim_y][s_sim_dir];
+  if (has_wall && s_sim_miss_front_every > 0) {
+    /* 前の壁を見落とす試験：前に壁があるとき、決めた回数に 1 回だけ「壁なし」と答える */
+    s_sim_miss_front_wait = s_sim_miss_front_wait - 1;
+    if (s_sim_miss_front_wait <= 0) {
+      s_sim_miss_front_wait = s_sim_miss_front_every;
+      s_sim_front_missed = true;
+      return false;
+    }
+  }
+  return has_wall;
 }
 
 /* 左の壁があるか（本当の迷路を見て答える） */
@@ -2133,14 +2272,15 @@ bool failsafe_is_stopped(void)
   return s_sim_failsafe;
 }
 
-/* 迷路の保存：止まっているかを調べ、保存した回数を数えて、地図を写しておく */
-void flash_save_maze(void)
+/* 迷路の保存：止まっているかを調べ、保存した回数を数えて、地図を写しておく。いつもうまくいく（true） */
+bool flash_save_maze(void)
 {
   if (!s_sim_stopped) {
     sim_error("走っているあいだに Flash に保存した");
   }
   s_sim_save_count = s_sim_save_count + 1;
   copy_map(&s_sim_flash);
+  return true;
 }
 
 /* 全部の壁を知っているときの最短経路のコスト（未知壁探索の目標） */
@@ -2201,8 +2341,9 @@ static bool is_full_type(explore_type_t type)
   return false;
 }
 
-/* 行ける区画（スタートから本当の迷路でたどり着ける区画）に、まだ見ていない壁が残っている数 */
-static int count_reachable_unknown_cells(void)
+/* 行ける区画（スタートから本当の迷路でたどり着ける区画）に、まだ見ていない壁が残っている数。
+ * skip_dead_ends なら、行き止まりとして塞いだ区画（search_is_dead_end()）は数えない */
+static int count_reachable_unknown_cells(bool skip_dead_ends)
 {
   static bool reached[MAZE_SIZE][MAZE_SIZE];
   static int queue_x[MAZE_SIZE * MAZE_SIZE];
@@ -2241,6 +2382,9 @@ static int count_reachable_unknown_cells(void)
       queue_x[write] = next_x;
       queue_y[write] = next_y;
       write = write + 1;
+    }
+    if (skip_dead_ends && search_is_dead_end(x, y)) {
+      unknown = false;
     }
     if (unknown) {
       count = count + 1;
@@ -2303,9 +2447,13 @@ static bool explore_and_check(explore_type_t type, bool verbose)
   if (is_unknown_walls_type(type) && cost != best_cost) {
     ok = false;
   }
-  /* 全面探索：行ける区画は全部見て（見に行く回数の上限 FULL_SEARCH_MAX_MOVES より前に終わったとき）、最短経路も同じ */
-  if (is_full_type(type) && s_sim_motion_count < FULL_SEARCH_MAX_MOVES) {
-    if (count_reachable_unknown_cells() != 0 || cost != best_cost) {
+  /* 全面探索：行ける区画は、行き止まりとして塞いだ区画のほかは全部見て（時間で帰ったときのほか）、最短経路も同じ。
+   * 塞いだ区画は、最後の壁で数え直してから数える */
+  if (is_full_type(type)) {
+    search_update_dead_ends();
+  }
+  if (is_full_type(type) && !explore_was_time_up()) {
+    if (count_reachable_unknown_cells(true) != 0 || cost != best_cost) {
       ok = false;
     }
   }
@@ -2315,7 +2463,8 @@ static bool explore_and_check(explore_type_t type, bool verbose)
            explore_type_name(type), s_sim_motion_count, s_sim_known_count, s_sim_known_cells, s_sim_stop_count, s_sim_x, s_sim_y, cost, best_cost);
   }
   if (verbose && is_full_type(type)) {
-    printf("    行ける区画で、見ていない壁が残った区画 %d 個\n", count_reachable_unknown_cells());
+    printf("    行ける区画で、見ていない壁が残った区画 %d 個（そのうち、行き止まりとして塞いでいない区画 %d 個）\n",
+           count_reachable_unknown_cells(false), count_reachable_unknown_cells(true));
   }
   return ok;
 }
@@ -2373,6 +2522,46 @@ static void test_explore_side_align(const char *file_path)
   printf("  横壁合わせをした回数（4 つの走り方の合計）%d 回\n", align_total);
   check(ok, "横壁合わせをしても、4 つの走り方が正しく終わり、未知壁探索の最短経路は同じ");
   check(align_total > 0, "横壁合わせを、ちゃんと使った");
+}
+
+/* 前の壁の読み直し（ctrl/run.c の go_straight_one_cell()、sys/explore.c の「前の壁を読み直して止まる」）：
+ * 区画の入口でときどき前の壁を見落としても、まっすぐ進もうとしたときに読み直して真ん中で止まり、壁に突っ込まずに
+ * 探索が終わるか。見落としたあと、まっすぐ進まずに曲がったときは、その壁は「壁なし」のまま残ることがあるので、
+ * 地図が本当の迷路と同じかは調べない（止まって直した壁が「あり」になっているかは調べる） */
+static void test_explore_front_recheck(const char *file_path)
+{
+  printf("[9] 探索走行：入口で前の壁を見落としても、直進で読み直して真ん中で止まる: %s\n", file_path);
+  if (!load_maze_file(file_path)) {
+    check(false, "迷路ファイルが読めない");
+    return;
+  }
+  s_sim_miss_front_every = 5;
+  explore_type_t types[3] = {EXPLORE_ROUND_TRIP, EXPLORE_ONE_WAY, EXPLORE_UNKNOWN_WALLS};
+  bool ok = true;
+  bool wall_fixed = true;
+  int recheck_total = 0;
+  for (int i = 0; i < 3; i++) {
+    maze_map_init();
+    sim_place_at_start(-1);
+    explore_result_t result = explore_run(types[i], s_goal_x, s_goal_y, s_goal_width, s_goal_height);
+    recheck_total = recheck_total + s_sim_recheck_count;
+    if (result != EXPLORE_RESULT_DONE || s_sim_error_count != 0 || !s_sim_stopped) {
+      printf("  走り方 %d: 結果 %d、おかしな動き %d 回\n", types[i], result, s_sim_error_count);
+      ok = false;
+    }
+    /* 読み直して止まったところの前の壁は、地図で「あり」に直っているはず */
+    for (int index = 0; index < s_sim_recheck_count && index < SIM_RECHECK_MAX; index++) {
+      if (maze_map_get_wall(s_sim_recheck_x[index], s_sim_recheck_y[index], s_sim_recheck_dir[index]) != WALL_EXIST) {
+        wall_fixed = false;
+      }
+    }
+  }
+  s_sim_miss_front_every = 0;
+  printf("  読み直して止まった回数（3 つの走り方の合計）%d 回\n", recheck_total);
+  check(ok, "前の壁を見落としても、壁に突っ込まずに 3 つの走り方が終わる");
+  check(recheck_total > 0, "読み直して止まるところを、ちゃんと通った");
+  check(wall_fixed, "読み直して止まったところの前の壁が、地図で「あり」になっている");
+  s_sim_front_missed = false;
 }
 
 /* 走り方 type で、failsafe_at 回目の動きでフェイルセーフを起こす。
@@ -2449,6 +2638,113 @@ static void test_explore_failsafe(const char *file_path)
   check(fail_count == 0, "最後の 5 区画ぶんを戻して保存し、続きから探索できる");
 }
 
+/* 走り方 type で、動き 1 つに ms_per_motion [ms] かかるとして探索させる。スタートに戻って北を向いて止まり、1 回保存し、
+ * 壁を読み間違えずに終われば true。片道でも、時間で帰ったときはスタートに戻る */
+static bool explore_with_clock(explore_type_t type, uint32_t ms_per_motion)
+{
+  maze_map_init();
+  sim_place_at_start(-1);
+  s_sim_turn_back_count = 0;
+  s_sim_back_to_wall_count = 0;
+  s_sim_time_ms = 0;
+  s_sim_ms_per_motion = ms_per_motion;
+  if (!is_unknown_walls_type(type)) {
+    s_sim_uturn_only = true;  /* 往復・片道・全面探索は、時間で帰るときも止まらない */
+  }
+  explore_result_t result = explore_run(type, s_goal_x, s_goal_y, s_goal_width, s_goal_height);
+  s_sim_uturn_only = false;
+  s_sim_ms_per_motion = 0;
+
+  bool ok = true;
+  if (result != EXPLORE_RESULT_DONE || s_sim_error_count != 0 || !s_sim_stopped || count_wrong_walls() != 0) {
+    ok = false;
+  }
+  if (s_sim_save_count != 1) {
+    ok = false;
+  }
+  bool should_be_at_start = true;
+  if (type == EXPLORE_ONE_WAY && !explore_was_time_up()) {
+    should_be_at_start = false;  /* 片道で、時間の前にゴールに着いた */
+  }
+  if (should_be_at_start) {
+    if (s_sim_x != 0 || s_sim_y != 0 || s_sim_dir != DIR_NORTH || s_sim_turn_back_count != 1 || s_sim_back_to_wall_count != 1) {
+      ok = false;
+    }
+  } else {
+    if (!is_in_goal(s_sim_x, s_sim_y)) {
+      ok = false;
+    }
+  }
+  return ok;
+}
+
+/* 探索の時間の上限（sys/explore.c の「時間で帰る」）：上限をこえたら、行き・未知壁探索・全面探索のどこからでも、
+ * スタートだけを目的地にして帰ってくる */
+static void test_explore_time_limit(const char *file_path)
+{
+  printf("[9] 探索走行：時間の上限（16×16 の大会）%d 秒をこえたら、スタートへ帰る: %s\n", EXPLORE_TIME_LIMIT_16_MS / 1000, file_path);
+  if (!load_maze_file(file_path)) {
+    check(false, "迷路ファイルが読めない");
+    return;
+  }
+  explore_type_t types[6] = {EXPLORE_ROUND_TRIP, EXPLORE_ONE_WAY, EXPLORE_UNKNOWN_WALLS, EXPLORE_UNKNOWN_WALLS_KNOWN,
+                             EXPLORE_FULL, EXPLORE_FULL_KNOWN};
+  bool ok = true;
+  bool early_all_time_up = true;
+  bool fewer_motions = true;
+  bool untimed_not_time_up = true;
+  for (int i = 0; i < 6; i++) {
+    /* 時計が進まないとき（ふつうのテスト）は、時間では帰らない */
+    if (!explore_with_clock(types[i], 0)) {
+      ok = false;
+    }
+    if (explore_was_time_up()) {
+      untimed_not_time_up = false;
+    }
+    int untimed_motions = s_sim_motion_count;
+
+    /* 時間の上限が、20・100・250 回目の動きのあたりで来るようにする */
+    int limit_motions[3] = {20, 100, 250};
+    int timed_motions[3] = {0, 0, 0};
+    for (int limit_index = 0; limit_index < 3; limit_index++) {
+      uint32_t ms_per_motion = EXPLORE_TIME_LIMIT_16_MS / limit_motions[limit_index] + 1;
+      if (!explore_with_clock(types[i], ms_per_motion)) {
+        ok = false;
+      }
+      if (limit_index == 0 && !explore_was_time_up()) {
+        early_all_time_up = false;  /* 20 回目では、どの走り方もまだ終わらないので、時間で帰るはず */
+      }
+      if (explore_was_time_up() && s_sim_motion_count >= untimed_motions) {
+        fewer_motions = false;
+      }
+      timed_motions[limit_index] = s_sim_motion_count;
+    }
+    printf("  %s：動く回数（帰り道も入れる）は、時間なし %d 回、上限が 20・100・250 回目のあたりなら %d・%d・%d 回\n",
+           explore_type_name(types[i]), untimed_motions, timed_motions[0], timed_motions[1], timed_motions[2]);
+  }
+  check(ok, "時間で帰っても、どの走り方もスタートに戻って北を向いて止まり、1 回保存する（片道も、時間で帰ったらスタートに戻る）");
+  check(untimed_not_time_up, "時計が進まなければ、時間では帰らない");
+  check(early_all_time_up, "上限が 20 回目の動きのあたりで来れば、どの走り方も時間で帰る（ゴールに着く前でも）");
+  check(fewer_motions, "時間で帰ったときは、時間なしより動く回数が少ない");
+
+  /* 32×32 の大会（モード7 No.13）を選んであれば、長いほうの上限を使う。
+   * 16×16 の上限が 20 回目の動きのあたりで来る時計の速さで、32×32 では 40 回目のあたりで来る */
+  check(explore_time_limit_ms() == EXPLORE_TIME_LIMIT_16_MS, "16×16 の大会では、16×16 の時間の上限を使う");
+  uint32_t ms_per_motion_20 = EXPLORE_TIME_LIMIT_16_MS / 20 + 1;
+  bool ok_16 = explore_with_clock(EXPLORE_ROUND_TRIP, ms_per_motion_20);
+  bool time_up_16 = explore_was_time_up();
+  int motions_16 = s_sim_motion_count;
+  s_sim_contest_size = CONTEST_SIZE_32;
+  check(explore_time_limit_ms() == EXPLORE_TIME_LIMIT_32_MS, "32×32 の大会では、32×32 の時間の上限を使う");
+  bool ok_32 = explore_with_clock(EXPLORE_ROUND_TRIP, ms_per_motion_20);
+  bool time_up_32 = explore_was_time_up();
+  int motions_32 = s_sim_motion_count;
+  s_sim_contest_size = CONTEST_SIZE_16;
+  printf("  往復：同じ時計の速さで、16×16 の大会なら %d 回、32×32 の大会なら %d 回動いて帰った\n", motions_16, motions_32);
+  check(ok_16 && ok_32 && time_up_16 && time_up_32, "どちらの大会でも、時間で帰ってスタートに戻る");
+  check(motions_32 > motions_16, "32×32 の大会のほうが、帰るまでが長い（上限が長い）");
+}
+
 /* センサが読み間違えて、ゴールへの道がなくなったとき */
 static void test_explore_no_route(void)
 {
@@ -2466,6 +2762,7 @@ static void test_explore_no_route(void)
   check(s_sim_stopped, "その場で止まっている");
   check(s_sim_save_count == 0, "保存しない");
   check(s_sim_error_count == 0, "おかしな動きをしない");
+  check(!maze_map_is_visited(0, 1), "最後に記録した区画 (0,1) を、RAM の迷路でも記録する前に戻す");
 
   /* 道がなくなって止まる途中（2 回目の動き）でぶつかったときは、フェイルセーフとして扱う */
   maze_map_init();
@@ -2571,6 +2868,8 @@ static void test_explore_random(int maze_count)
 static float s_fast_speed_mm_s = 0.0f;
 static int s_fast_slow_turn_count = 0; /* そのターンの速さより遅く曲がった回数（スタートの直後、ターンが続くときなど） */
 static int s_fast_full_turn_count = 0; /* そのターンの速さで曲がった回数 */
+static int s_fast_post_up_count = 0;   /* ターンの後距離で速くした回数（ターンが続くとき。2026-12-20） */
+static int s_fast_post_down_count = 0; /* ターンの後距離で遅くした回数 */
 
 /* 仮の機体 その 2 の、おかしな頼まれ方を数える（最初の数回だけ表示する） */
 static void fast_error(const char *message)
@@ -2661,8 +2960,14 @@ void run_fast_diag_straight(float distance_mm, float max_speed_mm_s, float end_s
   fast_straight(distance_mm, max_speed_mm_s, end_speed_mm_s, accel_mm_s2);
 }
 
+/* フェイルセーフをゆるくする（ctrl/control.c）。このテストでは使わないので、何もしない */
+void control_set_failsafe_relaxed(bool on)
+{
+  (void)on;
+}
+
 /* ターンごとの速さ（ctrl/run.c と同じく、config/turn_params.h の *_SPEED_MM_S） */
-/* ターンの値の組（ctrl/run.c と同じ。1：800・600mm/s、2：7 つとも 1000mm/s、3：ゆるいターン 1200・きついターン 1000mm/s） */
+/* ターンの値の組（ctrl/run.c と同じ。1：800・600mm/s、2：吸引 5V で滑り始めの 8 割まで、3：吸引 7V で滑り始めの 8 割まで） */
 static int s_fast_turn_set = 1;
 void run_fast_set_turn_set(int set)
 {
@@ -2670,102 +2975,57 @@ void run_fast_set_turn_set(int set)
     s_fast_turn_set = 2;
   } else if (set == 3) {
     s_fast_turn_set = 3;
-  } else if (set == 4) {
-    s_fast_turn_set = 4;
-  } else if (set == 5) {
-    s_fast_turn_set = 5;
-  } else if (set == 6) {
-    s_fast_turn_set = 6;
   } else {
     s_fast_turn_set = 1;
   }
 }
 
-/* 組 2 のターンの速さ（config/turn_params.h の T1000_…_SPEED_MM_S） */
+/* 組 2 のターンの速さ（config/turn_params.h の SET2_…_SPEED_MM_S） */
 static float turn_speed_set2_mm_s(run_fast_turn_t turn)
 {
   if (turn == RUN_FAST_TURN_BIG90) {
-    return T1000_BIG90_SPEED_MM_S;
+    return SET2_BIG90_SPEED_MM_S;
   }
   if (turn == RUN_FAST_TURN_BIG180) {
-    return T1000_BIG180_SPEED_MM_S;
+    return SET2_BIG180_SPEED_MM_S;
   }
   if (turn == RUN_FAST_TURN_IN45) {
-    return T1000_IN45_SPEED_MM_S;
+    return SET2_IN45_SPEED_MM_S;
   }
   if (turn == RUN_FAST_TURN_IN135) {
-    return T1000_IN135_SPEED_MM_S;
+    return SET2_IN135_SPEED_MM_S;
   }
   if (turn == RUN_FAST_TURN_OUT45) {
-    return T1000_OUT45_SPEED_MM_S;
+    return SET2_OUT45_SPEED_MM_S;
   }
   if (turn == RUN_FAST_TURN_OUT135) {
-    return T1000_OUT135_SPEED_MM_S;
+    return SET2_OUT135_SPEED_MM_S;
   }
-  return T1000_V90_SPEED_MM_S;
+  return SET2_V90_SPEED_MM_S;
 }
 
-/* 組 3 のターンの速さ（ゆるいターンは config/turn_params.h の T1200_…_SPEED_MM_S、きついターンは組 2 と同じ） */
+/* 組 3 のターンの速さ（config/turn_params.h の SET3_…_SPEED_MM_S） */
 static float turn_speed_set3_mm_s(run_fast_turn_t turn)
 {
   if (turn == RUN_FAST_TURN_BIG90) {
-    return T1200_BIG90_SPEED_MM_S;
-  }
-  if (turn == RUN_FAST_TURN_IN45) {
-    return T1200_IN45_SPEED_MM_S;
-  }
-  if (turn == RUN_FAST_TURN_OUT45) {
-    return T1200_OUT45_SPEED_MM_S;
-  }
-  return turn_speed_set2_mm_s(turn);
-}
-
-/* 組 5 のターンの速さ（config/turn_params.h の T1300_…_SPEED_MM_S） */
-static float turn_speed_set5_mm_s(run_fast_turn_t turn)
-{
-  if (turn == RUN_FAST_TURN_BIG90) {
-    return T1300_BIG90_SPEED_MM_S;
+    return SET3_BIG90_SPEED_MM_S;
   }
   if (turn == RUN_FAST_TURN_BIG180) {
-    return T1300_BIG180_SPEED_MM_S;
+    return SET3_BIG180_SPEED_MM_S;
   }
   if (turn == RUN_FAST_TURN_IN45) {
-    return T1300_IN45_SPEED_MM_S;
+    return SET3_IN45_SPEED_MM_S;
   }
   if (turn == RUN_FAST_TURN_IN135) {
-    return T1300_IN135_SPEED_MM_S;
+    return SET3_IN135_SPEED_MM_S;
   }
   if (turn == RUN_FAST_TURN_OUT45) {
-    return T1300_OUT45_SPEED_MM_S;
+    return SET3_OUT45_SPEED_MM_S;
   }
   if (turn == RUN_FAST_TURN_OUT135) {
-    return T1300_OUT135_SPEED_MM_S;
+    return SET3_OUT135_SPEED_MM_S;
   }
-  return T1300_V90_SPEED_MM_S;
-}
-
-/* 組 6 のターンの速さ（config/turn_params.h の T1400_…_SPEED_MM_S） */
-static float turn_speed_set6_mm_s(run_fast_turn_t turn)
-{
-  if (turn == RUN_FAST_TURN_BIG90) {
-    return T1400_BIG90_SPEED_MM_S;
-  }
-  if (turn == RUN_FAST_TURN_BIG180) {
-    return T1400_BIG180_SPEED_MM_S;
-  }
-  if (turn == RUN_FAST_TURN_IN45) {
-    return T1400_IN45_SPEED_MM_S;
-  }
-  if (turn == RUN_FAST_TURN_IN135) {
-    return T1400_IN135_SPEED_MM_S;
-  }
-  if (turn == RUN_FAST_TURN_OUT45) {
-    return T1400_OUT45_SPEED_MM_S;
-  }
-  if (turn == RUN_FAST_TURN_OUT135) {
-    return T1400_OUT135_SPEED_MM_S;
-  }
-  return T1400_V90_SPEED_MM_S;
+  return SET3_V90_SPEED_MM_S;
 }
 
 float run_fast_turn_speed_mm_s(run_fast_turn_t turn)
@@ -2775,18 +3035,6 @@ float run_fast_turn_speed_mm_s(run_fast_turn_t turn)
   }
   if (s_fast_turn_set == 3) {
     return turn_speed_set3_mm_s(turn);
-  }
-  if (s_fast_turn_set == 5) {
-    return turn_speed_set5_mm_s(turn);
-  }
-  if (s_fast_turn_set == 6) {
-    return turn_speed_set6_mm_s(turn);
-  }
-  if (s_fast_turn_set == 4) {
-    /* 組 4：ゆるいターンは組 2、きついターンは組 1（ctrl/run.c と同じ） */
-    if (turn == RUN_FAST_TURN_BIG90 || turn == RUN_FAST_TURN_IN45 || turn == RUN_FAST_TURN_OUT45) {
-      return turn_speed_set2_mm_s(turn);
-    }
   }
   if (turn == RUN_FAST_TURN_BIG90) {
     return BIG90_SPEED_MM_S;
@@ -2866,7 +3114,105 @@ static bool at_edge_middle(void)
   return false;
 }
 
-void run_fast_turn(run_fast_turn_t turn, bool is_left, float speed_mm_s)
+/* 組 2 の後距離（config/turn_tuning.h の SET2_…_POST_MM） */
+static float turn_post_set2_mm(run_fast_turn_t turn)
+{
+  if (turn == RUN_FAST_TURN_BIG90) {
+    return SET2_BIG90_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_BIG180) {
+    return SET2_BIG180_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_IN45) {
+    return SET2_IN45_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_IN135) {
+    return SET2_IN135_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_OUT45) {
+    return SET2_OUT45_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_OUT135) {
+    return SET2_OUT135_POST_MM;
+  }
+  return SET2_V90_POST_MM;
+}
+
+/* 組 3 の後距離（config/turn_tuning.h の SET3_…_POST_MM） */
+static float turn_post_set3_mm(run_fast_turn_t turn)
+{
+  if (turn == RUN_FAST_TURN_BIG90) {
+    return SET3_BIG90_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_BIG180) {
+    return SET3_BIG180_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_IN45) {
+    return SET3_IN45_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_IN135) {
+    return SET3_IN135_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_OUT45) {
+    return SET3_OUT45_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_OUT135) {
+    return SET3_OUT135_POST_MM;
+  }
+  return SET3_V90_POST_MM;
+}
+
+/* 今の組の後距離（ctrl/run.c と同じく、config/turn_tuning.h の *_POST_MM） */
+float run_fast_turn_post_mm(run_fast_turn_t turn)
+{
+  if (s_fast_turn_set == 2) {
+    return turn_post_set2_mm(turn);
+  }
+  if (s_fast_turn_set == 3) {
+    return turn_post_set3_mm(turn);
+  }
+  if (turn == RUN_FAST_TURN_BIG90) {
+    return BIG90_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_BIG180) {
+    return BIG180_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_IN45) {
+    return IN45_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_IN135) {
+    return IN135_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_OUT45) {
+    return OUT45_POST_MM;
+  }
+  if (turn == RUN_FAST_TURN_OUT135) {
+    return OUT135_POST_MM;
+  }
+  return V90_POST_MM;
+}
+
+/* ターンの後距離で、速さを speed_mm_s から end_speed_mm_s に変えるのに無理がないかを調べて、数える（2026-12-20）。
+ * 後距離 post_mm の中で、加速度 accel_mm_s2 で変えられる分（速さの 2 乗で 2 × 加速度 × 距離）を超えていたら、まちがい */
+static void check_post_speed_change(float speed_mm_s, float end_speed_mm_s, float accel_mm_s2, float post_mm)
+{
+  if (end_speed_mm_s <= 0.0f || accel_mm_s2 <= 0.0f) {
+    fast_error("後距離の終わりの速さか加速度が 0 以下");
+    return;
+  }
+  float change_mm2_s2 = fabsf(end_speed_mm_s * end_speed_mm_s - speed_mm_s * speed_mm_s);
+  if (change_mm2_s2 > 2.0f * accel_mm_s2 * post_mm + 1.0f) {
+    fast_error("後距離の中で変えきれない速さを頼まれた");
+  }
+  if (end_speed_mm_s > speed_mm_s + 0.01f) {
+    s_fast_post_up_count = s_fast_post_up_count + 1;
+  }
+  if (end_speed_mm_s < speed_mm_s - 0.01f) {
+    s_fast_post_down_count = s_fast_post_down_count + 1;
+  }
+}
+
+void run_fast_turn(run_fast_turn_t turn, bool is_left, float speed_mm_s, float end_speed_mm_s, float post_accel_mm_s2)
 {
   float sqrt2 = 1.41421356f;
   float angle_deg = 90.0f;
@@ -2920,6 +3266,8 @@ void run_fast_turn(run_fast_turn_t turn, bool is_left, float speed_mm_s)
   } else {
     s_fast_full_turn_count = s_fast_full_turn_count + 1;
   }
+  check_post_speed_change(speed_mm_s, end_speed_mm_s, post_accel_mm_s2, run_fast_turn_post_mm(turn));
+  s_fast_speed_mm_s = end_speed_mm_s;  /* 後距離の終わりの速さで、次の動きに入る */
 
   if (!is_left) {
     left_mm = -left_mm;
@@ -2998,14 +3346,16 @@ static bool run_shortest_and_check(int number)
   return s_fast_error_count == 0;
 }
 
-/* ランダムな迷路（ゴールが 2×2 のもの）と、壁のない迷路で、No.4〜7 を走らせる */
+/* ランダムな迷路（ゴールが 2×2 のもの）と、壁のない迷路で、No.4〜10 を走らせる */
 static void test_shortest_diagonal(int maze_count)
 {
-  printf("[10] 最短走行の大回り・斜め（No.4〜12）：ランダムな迷路 %d 個\n", maze_count);
+  printf("[10] 最短走行の大回り・斜め（No.4〜10）：ランダムな迷路 %d 個\n", maze_count);
   int tried = 0;
   int fail_count = 0;
   s_fast_slow_turn_count = 0;
   s_fast_full_turn_count = 0;
+  s_fast_post_up_count = 0;
+  s_fast_post_down_count = 0;
   for (int maze_index = 0; maze_index < maze_count; maze_index++) {
     s_random_seed = (unsigned int)(maze_index + 50001);
     make_random_true_maze();
@@ -3035,12 +3385,6 @@ static void test_shortest_diagonal(int maze_count)
     if (!run_shortest_and_check(10)) {
       fail_count = fail_count + 1;
     }
-    if (!run_shortest_and_check(11)) {
-      fail_count = fail_count + 1;
-    }
-    if (!run_shortest_and_check(12)) {
-      fail_count = fail_count + 1;
-    }
     if (s_fast_turn_set != 1) {
       fast_error("走り終わったのに、ターンの組が 1 に戻っていない");
       fail_count = fail_count + 1;
@@ -3049,7 +3393,10 @@ static void test_shortest_diagonal(int maze_count)
   printf("  走らせた迷路 %d 個、うまくいかなかった走行 %d 回\n", tried, fail_count);
   printf("  そのターンの速さで曲がったターン %d 回、遅く曲がったターン %d 回（スタートの直後・ターンが続くとき・ゴールで止まるとき）\n",
          s_fast_full_turn_count, s_fast_slow_turn_count);
-  check(tried > 0 && fail_count == 0, "No.4〜12 で、ターンが迷路の形どおりに始まり、速さに無理がなく、ゴールの区画で止まる。走り終わると組 1 に戻る");
+  printf("  ターンが続くとき、後距離で速くした %d 回、遅くした %d 回\n", s_fast_post_up_count, s_fast_post_down_count);
+  check(s_fast_post_up_count > 0 && s_fast_post_down_count > 0,
+        "ターンが続くときは、後距離で次のターンの速さに近づけるように、速くも遅くもする（2026-12-20）");
+  check(tried > 0 && fail_count == 0, "No.4〜10 で、ターンが迷路の形どおりに始まり、速さに無理がなく、ゴールの区画で止まる。走り終わると組 1 に戻る");
 
   make_open_true_maze();
   copy_true_maze_to_map();
@@ -3058,9 +3405,16 @@ static void test_shortest_diagonal(int maze_count)
   s_goal_width = 2;
   s_goal_height = 2;
   check(run_shortest_and_check(4) && run_shortest_and_check(5) && run_shortest_and_check(6) && run_shortest_and_check(7)
-        && run_shortest_and_check(8) && run_shortest_and_check(9) && run_shortest_and_check(10)
-        && run_shortest_and_check(11) && run_shortest_and_check(12),
-        "壁のない迷路で (7,7) へ、No.4〜12 が正しく走る");
+        && run_shortest_and_check(8) && run_shortest_and_check(9) && run_shortest_and_check(10),
+        "壁のない迷路で (7,7) へ、No.4〜10 が正しく走る");
+
+  /* ない No.（No.0・No.11）は、道があっても走らない（2026-12-14 に No.11・12 をなくした） */
+  s_fast_mode = true;
+  shortest_result_t result_0 = shortest_run(0, s_goal_x, s_goal_y);
+  shortest_result_t result_11 = shortest_run(SHORTEST_NUMBER_MAX + 1, s_goal_x, s_goal_y);
+  s_fast_mode = false;
+  check(result_0 == SHORTEST_RESULT_NO_ROUTE && result_11 == SHORTEST_RESULT_NO_ROUTE,
+        "ない No.（No.0・No.11）は「道がない」と同じにして走らない");
 }
 
 /* ---------------------------------------------------------------------------
@@ -3182,10 +3536,10 @@ static void test_turn_cost_table(void)
   /* 90mm：500 → 600 に上げて戻すのに 27.5mm ずつ・0.05 秒ずつ、残り 35mm を 600mm/s で 0.0583 秒。合計 0.1583 秒 = 79.2 */
   check(orth_straight_cost(2) == 79, "縦横の直線 90mm は 79（0.158 秒）");
   check(orth_straight_cost(0) == 0, "長さ 0 の直線は 0");
-  /* 大回り 90°：前後 6.2mm（計算の値）+ 15mm（実機で足した分。config/turn_params.h の BIG90_*_ADJUST_MM）を
-   * 500mm/s で 0.0424 秒。スラロームは 800mm/s の値（最高 587.2deg/s・25600deg/s²）を 500mm/s に直して
-   * 90° ÷ 367.0 ＋ 367.0 ÷ 10000 = 0.2819 秒。合計 0.3243 秒 = 162.2（2ms 単位） */
-  check(s_turn_cost[TURN_BIG90] == 162, "大回り 90° は 162（0.324 秒）");
+  /* 大回り 90°：前後 6.2mm（計算の値）+ 6.1mm（実機で足す分 1.8 + 4.3。config/turn_params.h の BIG90_*_ADJUST_MM。
+   * 2026-12-08 に滑りの式で決めた）を 500mm/s で 0.0246 秒。スラロームは 800mm/s の値（最高 587.2deg/s・25600deg/s²）を
+   * 500mm/s に直して 90° ÷ 367.0 ＋ 367.0 ÷ 10000 = 0.2819 秒。合計 0.3065 秒 = 153.3（2ms 単位） */
+  check(s_turn_cost[TURN_BIG90] == 153, "大回り 90° は 153（0.307 秒）");
   dijkstra_set_step_cost();
 }
 
@@ -3351,6 +3705,7 @@ int main(void)
 {
   test_maze_map();
   test_undo_recent_cells();
+  test_dead_ends();
   test_step_map();
   test_known_path();
   test_explore("mazes/maze32_center2x2.txt");
@@ -3372,10 +3727,14 @@ int main(void)
   test_explore_failsafe("mazes/maze32_center2x2.txt");
   test_explore_failsafe("mazes/maze32_offset3x3.txt");
   test_explore_no_route();
+  test_explore_time_limit("mazes/maze32_center2x2.txt");
+  test_explore_time_limit("mazes/maze32_offset3x3.txt");
   test_explore_forgets_previous_records();
   test_explore_random(300);
   test_explore_side_align("mazes/maze32_center2x2.txt");
   test_explore_side_align("mazes/maze32_offset3x3.txt");
+  test_explore_front_recheck("mazes/maze32_center2x2.txt");
+  test_explore_front_recheck("mazes/maze32_offset3x3.txt");
   test_shortest_diagonal(300);
   test_turn_cost_table();
   test_turn_cost_random(300, 4);

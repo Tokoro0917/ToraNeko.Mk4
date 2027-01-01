@@ -34,6 +34,9 @@
 | VEMT2023SLX01 | 横向きの受光の候補（フォトトランジスタ、横向き、±35°） | Vishay | https://www.vishay.com/docs/84166/vemt2023slx01.pdf | [VEMT2023SLX01.pdf](VEMT2023SLX01.pdf)（Rev. 1.0 2013-04-05） |
 | MP8859 | 吸引ファンの電源（I2C で電圧を決める昇降圧、1〜20.47V・3A） | MPS | https://www.monolithicpower.com/en/mp8859.html | [MP8859.pdf](MP8859.pdf)（Rev 1.0 2018-07-20。LCSC のコピー） |
 | VL53L4CD | 前だけ見る ToF 距離センサの候補（1〜1300mm、視野 18°、I2C） | STMicroelectronics | https://www.st.com/en/imaging-and-photonics-solutions/vl53l4cd.html | [VL53L4CD.pdf](VL53L4CD.pdf)（DS13812 Rev 3 2022-01） |
+| TPS82130SILR | 3.3V の電源（コイル入り、3〜17V・3A。2026-12-24 に決めた） | TI | https://www.ti.com/lit/ds/symlink/tps82130.pdf | 未アップロード |
+| AONR21357 | 電源スイッチの MOSFET（P チャネル 30V。2026-12-24 に決めた） | AOS | https://www.aosmd.com/res/datasheets/AONR21357.pdf | 未アップロード |
+| LSM6DSRTR | IMU（2026-12-24 に決めた） | STMicroelectronics | https://www.st.com/resource/en/datasheet/lsm6dsr.pdf | 未アップロード |
 
 「参考リンク」が空欄の部品は型番からの検索が必要です。分かる方はこのテーブルに追記してください。
 
