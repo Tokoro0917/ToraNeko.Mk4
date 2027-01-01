@@ -84,7 +84,7 @@ MOTOR_Z = 6.40           # モーターの軸の高さ（モーターの下は�
 # モーターマウント
 WALL_X0 = 0.0            # 壁の外の面
 WALL_X1 = 3.0            # 壁の内の面
-WALL_Y0 = -0.5
+WALL_Y0 = -2.0           # 壁の前の端。前のねじのまわりの柱を太くするため、-0.5 から前へ伸ばした（2027-01-01。前は空いている）
 WALL_Y1 = 20.0           # 壁の後ろの端。後ろのねじの下穴（y 18.75、φ1.1）の縁から 0.7mm（軽くするため 20.5 から縮めた）
 CUP_WALL = 0.5           # カップの壁の厚さ（DMM の「支えられた壁」0.5mm）
 CUP_GAP = 0.2            # カップの外の面と、ホイールの出っ張りの内の面のすき間（DMM のすき間は 0.1mm 以上）
@@ -113,8 +113,12 @@ TAP_D = 1.1              # M1.4 のねじを樹脂に直接ねじ込む下穴（
 TAP_DEPTH = 3.0
 SCREWS = [(2.1, 0.8), (1.5, 18.75)]      # ねじの位置 (x, y)。下フレームの裏からと、メイン基板の上から、同じ位置に入れる
                                          # 前は Mk3 の (1.5, 1.25) だと下フレームの切り欠きの縁から 0.65mm しかないので、内へ寄せた
-SCREW_BOSS = (3.0, 3.8, 0.2, 1.8)        # 前のねじのまわりを厚くする出っ張り x0, x1, y0, y1（下から上まで。2026-12-27。前は下の 3.5mm だけで、上のねじの下穴と壁の面が 0.35mm しかなかった）
+SCREW_BOSS = (3.0, 3.8, -2.0, 1.8)       # 前のねじのまわりを厚くする出っ張り x0, x1, y0, y1（下から上まで。2026-12-27。前は下の 3.5mm だけで、上のねじの下穴と壁の面が 0.35mm しかなかった）
                                          # 内の面（x 3.8）に、ファンの台の左右の当てが当たる（../mk4_fan/fan.py。左右のマウントで台をはさむ）
+# 横からぶつかったとき、上に載る電池と基板の重さで、ねじのまわりの柱が割れやすい。柱を前へ伸ばし、うしろに足を足した
+# （2027-01-01。作者：「ハード面をもっと強化して」）。足は x0, x1, y0, y1。下から上まで。モーターの爪（y 18.0 まで）には触らない
+REAR_FOOT = (3.0, 4.5, 18.5, 20.0)
+REAR_FOOT_TOP_GAP = 0.2  # 足の上の端と、メイン基板の裏のすき間
 # カップの付け根を太くする輪（2026-12-11 に作者が選んだ「カップのつながり」）。
 # カップの上は、エンコーダのすき間で切れているので、付け根（壁の外の面のすぐ外）を大きな輪にして、横と下を太くする。
 # 41T の内側の面（x -0.8）から 0.2mm あけた所から、壁までを埋める。半径はピニオンの歯先（ホイールの中心から 5.91mm）に当たらない大きさ
@@ -135,8 +139,9 @@ SOLDER_RELIEF_H = 2.1    # くぼみの深さ（メイン基板の裏から下�
 
 # ホイール
 DISC_T = 0.6             # 外の面の板の厚さのうち、タイヤの外の面より内の分
-DISC_OUT_T = 0.4         # 板を、タイヤの外の面より外へ厚くする分（2026-12-27。横から押されたときに、板がいちばん弱かった）。
-                         # 外の面は x -6.7 で、下フレームのいちばん外（-7.1）より 0.4mm 内
+DISC_OUT_T = 0.6         # 板を、タイヤの外の面より外へ厚くする分（2026-12-27。横から押されたときに、板がいちばん弱かった）。
+                         # 2027-01-01 に 0.4 から厚くした。外の面は x -6.9 で、下フレームのいちばん外（-7.1）より 0.2mm 内
+RING_STEP_D = 6.5        # 板の内の面から出す段の直径。軸受の内輪だけに当てて接着し、首（板と軸受のあいだ）に力が集まらないようにする（2027-01-01）
 WHEEL_ROUND_R = 0.2      # 板の内の角の丸み。カップの口と軸受は板から 0.2mm はなれているので当たらない
 DISC_GAP = 0.2           # 外の面の板と、カップの口のすき間
 HUB_HOLE_D = 4.0         # ハブを外の面から中空にする穴（軽くするため。玄3 もハブは中空）。ハブの壁は 1mm
@@ -269,8 +274,8 @@ def wheel():
     section = section.lineTo(TIRE_INNER_X, GEAR_BORE / 2).lineTo(GEAR_INNER_X, GEAR_BORE / 2)  # 41T をはめる所
     section = section.lineTo(GEAR_INNER_X, BOSS_IN_R).lineTo(DISC_INNER_X + k, BOSS_IN_R)      # 41T をはめる所の内側
     section = section.threePointArc((DISC_INNER_X + near, BOSS_IN_R - near), (DISC_INNER_X, BOSS_IN_R - k))
-    section = section.lineTo(DISC_INNER_X, hub_r + k)                                          # 板の内の面
-    section = section.threePointArc((DISC_INNER_X + near, hub_r + near), (DISC_INNER_X + k, hub_r))
+    section = section.lineTo(DISC_INNER_X, RING_STEP_D / 2)                                    # 板の内の面
+    section = section.lineTo(CUP_MOUTH_X, RING_STEP_D / 2).lineTo(CUP_MOUTH_X, hub_r)          # 軸受の内輪に当たる段
     section = section.lineTo(HUB_END_X, hub_r).lineTo(HUB_END_X, MAGNET_D / 2)                 # ハブの外の面と先
     section = section.lineTo(MAGNET_X0, MAGNET_D / 2).lineTo(MAGNET_X0, 0).close()             # 磁石を入れる穴
     return section.revolve(360, (0, 0, 0), (1, 0, 0)).translate((0, AXLE_Y, AXLE_Z))
@@ -308,6 +313,7 @@ def motor_mount():
     body = body.union(box(WALL_X0 - MOTOR_PAD_T, WALL_X0 + 0.1, MOTOR_Y - MOTOR_PAD_HALF, MOTOR_Y + MOTOR_PAD_HALF,
                           FRAME_TOP_Z, MOTOR_Z + MOTOR_PAD_HALF))
     body = body.union(box(SCREW_BOSS[0], SCREW_BOSS[1], SCREW_BOSS[2], SCREW_BOSS[3], FRAME_TOP_Z, BOARD_BOTTOM_Z))
+    body = body.union(box(REAR_FOOT[0] - 0.1, REAR_FOOT[1], REAR_FOOT[2], REAR_FOOT[3], FRAME_TOP_Z, BOARD_BOTTOM_Z - REAR_FOOT_TOP_GAP))
     # カップ：壁から外へ出す。中に軸受を 2 個入れ、奥の段で外輪を止める
     body = body.union(cup_outside())
     body = body.cut(cyl_x(BEARING_OD / 2, CUP_MOUTH_X - 1, BEARINGS_INNER_X))
